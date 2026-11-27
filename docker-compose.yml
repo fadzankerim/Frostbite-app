@@ -6,7 +6,7 @@
 #
 # Vani je izložen samo Nginx (80/443). Baza je na internoj mreži bez pristupa internetu.
 
-name: frostbite
+name: frostbite-app
 
 services:
   db:
@@ -28,7 +28,7 @@ services:
 
   backend:
     build: ./app
-    image: frostbite-backend
+    image: frostbite-app-backend
     restart: unless-stopped
     depends_on:
       db:
@@ -58,11 +58,12 @@ services:
 
   # Slanje obavještenja iz outboxa svake minute. Jedini servis s izlazom na internet (SMTP).
   notifier:
-    image: frostbite-backend
+    image: frostbite-app-backend
     restart: unless-stopped
     depends_on: [backend]
     environment: *backend-env
-    command: ["sh", "-c", "while true; do python manage.py send_notifications; sleep 60; done"]
+    # Čeka da backend primijeni migracije (inače prvi krug na svježoj bazi pada).
+    command: ["sh", "-c", "until python manage.py migrate --check >/dev/null 2>&1; do sleep 5; done; while true; do python manage.py send_notifications; sleep 60; done"]
     networks: [internal, web]
     read_only: true
     tmpfs: [/tmp]
@@ -73,7 +74,7 @@ services:
     build:
       context: .
       dockerfile: docker/nginx/Dockerfile
-    image: frostbite-web
+    image: frostbite-app-web
     restart: unless-stopped
     depends_on: [backend]
     environment:

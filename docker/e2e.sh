@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export COMPOSE_PROJECT_NAME=frostbite-e2e
+export COMPOSE_PROJECT_NAME=frostbite-app-e2e
 export DB_NAME=frostbite_e2e DB_USER=frostbite DB_PASSWORD=e2e-samo-za-testove
 export DJANGO_SECRET_KEY="e2e-$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 # localhost:8443 je potreban samo za CSRF_TRUSTED_ORIGINS (pregledač šalje Origin s portom)
@@ -37,7 +37,7 @@ status=$?
 set -e
 
 if [ "${E2E_KEEP:-0}" = 1 ]; then
-  echo "Stack ostaje upaljen: https://localhost:8443  (gašenje: COMPOSE_PROJECT_NAME=frostbite-e2e docker compose -f docker-compose.yml -f docker-compose.e2e.yml down -v)"
+  echo "Stack ostaje upaljen: https://localhost:8443  (gašenje: COMPOSE_PROJECT_NAME=frostbite-app-e2e docker compose -f docker-compose.yml -f docker-compose.e2e.yml down -v)"
 else
   compose down -v --remove-orphans >/dev/null
 fi

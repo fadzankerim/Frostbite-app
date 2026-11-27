@@ -2,7 +2,7 @@
 
     FROSTBITE_E2E=1 python manage.py seed_e2e
 
-Pokreće ga docker/e2e.sh nad zasebnim Docker stackom (projekat frostbite-e2e, baza frostbite_e2e,
+Pokreće ga docker/e2e.sh nad zasebnim Docker stackom (projekat frostbite-app-e2e, baza frostbite_e2e,
 koja se prije svakog pokretanja briše). Odbija da radi:
   - bez varijable FROSTBITE_E2E=1 (na serverima je nikad nema);
   - ako baza nije E2E baza (ime PostgreSQL baze mora završavati na _e2e);

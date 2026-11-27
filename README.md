@@ -139,6 +139,11 @@ docker compose exec backend python manage.py create_system_admin
 
 Aplikacija je na `https://localhost` (samopotpisani certifikat, pregledač će tražiti potvrdu).
 
+Compose projekat se zove `frostbite-app` (image-i `frostbite-app-backend` i `frostbite-app-web`,
+volume `frostbite-app_db-data`), da se ne bi miješao sa stackom fakultetskog projekta (`frostbite`).
+Oba stacka koriste portove 80/443, pa prije pokretanja ovog ugasite onaj drugi (`docker compose down`
+u njegovom folderu).
+
 | Servis | Uloga | Izložen |
 |---|---|---|
 | `web` | Nginx: TLS, sigurnosna zaglavlja, CSP, rate limit, React aplikacija, `/api/` -> backend | 80, 443 |
@@ -345,7 +350,7 @@ Test koji provjerava PostgreSQL trigger za evidenciju aktivnosti preskače se lo
 
 ### E2E testovi (`frontend/e2e/`)
 
-`./docker/e2e.sh` podigne **zaseban** Docker stack (projekat `frostbite-e2e`, baza `frostbite_e2e`,
+`./docker/e2e.sh` podigne **zaseban** Docker stack (projekat `frostbite-app-e2e`, baza `frostbite_e2e`,
 portovi samo na `127.0.0.1:8080` i `127.0.0.1:8443`), ubaci podatke komandom `seed_e2e` i pokrene
 Playwright u Chromiumu. Postavke su iste kao u produkciji: Nginx, HTTPS, `__Host-` kolačići,
 sigurnosna zaglavlja. Baza se briše prije svakog pokretanja, a razvojni stack ostaje netaknut.

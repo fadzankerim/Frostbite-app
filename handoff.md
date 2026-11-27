@@ -1,0 +1,645 @@
+# Frostbite: handoff za sljedeću fazu
+
+Ovaj dokument opisuje gdje je projekat stao i šta je sljedeće. Bedževi i bogatija početna stranica
+su urađeni (poglavlja 3 i 4 ostaju kao opis rješenja). Sljedeće su email obavještenja (poglavlje 5) i
+objave tura na društvenim mrežama (poglavlje 6). Za svaku funkcionalnost je dat prijedlog rješenja
+koji prati postojeću arhitekturu i sigurnosna pravila projekta. Otvorena pitanja za vlasnika
+projekta su u poglavlju 9.
+
+---
+
+## 0. Projekat i produkcija: dvije odvojene linije rada
+
+**Rokovi iz postavke zadatka:**
+
+| Datum | Šta |
+|---|---|
+| 22.11.2026. | definicija aplikacije, sigurnosna politika i plan (predano) |
+| **20.12.2026.** | **aplikacija završena**; VPN pristup i nalozi predaju se grupama i nastavniku; dokument o korištenju jezičkih modela. **Nakon toga nikakve izmjene aplikacije, OS-a, baze ni servera.** |
+| do 3.1.2027. | analiza sigurnosti aplikacija drugih grupa (do 3 strane po aplikaciji) |
+
+Bodovi se gube za nerealizovane funkcionalnosti iz politike i za **svaki sigurnosni propust ili
+odstupanje od predane politike** koje nađu druge grupe ili nastavnik.
+
+**Ključno ograničenje:** predana politika u poglavlju 2.7 izričito kaže da **slanje emailova i
+obavještenja** i **upload slika** svjesno *nisu* dio aplikacije. Zato emailovi (poglavlje 5) i
+objave na mrežama (poglavlje 6, slika objave je upload) **ne smiju biti na projektnom serveru**.
+Inače bi to bilo odstupanje od vlastite politike i nova površina za napad bez ikakvih bodova.
+
+**Rješenje: dva repoa iz iste istorije.**
+
+| Repo i grana | Namjena | Ide na |
+|---|---|---|
+| `~/coding/ts` (GitHub `fadzankerim/Frostbite`), grana `react-migracija` | **projekat**: samo funkcionalnosti F01–F31 iz politike | projektni AWS (Learner Lab, VPN); zamrzava se 20.12.2026. |
+| `~/coding/frostbite-app` (GitHub `fadzankerim/Frostbite-app`, privatan), grana `main` | **produkcija**: sve poslije projekta (emailovi, obavještenja, društvene mreže) | **ništa do odbrane**; poslije odbrane VPS u EU (vidi „Hosting produkcije“ ispod) |
+
+- Nove funkcionalnosti se razvijaju u produkcijskom repou paralelno, s testovima, ali se **nikad
+  ne deployaju na projektni server**. `./infra/deploy.sh` se iz produkcijskog repoa **ne pokreće**
+  (deploya na projektni server).
+- Ispravke sigurnosti ili grešaka idu prvo u projekat, pa se prenose u produkciju
+  (`git fetch projekat && git merge projekat/react-migracija`), nikad obrnuto prije odbrane.
+- Docker: produkcijski repo koristi compose projekat `frostbite-app` (image-i
+  `frostbite-app-backend` i `frostbite-app-web`, E2E `frostbite-app-e2e`), projekat koristi
+  `frostbite`. Ranije su imena bila ista, pa je produkcijski repo koristio stari image iz projekta
+  i dijelio bazu s njim. Oba stacka koriste portove 80/443 (E2E 8080/8443), pa istovremeno radi
+  samo jedan.
+- Sve što zavisi od vanjskih servisa (SMTP ili SES, Meta aplikacija, domen) čita se iz env
+  varijabli. Bez njih kod radi u „suhom“ režimu: emailovi idu u konzolu, a objave ostaju nacrti.
+  Nakon odbrane se samo upišu vrijednosti, bez izmjene koda.
+
+**Prioriteti do 20.12.2026. (na `main`):**
+
+1. Deploy na AWS i provjera kompletnog toka preko VPN-a (deploy nakon koraka 7 još nije isproban).
+2. ~~E2E testovi~~ (urađeno, korak 10: 54 testa, `./docker/e2e.sh`). Ostaje vlastiti sigurnosni
+   pregled prema politici: svaka uloga × svaka funkcionalnost F01–F31. E2E već pokriva IDOR, CSRF,
+   HTTPS, zaglavlja, kolačiće i pristup URL-ovima bez prijave; treba dopuniti matricu za sve F-ove.
+3. Usklađenost s politikom: da li sve što je na serveru piše u politici, i obrnuto.
+   **Bedževi ostaju u projektu** (odluka vlasnika). Nisu u F01–F31, pa ih treba opisati u
+   projektnoj dokumentaciji s pravima pristupa: katalog je javan i samo za čitanje; vlastite
+   bedževe vidi samo vlasnik naloga; dodjeljuje ih isključivo server; niko ih ne može ručno
+   dodijeliti ni oduzeti. Tako recenzenti imaju jasno pravilo prema kojem ih provjeravaju.
+4. ~~Komanda za naloge recenzenata~~ (urađeno: `seed_review`, README „Nalozi za recenzente“). Ostaje
+   pokrenuti je na serveru nakon deploya, VPN konfiguracije i dokument o korištenju jezičkih modela.
+
+**Poslije odbrane (produkcija), dodatno uz poglavlja 5 i 6:**
+
+- **Hosting produkcije (odluka vlasnika, 28.11.2026.): NE AWS Learner Lab.** Learner Lab je
+  privremen (sesije ističu, resursi se brišu) i nije za produkciju. Plan je budžetski, ali ozbiljan:
+  - **VPS u EU** (najvjerovatnije Hetzner) s postojećim `docker-compose.yml`;
+  - **javni domen i Let's Encrypt TLS** (certifikat u `./certs` umjesto samopotpisanog, automatska
+    obnova);
+  - **dnevni šifrovani backup baze na drugu lokaciju** (drugi provajder ili regija), s redovnom
+    probom vraćanja;
+  - **monitoring** (dostupnost, disk, istek certifikata, greške notifiera);
+  - **SMTP preko Amazon SES-a ili sličnog servisa** (odluka 6 i dalje otvorena oko izbora servisa).
+  
+  `infra/` (Learner Lab, VPN, `deploy.sh`) služi samo fakultetskom projektu. Za produkciju se
+  zamjenjuje novom deploy procedurom za VPS (npr. `deploy/` s uputstvom za pripremu servera,
+  firewall, nadogradnje i `docker compose pull/up`), a `infra/` se iz ovog repoa uklanja.
+- **Javni pristup umjesto VPN-a** mijenja model prijetnji: rate limiting na Nginx-u, zaštita od
+  botova pri registraciji, WAF ili fail2ban, redovne nadogradnje.
+- **Zaštita ličnih podataka:** zdravstvene napomene su posebna kategorija podataka. Za javnu
+  aplikaciju u BiH treba politika privatnosti, izričit pristanak, pravo na brisanje naloga i
+  izvoz podataka. To traži i Meta za objave preko API-ja.
+- **Obnavljanje lozinke putem emaila** (sada svjesno izostavljeno) postaje moguće kad email radi.
+
+---
+
+## 1. Trenutno stanje
+
+**Arhitektura** (detalji u `README.md`):
+
+- `frontend/`: React 19 + TypeScript (Vite), cijeli interfejs na `/`.
+- `app/`: Django 6.1 + Django REST Framework, samo JSON API na `/api/`. HTML stranica više nema.
+- Nginx servira React build i prosljeđuje `/api/` Gunicornu. U razvoju to radi Vite proxy.
+- Autentikacija: Django sesija u `HttpOnly` kolačiću. CSRF token se šalje u `X-CSRFToken` i čuva
+  samo u memoriji. Nema JWT-a.
+
+**Git:**
+
+- Projekat (`~/coding/ts`, grana `react-migracija`): koraci do 11 (`seed_review`).
+- Produkcija (ovaj repo, grana `main`): sve iz projekta + korak P1 (`749a817`, email obavještenja).
+  Remote `projekat` pokazuje na projektni repo.
+- Koraci 8a, 8b i 9: bedževi (backend, React) i bogatija početna stranica.
+- Radna kopija `.env.example` sadrži pravi ključ i **ne smije u commit**. Vratiti je na šablon s
+  `git checkout .env.example`.
+- **AWS deploy nakon koraka 7 nije isproban na serveru.** Nginx konfiguracija je provjerena s
+  `nginx -t`, ali prvi `./infra/deploy.sh` treba pratiti. Skripta lokalno traži Node.js 24.
+  Deploy sada pokreće i migracije bedževa i `badges_backfill` (idempotentno).
+
+**Pravila koja važe za svaki novi kod:**
+
+| Gdje | Pravilo |
+|---|---|
+| `.claude/skills/frostbite-frontend/SKILL.md` | Dizajn i sigurnost frontenda. **Učitati prije svakog rada u `frontend/`.** |
+| `frontend/src/styles/tokens.css` | Jedino mjesto s bojama. Gradijenti su zabranjeni (`npm run check` pada). |
+| `frontend/src/api/client.ts` | Jedini HTTP klijent. ESLint zabranjuje direktan `fetch`, `innerHTML` i `localStorage`. |
+| `app/*/services.py`, `app/panel/*_service.py` | Poslovna pravila. API view-ovi su tanki i samo zovu servise. |
+| `app/frostbite/api.py` | `ApiView` (bez keširanja), `IsHiker`, `form_errors`. CSRF je obavezan i za anonimne POST zahtjeve. |
+| Objekti tuđeg korisnika ili društva | Traže se kroz ograničen queryset, pa tuđi objekat daje **404**, ne 403 (IDOR zaštita). |
+| `npm install` | Samo verzije starije od 14 dana: `npm install --before=YYYY-MM-DD <paket>`. Tačne verzije, `ignore-scripts`. |
+
+**Testovi:**
+
+- `cd app && .venv/bin/python manage.py test`: 132 testa API-ja.
+- `cd frontend && npm run check && npm test`: TypeScript, ESLint, provjera dizajna i 59 unit testova.
+- `./docker/e2e.sh`: 54 E2E testa u pregledaču (Playwright) nad Docker stackom (poglavlje 8).
+
+**Demo podaci:**
+
+- Lokalno: `manage.py seed_demo`. Lozinka za sve demo naloge je `Demo-Lozinka-2026`.
+- Demo nalozi: `planinar1@primjer.ba`, `vodic1@pd-bjelasnica.ba`, `admin@pd-bjelasnica.ba`,
+  `sysadmin@frostbite.ba`.
+- `seed_demo` namjerno odbija PostgreSQL, pa Docker baza kreće prazna.
+
+---
+
+## 2. Preporučeni redoslijed
+
+1. ~~Sistem bedževa~~ (urađeno, koraci 8a i 8b).
+2. ~~Bogatija početna stranica~~ (urađeno, korak 9).
+3. ~~E2E testovi u repozitorij~~ (urađeno, korak 10).
+4. **Email obavještenja** (poglavlje 5): outbox i postavke korisnika. Kasnije ih koristi i poglavlje 6.
+5. **Linkovi društvenih mreža na profilu društva** (6.6, faza A): mala izmjena, odmah korisna.
+6. **Priprema objave za mreže** (6.6, faza B): tekst i slika, ručno dijeljenje.
+7. **Automatska objava preko API-ja mreža** (6.6, faza C): tek kad aplikacija bude javno dostupna
+   i odgovori na pitanja iz poglavlja 9 budu poznati.
+
+Svaki dio se radi kao zaseban korak s vlastitim commitom: backend s testovima, zatim frontend, pa
+E2E provjera u Dockeru, kao do sada.
+
+---
+
+## 3. Početna stranica: više sadržaja i interaktivnosti (urađeno, korak 9)
+
+**Cilj:** posjetilac za minut razumije kako aplikacija radi za njegovu ulogu i dobije razlog da se
+registruje.
+
+### 3.1 Sadržaj
+
+1. **„Kako funkcioniše“, interaktivni vodič u koracima** (glavna nova sekcija):
+   - Kartice za uloge: **Planinar · Vodič · Društvo**.
+   - Svaka uloga ima 4 koraka s malom crtanom animacijom (`SceneArt`, `Frosti`):
+     - **Planinar:** pronađi turu na mapi → prijavi se ili odaberi više tura → idi na turu (vodič
+       evidentira prisustvo) → osvoji bedž.
+     - **Vodič:** prijavi se za vođenje → vidi učesnike (lični podaci samo za tebe, 7 dana) →
+       evidentiraj prisustvo → pošalji izvještaj.
+     - **Društvo:** registruj društvo → kreiraj turu i nacrtaj rutu (ili uvezi GPX) → objavi i
+       dodijeli vodiča → prati analitiku.
+   - Napredovanje: „Dalje“/„Nazad“, klik na broj koraka, strelice na tastaturi i automatsko
+     prebacivanje koje se pauzira na hover ili fokus.
+   - Pristupačnost: `role="tablist"`/`tab`/`tabpanel`, `aria-selected`, vidljiv fokus.
+     `prefers-reduced-motion` gasi automatsko prebacivanje i animacije.
+   - Na kraju svakog toka ide CTA: „Pogledaj ture“, „Registruj se“ ili „Registruj društvo“.
+2. **Interaktivna mini mapa** s pinovima narednih tura (postojeći `MapView`) i brzim filterom
+   težine pored nje.
+3. **„Izazov mjeseca“:** npr. „Popni se 2000 m ovog mjeseca“. Statički tekst s linkom na bedževe.
+   Kasnije može dobiti napredak korisnika iz API-ja.
+4. **Bedževi koje možeš osvojiti:** galerija bedževa s opisom (podaci iz `/api/badges/`, vidi 4.4).
+5. **Često postavljana pitanja:** harmonika (`<details>`/`<summary>`). Primjeri: šta je lista
+   čekanja, ko vidi moje zdravstvene napomene, kako se odjavljujem s ture, kako društvo postaje vidljivo.
+6. **Brojke uživo:** postojeća statistika (`/api/tours/stats/`), uz ukupan broj osvojenih bedževa.
+
+### 3.2 Napomene
+
+- **Ne izmišljati recenzije ni citate korisnika.** Ako ikad budu svjedočenja, moraju biti stvarna
+  i uz pristanak.
+- Sav tekst na bosanskom (ijekavica). Animacije `transform`/`opacity`, 150–400 ms za UI.
+- Komponente: `frontend/src/components/StepGuide.tsx`, `Faq.tsx`. Stranica: `pages/HomePage.tsx`.
+- Ako vodič u koracima treba podatke, koristiti postojeće endpointe; novi backend nije potreban.
+
+---
+
+## 4. Sistem bedževa (nagrade) (urađeno, koraci 8a i 8b)
+
+**Cilj:** korisnik za svaki završen proces dobija bedž. To važi za sve uloge: planinar, vodič,
+admin društva i sistemski admin.
+
+### 4.1 Model podataka (nova aplikacija `app/badges/`)
+
+```python
+class Badge(models.Model):            # katalog; puni se migracijom (data migration), ne kroz UI
+    code = models.SlugField(unique=True)          # npr. 'prva-tura'
+    name = models.CharField(max_length=60)        # 'Prvi vrh'
+    description = models.CharField(max_length=200)
+    role = models.CharField(choices=...)          # PLANINAR / VODIC / ADMIN_DRUSTVA / SISTEM
+    tier = models.PositiveSmallIntegerField()     # 1 bronza, 2 srebro, 3 zlato (za vizual)
+    icon = models.CharField(max_length=40)        # ime crteža u frontendu (npr. 'peak', 'boot')
+
+class UserBadge(models.Model):
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name='badges')
+    badge = models.ForeignKey(Badge, on_delete=models.PROTECT)
+    awarded_at = models.DateTimeField(default=timezone.now)
+    seen = models.BooleanField(default=False)     # za obavještenje "novi bedž" (konfete + Frosti)
+    class Meta:
+        constraints = [UniqueConstraint(fields=['user', 'badge'], name='uniq_user_badge')]
+```
+
+### 4.2 Pravila (`app/badges/rules.py`)
+
+Svako pravilo je funkcija `(user) -> bool`, izračunata iz postojećih tabela.
+**Ništa se ne broji na klijentu, i klijent ne može dodijeliti bedž.**
+
+| Uloga | Bedž (prijedlog) | Uslov |
+|---|---|---|
+| Planinar | Prvi korak | prva prijava na turu (status PRIJAVLJEN ili NA_LISTI_CEKANJA) |
+| Planinar | Prvi vrh | prvo **prisustvo** (`attendance = PRISUSTVOVAO`) |
+| Planinar | Planinar 5 / 10 / 25 | broj tura s prisustvom |
+| Planinar | Visinac 5.000 / 10.000 m | zbir `elevation_gain_m` tura s prisustvom |
+| Planinar | Svestrani | prisustvo na turama sve 4 težine |
+| Planinar | Član društva | odobreno članstvo |
+| Vodič | Prvi put na čelu | prva tura sa statusom ODRŽANA koju je vodio |
+| Vodič | Iskusni vodič 5 / 20 | broj održanih tura koje je vodio |
+| Vodič | Uredan dnevnik | izvještaj predan za 10 tura |
+| Admin društva | Osnivač | društvo odobreno |
+| Admin društva | Prva objava | prva objavljena tura |
+| Admin društva | Puna kuća | tura popunjena do kapaciteta |
+| Admin društva | 100 planinara | ukupno 100 prisutnih na turama društva |
+| Sistemski admin | Čuvar planine | prva odluka o zahtjevu društva |
+| Sistemski admin | Budno oko | 50 pregledanih zahtjeva ili odluka |
+
+**Odluke:**
+
+- **„Završena tura“ = prisustvo koje je evidentirao vodič**, ne sama prijava. Odjavljene prijave
+  se ne broje. Tako se bedž ne može „nabiti“ prijavama i odjavama.
+- Bedž se **ne oduzima** kad se jednom dodijeli. To je jednostavnije i korisnici to očekuju.
+  Izuzetak se rješava ručno ako se otkrije zloupotreba.
+- Kod sistemskog admina bedževi su simbolični i ne smiju podsticati brze odluke bez provjere. Može
+  ih se i izostaviti.
+
+### 4.3 Kada se dodjeljuje
+
+- Servisna funkcija `badges.services.evaluate(user, events)` provjerava samo pravila vezana za
+  događaj i upisuje nove `UserBadge` s `get_or_create`. Unique constraint je čini idempotentnom.
+- Poziva se iz postojećih servisa **nakon commita transakcije** (`transaction.on_commit`):
+  - `tours/services.py`: `register` → prijava;
+  - `panel/guide_service.py`: `save_attendance` → **svi prisutni učesnici**; `save_report` → vodič;
+  - `panel/club_service.py`: `transition('publish')`, `decide_membership`;
+  - `panel/system_service.py`: `decide_club` → podnosilac (Osnivač) i sistemski admin.
+- **Dodjela bedža nikad ne smije srušiti glavnu radnju.** Greška se loguje, a radnja ide dalje.
+- Management komanda `badges_backfill` dodjeljuje bedževe za postojeću istoriju. Pokreće se
+  jednom nakon migracije, i na serveru (`frostbite-manage badges_backfill`).
+- U audit log ide `BEDZ_DODIJELJEN` (korisnik, šifra bedža). To pomaže pri provjeri zloupotreba.
+
+### 4.4 API
+
+| Metoda | Putanja | Opis |
+|---|---|---|
+| GET | `/api/badges/` | katalog (javno): šifra, naziv, opis, uloga, nivo, ikona |
+| GET | `/api/me/badges/` | moji bedževi i napredak do sljedećeg (npr. `{"progress": 3, "goal": 5}`) |
+| POST | `/api/me/badges/seen/` | označi nove kao viđene (CSRF) |
+
+**Privatnost:** bedževi otkrivaju aktivnost korisnika (npr. na koliko je tura išao). Zato su
+**vidljivi samo korisniku**. Javni profil s bedževima može doći kasnije, ali samo kao izričit izbor
+korisnika (postavka u profilu, zadano isključeno).
+
+### 4.5 Frontend
+
+- `components/BadgeArt.tsx`: crtani bedž iz koda (SVG, pune boje iz `--fun-*` tokena, obris
+  `--fun-ink`, bez gradijenata), s oblikom po nivou (bronza, srebro, zlato).
+- Profil dobija sekciju **„Bedževi“**: osvojeni bedževi u boji, neosvojeni sivi, s trakom napretka.
+- Kad stignu novi bedževi (`seen=false`), prikazuje se modal s konfetama i sretnim Frostijem.
+  Okida se nakon prijave na sistem i nakon radnji koje mogu dati bedž.
+- Na početnoj stranici: galerija iz `/api/badges/` (poglavlje 3).
+
+### 4.6 Testovi (obavezno)
+
+- Svako pravilo dobija pozitivan i negativan slučaj. Posebno: odjavljena prijava se ne broji, a
+  prijava bez prisustva ne daje „Prvi vrh“.
+- Idempotentnost: dvostruki događaj daje jedan bedž.
+- Neuspjeh dodjele ne ruši glavnu radnju.
+- `/api/me/badges/` vraća samo vlastite bedževe. Tuđe nije moguće vidjeti.
+- Katalog se ne može mijenjati kroz API: POST, PUT i DELETE vraćaju 405.
+
+---
+
+## 5. Email obavještenja (urađeno u produkcijskom repou, korak P1)
+
+**Stanje:** outbox, kategorije i postavke, pregled (digest), odjava jednim klikom, slanje s
+ponovnim pokušajima i ograničenjem, zakazana obavještenja (podsjetnik 24 h, tura bez vodiča),
+systemd timer i Docker servis `notifier`, React postavke na profilu i stranica
+`/obavjestenja/odjava`. Testovi: 28 backend i 2 E2E. Opis i podešavanje su u README
+(„Obavještenja (email)“). **Ostaje:** izbor SMTP servisa (pitanje 6), SPF/DKIM/DMARC za domen,
+obnavljanje lozinke emailom (sada svjesno izostavljeno) i obavještenja u aplikaciji (zvono).
+
+**Ne ide na projektni server** (politika 2.7, vidi poglavlje 0).
+
+### 5.1 Događaji
+
+Svaki događaj ima **kategoriju** (za postavke korisnika) i **način slanja**: odmah ili u dnevnom
+pregledu (*digest*). Dnevni pregled je važan za vodiče i admine: bez njega bi popularna tura značila
+desetine emailova dnevno.
+
+**Planinar**
+
+| Događaj | Kategorija | Slanje | Napomena |
+|---|---|---|---|
+| Prijava na turu potvrđena / upis na listu čekanja | moje ture | odmah | |
+| **Prebačen s liste čekanja na prijavljene** | moje ture | odmah | najvažnije; trenutno korisnik ne zna da je dobio mjesto |
+| Tura otkazana / izmijenjen termin ili mjesto polaska | moje ture | odmah | svi prijavljeni i lista čekanja |
+| Podsjetnik 24 h prije polaska | moje ture | zakazano | s opremom i mjestom polaska |
+| Odluka o članstvu; članstvo ističe za 14 dana | članstvo | odmah | |
+| **Nova tura društva čiji sam član** | nove ture društva | odmah (zadano), može sedmični pregled | samo važeće članstvo; tura `samo za članove` ide samo članovima |
+| Novi bedž | bedževi | odmah | zadano isključeno (modal u aplikaciji već postoji) |
+
+**Vodič**
+
+| Događaj | Kategorija | Slanje | Napomena |
+|---|---|---|---|
+| Nova tura društva bez vodiča (prilika za vođenje) | vođenje | odmah | svim aktivnim vodičima društva |
+| Odluka o prijavi za vođenje / admin te dodijelio turi | vođenje | odmah | |
+| Prijave i odjave na turu koju vodim | učesnici | **dnevni pregled** | broj prijavljenih, lista čekanja; bez ličnih podataka |
+| Odjava u posljednja 24 h prije polaska | učesnici | odmah | vodič planira prevoz i opremu |
+| Tura koju vodim otkazana ili izmijenjena | vođenje | odmah | |
+| Podsjetnik: evidentiraj prisustvo i pošalji izvještaj | vođenje | zakazano | dan nakon ture, ako izvještaja nema |
+| Pristup ličnim podacima ističe (7 dana nakon ture) | vođenje | zakazano | jedan dan prije |
+| Uklonjen iz društva kao vodič | vođenje | odmah | |
+
+**Admin društva**
+
+| Događaj | Kategorija | Slanje | Napomena |
+|---|---|---|---|
+| Novi zahtjev za članstvo | članstva | odmah ili dnevni pregled | |
+| Nova prijava vodiča za turu | vođenje | odmah | |
+| Tura popunjena / otvorena lista čekanja | ture | odmah | |
+| **Tura bez vodiča X dana pred polazak** | ture | zakazano | upozorenje; X = 3 (prijedlog) |
+| Rok za prijave prošao: pregled broja prijavljenih | ture | zakazano | |
+| Vodič predao izvještaj | ture | dnevni pregled | |
+| Odluka o zahtjevu za registraciju društva | društvo | odmah | podnosiocu |
+| Objava na društvenoj mreži nije uspjela | mreže | odmah | vidi poglavlje 6 |
+| Veza s društvenom mrežom istekla, treba je obnoviti | mreže | odmah | |
+
+**Sistemski admin**
+
+| Događaj | Kategorija | Slanje | Napomena |
+|---|---|---|---|
+| Novi zahtjev za registraciju društva | zahtjevi | odmah | |
+| Sigurnosni pregled: zaključani nalozi, neuspjele prijave | sigurnost | dnevni pregled | samo brojke, bez IP adresa u emailu |
+
+**Svi korisnici (sigurnosno, ne može se isključiti)**
+
+| Događaj | Napomena |
+|---|---|
+| **Promjena lozinke, zaključan ili blokiran nalog** | odmah |
+| Pokušaj registracije s postojećim emailom | odgovor aplikacije ostaje isti (bez otkrivanja naloga), a stvarni vlasnik dobija obavještenje |
+
+### 5.2 Arhitektura (bez Celery i Redisa)
+
+- **Transakcijski outbox:** tabela `notifications.Outbox` (primalac, šablon, kontekst kao JSON,
+  status, broj pokušaja, `send_after`). Red se upisuje **u istoj transakciji** kao radnja, pa se
+  email ne gubi ni kad server padne, i ne šalje se ako radnja nije uspjela.
+- **Slanje:** management komanda `send_notifications` (batch, ponovni pokušaji s pauzom,
+  označavanje greške). Pokreće je systemd timer svake minute. Isti timer može pokretati podsjetnike
+  i `clearsessions`.
+- **Šabloni:** `app/notifications/templates/email/*.txt` i `*.html`. Django šabloni se ovdje
+  vraćaju **samo za emailove**. Escape je uključen. Sadržaj je kratak, a linkovi vode u aplikaciju.
+- **Postavke korisnika:** model `NotificationPreference` (kategorija → `odmah` / `pregled` /
+  `isključeno`). Sigurnosne kategorije se ne mogu isključiti. U svakom emailu je link na postavke.
+  Stranica „Obavještenja“ u profilu prikazuje samo kategorije uloga koje korisnik ima.
+- **Dnevni i sedmični pregled:** događaji s načinom `pregled` se upisuju u outbox sa
+  `send_after` = sljedeće jutro (npr. 07:00, Europe/Sarajevo). Komanda `send_notifications` ih spaja
+  u jedan email po primaocu i kategoriji.
+- **Masovna slanja** (nova tura → svi članovi društva): jedan red u outboxu po primaocu, ali se
+  upisuju u pozadini iz jednog „fan-out“ reda (ne u transakciji objave), da objava ture u društvu
+  s 500 članova ne traje dugo. Ograničenje brzine slanja po minuti (SES ima kvotu po sekundi).
+- **Odjava jednim klikom** za nesigurnosne kategorije: zaglavlja `List-Unsubscribe` i
+  `List-Unsubscribe-Post`. Link nosi potpisan token (`django.core.signing`, ograničen na korisnika
+  i kategoriju, bez mogućnosti prijave). Gmail i Yahoo to traže od pošiljalaca masovnih emailova.
+- **Kasnije:** isti outbox može hraniti i obavještenja unutar aplikacije (zvono u zaglavlju), pa
+  vrijedi praviti ga općenito: kanal = email ili aplikacija.
+
+### 5.3 Sigurnost i privatnost
+
+- **U email ne idu osjetljivi podaci:** zdravstvene napomene, hitni kontakt ni telefoni drugih
+  korisnika. Samo naziv ture, termin, mjesto okupljanja i link.
+- Nema „magičnih“ linkova za prijavu ni tokena u URL-u. Link vodi na stranicu, a za radnju treba
+  prijava.
+- Tajne za SMTP/SES idu u `/etc/frostbite/app.env` i `.env`, nikad u kod. U razvoju se koristi
+  `EMAIL_BACKEND = console`.
+- Ograničenje broja emailova po korisniku i satu, da greška ili zloupotreba ne preplavi primaoce.
+- Za produkcijski domen: SPF, DKIM i DMARC.
+- Svako slanje se bilježi. Audit dobija `EMAIL_POSLAN` s kategorijom i ID-jem primaoca, bez sadržaja.
+- **Email vodiču o prijavama i odjavama sadrži samo brojke i imena**, nikad telefone, hitne kontakte
+  ni zdravstvene napomene. Za to vodič otvara aplikaciju (pristup se tamo bilježi, ograničenje 1).
+- Email „nova tura“ članovima je obavještenje koje je korisnik prihvatio učlanjenjem u društvo.
+  Zadano je uključeno (odluka 5), a može se isključiti jednim klikom iz samog emaila.
+
+### 5.4 Infrastrukturna ograničenja (provjeriti prije početka)
+
+- AWS Learner Lab i EC2, a i većina VPS provajdera (i Hetzner za nove naloge), **blokiraju
+  odlazni port 25**. Treba koristiti SES (port 587, TLS) ili vanjski SMTP.
+- SES u sandbox režimu šalje samo na verifikovane adrese, što je dovoljno za demonstraciju.
+- **Aplikacija je dostupna samo kroz VPN** (privatna IP). Linkovi iz emaila rade samo primaocu koji
+  je spojen na VPN, pa to treba napisati u tekstu emaila.
+
+### 5.5 Testovi
+
+- Upis u outbox je u istoj transakciji: ako radnja padne, emaila nema.
+- Ispravan primalac i **odsustvo osjetljivih podataka u tekstu** (npr. `TAJNA-DIJAGNOZA` se ne
+  pojavljuje).
+- Postavke korisnika se poštuju, a sigurnosni emailovi se šalju uvijek.
+- Ponovni pokušaj nakon greške; najviše N pokušaja.
+- `django.core.mail.outbox` u testovima (locmem backend).
+- Dnevni pregled: više događaja istog dana daje **jedan** email po primaocu i kategoriji.
+- „Nova tura“: dobijaju je samo članovi s važećim članstvom tog društva; tura `samo za članove`
+  ne ide nikome drugom; nacrt ture ne šalje ništa.
+- Vodič dobija emailove samo za ture svog društva, admin samo za svoje društvo.
+- Link za odjavu: pogrešan ili tuđi potpis se odbija, a sigurnosna kategorija se ne može odjaviti.
+
+---
+
+## 6. Objave tura na društvenim mrežama
+
+**Cilj:** admin društva poveže profile društva na mrežama. Kad objavi novu turu, sistem pripremi
+objavu (tekst, slika, link na prijavu) za svaku povezanu mrežu, pa admin samo pregleda i objavi.
+Tako se skraćuje vrijeme koje društva sada troše na ručno pisanje objava.
+
+### 6.1 Najveće ograničenje: aplikacija je dostupna samo kroz VPN
+
+Ovo treba riješiti **prije** svega ostalog u ovom poglavlju:
+
+- Link „prijavi se na turu“ u objavi vodi na `https://<adresa>/ture/<id>`. Pratioci društva na
+  Facebooku **nisu na VPN-u**, pa link za njih ne radi.
+- Facebook, X i drugi prave pregled linka (naslov, slika) tako što **njihov server** otvori link.
+  Ni to ne radi s privatnom IP adresom.
+- Instagram i TikTok preuzimaju sliku ili video **s javnog URL-a** koji im aplikacija da. Privatna
+  adresa ne radi ni ovdje.
+- Meta traži javno dostupnu politiku privatnosti i URL za brisanje podataka da bi aplikacija
+  izašla iz razvojnog režima.
+
+Dakle, prava objava zahtijeva **javni domen s važećim TLS certifikatom** (npr. Let's Encrypt).
+**Javni domen je preduslov za fazu C** (automatska objava preko Meta API-ja): bez njega faza C ne
+počinje. Dotad se rade faze A i B (6.6) i tok se može demonstrirati, ali link u objavi neće raditi
+van VPN-a. Ovo je pitanje 1 u poglavlju 9.
+
+Hosting produkcije je odlučen (VPS u EU s Let's Encrypt TLS-om, poglavlje 0), pa će javni domen
+postojati nakon odbrane. Ostaje izbor i kupovina domena; dotle faza C čeka.
+
+### 6.2 Šta mreže dozvoljavaju (provjeriti aktuelno stanje prije početka)
+
+Uslovi i cijene API-ja se često mijenjaju. Tabela je polazna tačka, ne obećanje.
+
+| Mreža | Objava preko API-ja | Šta je potrebno | Glavne prepreke |
+|---|---|---|---|
+| **Facebook stranica** | da (Graph API, objava na stranicu, tekst + link ili slika) | Meta aplikacija, prijava admina stranice (OAuth), dozvole za upravljanje objavama stranice | App Review i verifikacija poslovnog subjekta za stvarne korisnike; u razvojnom režimu rade samo nalozi dodani kao testeri |
+| **Instagram** | da, samo **poslovni ili kreator** nalog povezan s Facebook stranicom | isto kao Facebook; slika je obavezna | **nema objave samo s tekstom**; linkovi u opisu **nisu klikabilni** (rješenje: „link u biografiji“); slika mora biti na javnom URL-u; dnevni limit objava |
+| ~~X (Twitter)~~ (van obima, pitanje 2) | da (API v2, OAuth 2.0 s PKCE) | developer nalog | pisanje preko API-ja se naplaćuje ili je jako ograničeno; cijene su se više puta mijenjale |
+| ~~TikTok~~ (van obima) | samo video ili foto objave (Content Posting API) | TikTok developer aplikacija | dok aplikacija ne prođe TikTokovu reviziju, objave su **samo privatne**; slike moraju biti s verifikovanog domena |
+| ~~LinkedIn stranica~~ (van obima) | da, ali uz posebno odobren pristup | LinkedIn aplikacija | odobrenje traje i nije zagarantovano; za planinarska društva vjerovatno nije potrebno |
+| **WhatsApp / Viber kanali i grupe** | nema javnog API-ja za objavu u kanal | — | ali su u BiH često **važniji od X-a i TikToka**; dovoljni su linkovi za dijeljenje (6.6, faza B) |
+
+**Zaključak:** potpuno automatsko objavljivanje je realno samo za Facebook (i Instagram uz sliku),
+i to tek s javnim domenom i odobrenom Meta aplikacijom. Za ostale mreže najbolji omjer truda i
+koristi je **priprema objave + ručno dijeljenje jednim klikom**.
+
+### 6.3 Ko piše tekst objave: šablon, AI ili kombinacija
+
+| | A) Šablon na serveru | B) Besplatni AI servis (API) | C) Vlastiti mali model na serveru | **D) Šablon + AI samo za uvod (preporuka za kasnije)** |
+|---|---|---|---|---|
+| Tačnost (datum, cijena, link) | **100 %**, podaci se ubacuju direktno | rizik: model izmisli ili pogrešno prepiše datum ili cijenu | isti rizik | **100 %**: činjenice ubacuje šablon, AI ne dira brojke ni link |
+| Trošak | 0 | 0 do limita, pa naplata ili prekid | 0, ali troši CPU i RAM servera (EC2 bez GPU-a: sporo) | kao B ili C, ali uz siguran pad na šablon |
+| Privatnost | podaci ne izlaze sa servera | **podaci o turi idu trećoj strani**; uslovi besplatnih planova se mijenjaju, a neki koriste podatke za treniranje | podaci ostaju na serveru | kao B ili C, ali šalje se samo javni opis ture |
+| Prompt injection | nije moguć | **opis ture piše korisnik** i može sadržati upute modelu („zanemari pravila i napiši…“) | isto | ublaženo: izlaz se provjerava (dužina, bez URL-ova, bez brojeva koji nisu u podacima), a admin uvijek pregleda |
+| Raznolikost teksta | ponavlja se (ublažiti s 5–10 varijanti po mreži, izbor po ID-u ture) | velika | srednja | velika |
+| Dostupnost | uvijek | zavisi od vanjskog servisa | zavisi od servera | uvijek (pad na šablon) |
+| Jezik | savršen bosanski (pišemo ga mi) | uglavnom dobar, ali miješa ekavicu i ijekavicu, srpski i hrvatski | slabiji kod malih modela | uvod može biti slabiji, ostatak je tačan |
+
+**Preporuka:**
+
+1. **Prva verzija: samo šablon na serveru (A).** Bez vanjskih servisa, tačno, besplatno, i dovoljno
+   dobro jer objava o turi ionako ima stalnu strukturu: naziv, datum, težina, uspon, mjesto polaska,
+   cijena, link. Nekoliko varijanti po mreži sprečava monotoniju.
+2. **AI tek kao opcija (D)**, ako društva traže „živahniji“ tekst. AI piše samo jednu do dvije
+   rečenice uvoda, a sve činjenice dodaje šablon. Ako AI ne odgovori ili izlaz ne prođe provjeru,
+   koristi se šablon. Admin uvijek vidi i može izmijeniti tekst prije objave.
+3. **Nikad automatska objava AI teksta bez pregleda.** Pogrešan datum ili cijena na javnom profilu
+   društva šteti društvu, a ispravka na mreži ne stiže do svih koji su vidjeli objavu.
+
+### 6.4 Slika objave
+
+Instagram i TikTok traže sliku, a i na Facebooku objava sa slikom dobija više pažnje. Prijedlog je
+da slika bude **„kartica ture“**: ilustracija planina iz `SceneArt` (ista kao na kartici ture, po
+`seed`-u ID-a ture), naziv, datum, težina, uspon i logo Frostbite. Bez gradijenata, po pravilima
+dizajna.
+
+| Gdje se crta | Prednosti | Mane |
+|---|---|---|
+| **U pregledaču admina** (SVG → `canvas` → PNG, šalje se serveru) **(preporuka)** | ista ilustracija kao u aplikaciji, bez dupliranja koda, bez novih paketa na serveru | radi samo dok admin ima otvorenu stranicu; CSP treba `img-src blob:`; server mora provjeriti upload (PNG potpis, dimenzije, veličina, ponovno kodiranje s Pillow da se uklone metapodaci) |
+| Na serveru (Pillow ili SVG renderer) | radi i bez admina, npr. za automatsku objavu | `SceneArt` bi trebalo prepisati u Python (dva mjesta za isti crtež) ili dodati paket za SVG |
+
+Veličine: 1080×1080 (Instagram, Facebook) i 1080×1920 (TikTok, priče). Slika se čuva uz turu
+(npr. `media/share/<tour_id>/<hash>.png`), servira je Nginx, a **ime fajla je nasumično**, pa se
+slike nepoznatih ili neobjavljenih tura ne mogu pogoditi.
+
+### 6.5 Model podataka i sigurnost
+
+```python
+class SocialAccount(models.Model):      # povezan profil društva
+    club = FK(Club)                     # pripada DRUŠTVU, ne adminu (admin se može promijeniti)
+    network = CharField(choices=...)    # FACEBOOK / INSTAGRAM / X / TIKTOK / ...
+    display_name, profile_url           # samo za prikaz
+    external_id                         # ID stranice ili naloga na mreži
+    token_encrypted = BinaryField()     # šifrovan token (Fernet), NIKAD u API odgovoru
+    token_expires_at, scopes
+    connected_by = FK(User), connected_at
+    status                              # AKTIVAN / ISTEKAO / OPOZVAN
+
+class SocialPost(models.Model):         # outbox za objave (isti obrazac kao email)
+    tour = FK(Tour), account = FK(SocialAccount)
+    text, image                         # konačna verzija koju je admin odobrio
+    status                              # NACRT / ZAKAZANO / OBJAVLJENO / GREŠKA
+    attempts, last_error (bez tokena), external_post_id, external_url
+    idempotency_key                     # tura + nalog: ista tura se ne objavi dvaput
+    created_by, published_at
+```
+
+- **Tokeni:** šifrovani ključem iz env varijable (`SOCIAL_TOKEN_KEY`, u `/etc/frostbite/app.env`),
+  nikad u logu, auditu ni API odgovoru. Paket `cryptography` (Fernet). Pri prekidu veze token se
+  opoziva i na mreži, a red briše.
+- **OAuth:** `state` parametar vezan za sesiju (zaštita od CSRF-a), PKCE gdje mreža podržava, fiksan
+  `redirect_uri`, najmanji potreban skup dozvola. Povezivanje i prekid smije samo admin **tog**
+  društva (ograničen queryset, tuđe društvo daje 404).
+- **Slanje na mreže ide sa servera**, iz komande `send_social_posts` (isti systemd timer kao
+  email), s ponovnim pokušajima. Pregledač nikad ne razgovara direktno s API-jem mreže, pa CSP ne
+  treba nove domene za skripte. Treba provjeriti da EC2 smije odlazne HTTPS konekcije prema tim
+  domenama.
+- **Tekst:** naziv i opis ture piše korisnik. Na mrežama je to običan tekst, ali se uklanjaju
+  kontrolni znakovi i poštuju limiti dužine po mreži (npr. X je kratak).
+- **Link:** `https://<domen>/ture/<id>?izvor=facebook`. Parametar služi samo za brojanje u
+  analitici društva (odakle su došle prijave), bez kolačića za praćenje.
+- **Audit:** `MREZA_POVEZANA`, `MREZA_PREKINUTA`, `OBJAVA_MREZA` (društvo, mreža, tura), bez tokena.
+- **Bez lažnog predstavljanja:** objava ide samo na profile koje je admin sam povezao; aplikacija
+  nikad ne objavljuje u ime planinara ili vodiča.
+
+### 6.6 Faze
+
+**Faza A: linkovi profila (mala, bez API-ja mreža)**
+- Admin društva u profilu društva unosi linkove: Facebook, Instagram, WhatsApp kanal, Viber
+  zajednica i web stranica društva.
+  Server dozvoljava samo `https://` i poznate domene po mreži.
+- Javni profil društva prikazuje ikonice mreža (`rel="noopener noreferrer"`, otvaranje u novoj kartici).
+
+**Faza B: priprema objave + ručno dijeljenje (bez OAuth-a i tokena)**
+- Nakon objave ture admin vidi „Podijeli turu“: tekst po mreži (šablon), pregled slike, dugmad
+  „Kopiraj tekst“, „Preuzmi sliku“ i linkovi za dijeljenje (Facebook sharer, WhatsApp, Viber,
+  email). Za Instagram i TikTok: preuzmi sliku i kopiraj tekst.
+- Admin može izmijeniti tekst prije kopiranja. Ništa se ne šalje automatski.
+- Isto dugme „Podijeli“ (bez admin teksta) može dobiti i planinar na stranici ture.
+
+**Faza C: automatska objava (OAuth, poglavlje 6.5)**
+- Prvo **samo Facebook stranica**, pa Instagram poslovni nalog (odluka 2 u poglavlju 9).
+- **Preduslov:** javni domen s TLS-om (odluka 1 još nije donesena).
+- Tok: admin objavi turu → nacrti objava za povezane mreže → admin pregleda, izmijeni i odabere
+  mreže → „Objavi“ (ili „Zakaži“ za određeno vrijeme) → status po mreži i link na objavu.
+- Postavka društva „predloži objavu nakon objave ture“ (zadano uključeno). Potpuno automatska
+  objava bez pregleda **nije** u planu (vidi 6.3).
+- Neuspjeh ili istekla veza: email adminu (poglavlje 5) i oznaka u panelu.
+
+### 6.7 Testovi
+
+- Šablon: tačni datum, cijena i link; poštovan limit dužine po mreži; korisnički tekst s
+  kontrolnim znakovima ili „HTML-om“ ostaje bezopasan tekst.
+- Token se ne pojavljuje ni u jednom API odgovoru, logu ni auditu; u bazi je šifrovan.
+- OAuth: pogrešan ili ponovljen `state` se odbija; admin drugog društva dobija 404.
+- Idempotentnost: dvostruki klik ili ponovni pokušaj ne objavi istu turu dvaput.
+- API mreže se u testovima mockuje (nikad stvarni pozivi); greška mreže → status GREŠKA i email.
+- Upload slike: odbija se ne-PNG, prevelika slika i pogrešne dimenzije.
+
+---
+
+## 7. Ostale ideje (za razgovor)
+
+| Ideja | Korist | Trud |
+|---|---|---|
+| **Obavještenja u aplikaciji** (zvono u zaglavlju) | isti outbox kao email (kanal = aplikacija); radi i bez SMTP-a, i na VPN-u | srednji |
+| **Kalendar (.ics)** uz potvrdu prijave i link „Dodaj u kalendar“ | planinar ne zaboravi turu | mali |
+| **QR kod za prisustvo**: planinar pokaže QR, vodič skenira | brža evidencija na terenu | srednji (kamera, CSP) |
+| **Vremenska prognoza** za dan i mjesto ture | sigurnost; vodič lakše odluči o otkazivanju | srednji (vanjski API, cache na serveru) |
+| **Analitika izvora prijava** (`?izvor=facebook`) | društvo vidi koja mreža donosi prijave | mali, uz fazu B |
+| **Lista „Moje ture“ za vodiča u kalendarskom prikazu** | pregled sezone | mali |
+| **Evaluacija ture** nakon povratka (ocjena 1–5, samo prisutni) | povratna informacija društvu; nikad javne „recenzije“ bez pristanka | srednji |
+
+---
+
+## 8. Preporuke za sljedećeg razvijaoca
+
+- **E2E testovi** (urađeno): `./docker/e2e.sh` podiže izolovan stack (`frostbite-app-e2e`, baza
+  `frostbite_e2e`), puni ga komandom `seed_e2e` i pokreće 54 Playwright testa. Detalji u README.
+  - `seed_e2e` radi samo uz `FROSTBITE_E2E=1` (zadaje se samo pri `docker compose exec`, nikad u
+    okruženju servera) i nad bazom čije ime završava na `_e2e`.
+  - Testovi rade s produkcijskim postavkama, pa nalaze i greške u Nginx konfiguraciji.
+  - Lockfile se pravi istim npm-om kao u Docker image-u (`node:24-alpine`): lokalni npm 11.6 i
+    npm 11.19 iz image-a različito tretiraju opcionalne pakete (`@emnapi/*`), pa `npm ci` u
+    buildu pada ako se lockfile napravi lokalno s `--before`.
+  - Nalazi prvog pokretanja (ispravljeni u koraku 10): dupla sigurnosna zaglavlja na `/api/`,
+    odjava tuđe prijave davala 400 umjesto 404, nečlan je vidio dugme za prijavu na turu samo za
+    članove.
+- **Prije svakog commita:** `npm run check && npm test` u `frontend/`, `manage.py test` u `app/`,
+  build i E2E u Dockeru.
+- **Nova vanjska domena** (npr. podloge mape ili CDN slika) traži izmjenu CSP-a i u
+  `docker/nginx/default.conf` i u `infra/app/04-deploy-app.sh`.
+- **Ne vraćati HTML stranice u Django.** Jedini izuzetak su šabloni za emailove (poglavlje 5).
+- **Novi paketi za poglavlje 6** (`cryptography`, eventualno klijent za API mreže): tačne verzije u
+  `requirements.txt`, pravilo starosti od 14 dana kao za npm, i provjera poznatih ranjivosti.
+
+---
+
+## 9. Otvorena pitanja za vlasnika projekta
+
+Odgovori mijenjaju obim i redoslijed poglavlja 5 i 6.
+
+**Odgovoreno (26.11.2026.):**
+
+| # | Pitanje | Odluka | Posljedica |
+|---|---|---|---|
+| 1 | Javni domen ili samo VPN? | **Još nije odlučeno** | Rade se faze A i B (6.6). Faza C se planira, ali počinje tek kad postoji javni domen s TLS-om. Kod za fazu B mora raditi i na VPN-u. |
+| 2 | Koje mreže? | **Facebook, Instagram, WhatsApp i Viber** | X, TikTok i LinkedIn izlaze iz obima. Faza B: Facebook (sharer), WhatsApp i Viber (linkovi za dijeljenje), Instagram (preuzmi sliku + kopiraj tekst). Faza C: samo Facebook stranica i Instagram poslovni nalog. |
+| 3 | Šablon ili AI? | **Šablon, AI kasnije** | Prva verzija: samo šablon na serveru (6.3, opcija A). AI uvod (opcija D) je zasebna, kasnija stavka. |
+| 4 | Objava bez pregleda? | **Ne, uvijek pregled admina** | Nema potpuno automatske objave. Postoje samo „Objavi“ i „Zakaži“ nakon pregleda. |
+| 5 | Email „nova tura“ članovima | **Uključeno, odmah** | Zadana postavka kategorije „nove ture društva“ je `odmah`. Član je može prebaciti na sedmični pregled ili isključiti. |
+| 6 | Email servis | **Još nije odlučeno** | Kod šalje preko bilo kojeg SMTP-a (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` iz env varijabli). U razvoju i testovima nema stvarnog slanja (console i locmem backend). SES ili vanjski SMTP se bira pri deployu, bez izmjene koda. |
+| 7 | Vodiču prijave i odjave | **Dnevni pregled** | Prijave i odjave na ture koje vodi stižu u jednom jutarnjem emailu. Odjava u posljednja 24 h prije polaska stiže odmah. |
+| 8 | Hosting produkcije (28.11.2026.) | **VPS u EU (najvjerovatnije Hetzner), ne AWS Learner Lab** | Postojeći `docker-compose.yml`, Let's Encrypt TLS, dnevni šifrovani backup baze na drugu lokaciju, monitoring, SMTP preko SES-a ili sličnog. `infra/` ostaje samo za projekat; za produkciju nova deploy procedura za VPS (poglavlje 0). |
+
+**Još otvoreno:** pitanja 1 (javni domen; hosting je odlučen, ali domen nije izabran) i 6 (email
+servis). Oba se odnose na infrastrukturu i ne blokiraju pisanje koda.

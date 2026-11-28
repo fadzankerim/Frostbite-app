@@ -24,7 +24,8 @@ from notifications import events as notifications
 
 from .forms import BosnianPasswordChangeForm, LoginForm, ProfileForm, RegistrationForm
 from .permissions import is_club_admin, is_guide
-from . import password_reset as reset
+from . import deletion, password_reset as reset
+from .export import export_data
 from .services import REGISTER_DONE_MSG, register_hiker
 
 
@@ -150,6 +151,50 @@ class ProfileView(ApiView):
         form.save()
         audit(request._request, 'PROFIL_IZMJENA', 'user', request.user.pk)
         return Response({**_profile_payload(request.user), 'detail': 'Profil je sačuvan.'})
+
+
+WRONG_PASSWORD = 'Lozinka nije ispravna.'
+
+
+def _password_ok(request):
+    d = request.data if isinstance(request.data, dict) else {}
+    pw = d.get('password')
+    return isinstance(pw, str) and 0 < len(pw) <= 128 and request.user.check_password(pw)
+
+
+class ExportView(ApiView):
+    """POST /api/me/export/ {"password"}: svi vlastiti podaci kao JSON. Potvrda lozinkom jer izvoz
+    sadrži zdravstvene napomene (ukradena sesija sama nije dovoljna)."""
+
+    def post(self, request):
+        if not _password_ok(request):
+            audit(request._request, 'IZVOZ_PODATAKA_ODBIJEN', 'user', request.user.pk)
+            return Response({'errors': {'password': [WRONG_PASSWORD]}}, status=status.HTTP_400_BAD_REQUEST)
+        audit(request._request, 'IZVOZ_PODATAKA', 'user', request.user.pk)
+        return Response(export_data(request.user))
+
+
+class DeleteAccountView(ApiView):
+    """GET: šta još sprečava brisanje. POST {"password", "confirm": true}: nepovratna anonimizacija
+    naloga (accounts/deletion.py) i odjava."""
+
+    def get(self, request):
+        return Response({'blockers': deletion.blockers(request.user)})
+
+    def post(self, request):
+        d = request.data if isinstance(request.data, dict) else {}
+        if d.get('confirm') is not True:
+            return Response({'errors': {'confirm': ['Potvrdite da razumijete da je brisanje nepovratno.']}},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if not _password_ok(request):
+            audit(request._request, 'BRISANJE_NALOGA_ODBIJENO', 'user', request.user.pk)
+            return Response({'errors': {'password': [WRONG_PASSWORD]}}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            deletion.delete_account(request._request, request.user)
+        except deletion.DeletionBlocked as e:
+            return Response({'detail': str(e)}, status=status.HTTP_409_CONFLICT)
+        logout(request._request)
+        return Response({'detail': 'Nalog je obrisan. Hvala što ste planinarili s nama.'})
 
 
 class PasswordResetRequestView(ApiView):

@@ -6,6 +6,7 @@ import { displayName, useMe } from '../api/auth';
 import { ApiError } from '../api/client';
 import { useChangePassword, useProfile, useUpdateProfile, type Profile } from '../api/hiker';
 import { MyBadgesSection } from '../components/Badges';
+import { MyDataSection } from '../components/MyData';
 import { NotificationSettings } from '../components/NotificationSettings';
 import { Field, Notice, PasswordInput, SubmitButton } from '../components/forms';
 import { Frosti } from '../components/Frosti';
@@ -136,6 +137,7 @@ export function ProfilePage() {
       )}
       <NotificationSettings />
       <MyBadgesSection />
+      <MyDataSection />
     </section>
   );
 }

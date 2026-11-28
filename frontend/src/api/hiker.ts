@@ -151,3 +151,23 @@ export function useRequestClub() {
     onSettled: () => qc.invalidateQueries({ queryKey: ['me', 'club-request'] }),
   });
 }
+
+// --- moji podaci: izvoz i brisanje naloga ----------------------------------------------
+/** Izvoz svih vlastitih podataka (JSON). Traži lozinku jer sadrži zdravstvene napomene. */
+export function useExportData() {
+  return useMutation({ mutationFn: (password: string) => api.post<Record<string, unknown>>('/api/me/export/', { password }) });
+}
+
+/** Šta još sprečava brisanje naloga (npr. admin društva, vodič predstojeće ture). */
+export function useDeleteBlockers() {
+  return useQuery({ queryKey: ['me', 'delete-blockers'], queryFn: () => api.get<{ blockers: string[] }>('/api/me/delete/') });
+}
+
+/** Nepovratno brisanje (anonimizacija) naloga. Server odjavljuje korisnika; zatim se stranica
+ *  potpuno ponovo učita, pa iz memorije nestaje sve iz prethodne sesije (CSRF token, keš). */
+export function useDeleteAccount() {
+  return useMutation({
+    mutationFn: (password: string) => api.post<{ detail: string }>('/api/me/delete/', { password, confirm: true }),
+    onSuccess: () => window.location.replace('/prijava?obrisan=1'),
+  });
+}

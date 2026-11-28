@@ -530,3 +530,14 @@ a.mini-row:hover { border-color: var(--fun-ink); }
 @media (max-width: 760px) { .challenge { grid-template-columns: 1fr; justify-items: start; } }
 
 .faq-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+
+/* Moji podaci: izvoz i brisanje naloga */
+.my-data { margin-top: 40px; }
+.my-data-head { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.my-data-head .section-title { margin: 0; }
+.my-data-head p { margin: 2px 0 0; }
+.danger-zone { border-color: var(--danger); }
+.danger-zone h2 { color: var(--danger); }
+.danger-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.9rem; color: var(--ink-2); }
+.check-row { display: flex; gap: 10px; align-items: flex-start; font-size: 0.92rem; cursor: pointer; }
+.check-row input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--danger); }

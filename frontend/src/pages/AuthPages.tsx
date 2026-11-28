@@ -8,6 +8,8 @@ import { Field, Notice, PasswordInput, SubmitButton } from '../components/forms'
 import { Frosti } from '../components/Frosti';
 import './pages.css';
 
+const DELETED_NOTICE = 'Nalog je obrisan. Hvala što ste planinarili s nama.';
+
 function stateNotice(state: unknown): string | null {
   const n = (state as { notice?: unknown } | null)?.notice;
   return typeof n === 'string' ? n : null;
@@ -50,7 +52,8 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const notice = stateNotice(location.state);
+  // ?obrisan=1 nakon brisanja naloga: fiksna poruka (tekst ne dolazi iz URL-a)
+  const notice = params.get('obrisan') === '1' ? DELETED_NOTICE : stateNotice(location.state);
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

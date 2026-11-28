@@ -1,0 +1,58 @@
+"""Izvoz vlastitih podataka (pravo na pristup i prenosivost): sve što aplikacija čuva o korisniku,
+u jednom JSON dokumentu. Sadrži i zdravstvene napomene, pa ga dobija samo prijavljeni vlasnik
+naloga uz potvrdu lozinkom, a izvoz se bilježi u evidenciji aktivnosti."""
+from django.utils import timezone
+
+from audit.models import AuditLog
+from badges.models import UserBadge
+from clubs.models import ClubAdmin, ClubGuide, ClubMembership
+from notifications.categories import categories_for
+from notifications.models import InAppNotification
+from notifications.services import mode_for
+from tours.models import TourGuide, TourRegistration
+
+AUDIT_LIMIT = 1000
+
+
+def _dt(value):
+    return value.isoformat() if value else None
+
+
+def export_data(user):
+    regs = (TourRegistration.objects.filter(user=user).select_related('tour', 'tour__club')
+            .order_by('-created_at'))
+    return {
+        'izvezeno': timezone.now().isoformat(),
+        'opis': 'Lični podaci iz aplikacije Frostbite za vlasnika naloga.',
+        'nalog': {
+            'email': user.email, 'ime': user.first_name, 'prezime': user.last_name, 'telefon': user.phone,
+            'hitniKontaktIme': user.emergency_contact_name, 'hitniKontaktTelefon': user.emergency_contact_phone,
+            'zdravstveneNapomene': user.health_notes, 'registrovan': _dt(user.date_joined),
+            'zadnjaPrijava': _dt(user.last_login),
+        },
+        'prijaveNaTure': [{
+            'tura': r.tour.name, 'drustvo': r.tour.club.name, 'polazak': _dt(r.tour.start_at),
+            'status': r.get_status_display(), 'prisustvo': r.get_attendance_display() if r.attendance else None,
+            'izvor': r.source or None, 'prijavljeno': _dt(r.created_at),
+        } for r in regs],
+        'clanstva': [{
+            'drustvo': m.club.name, 'status': m.get_status_display(), 'vaziDo': _dt(m.valid_until),
+            'zatrazeno': _dt(m.created_at),
+        } for m in ClubMembership.objects.filter(user=user).select_related('club').order_by('-created_at')],
+        'ulogeUDrustvima': {
+            'admin': [a.club.name for a in ClubAdmin.objects.filter(user=user).select_related('club')],
+            'vodic': [{'drustvo': g.club.name, 'brojLicence': g.license_number, 'aktivan': g.is_active}
+                      for g in ClubGuide.objects.filter(user=user).select_related('club')],
+            'vodjenjeTura': [{'tura': g.tour.name, 'status': g.get_status_display(), 'prijavljeno': _dt(g.created_at)}
+                             for g in TourGuide.objects.filter(user=user).select_related('tour').order_by('-created_at')],
+        },
+        'bedzevi': [{'naziv': b.badge.name, 'dodijeljen': _dt(b.awarded_at)}
+                    for b in UserBadge.objects.filter(user=user).select_related('badge')],
+        'postavkeObavjestenja': {c.label: mode_for(user, c.code) for c in categories_for(user)},
+        'obavjestenjaUAplikaciji': [{'naslov': n.title, 'tekst': n.body, 'vrijeme': _dt(n.visible_at),
+                                     'procitano': n.read_at is not None}
+                                    for n in InAppNotification.objects.filter(user=user)[:500]],
+        'evidencijaAktivnosti': [{'radnja': a.action, 'objekat': a.entity, 'id': a.entity_id, 'ip': a.ip,
+                                  'vrijeme': _dt(a.created_at)}
+                                 for a in AuditLog.objects.filter(user=user).order_by('-created_at')[:AUDIT_LIMIT]],
+    }

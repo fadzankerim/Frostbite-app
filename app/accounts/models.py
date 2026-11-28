@@ -43,6 +43,8 @@ class User(AbstractBaseUser):
 
     failed_login_count = models.PositiveSmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
+    # nalog obrisan na zahtjev korisnika (accounts/deletion.py): lični podaci su anonimizovani
+    deleted_at = models.DateTimeField(null=True, blank=True)
 
     objects = UserManager()
 

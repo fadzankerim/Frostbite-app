@@ -44,9 +44,12 @@ projekat/react-migracija`). Ništa iz ovog repoa ne ide tamo bez izričite odluk
 3. **Backup i monitoring** kao gore.
 4. **Javni pristup:** pregled ograničenja zahtjeva u Nginxu za javni promet, zaštita registracije
    od botova, fail2ban ili WAF, redovne nadogradnje image-a.
-5. **Zaštita ličnih podataka:** zdravstvene napomene su posebna kategorija podataka. Za javnu
-   aplikaciju u BiH treba politika privatnosti, izričit pristanak, pravo na brisanje naloga i
-   izvoz podataka. To traži i Meta za objave preko API-ja (faza C).
+5. **Zaštita ličnih podataka:** zdravstvene napomene su posebna kategorija podataka. Urađeno (korak
+   P11): izvoz vlastitih podataka i brisanje naloga (`accounts/export.py`, `accounts/deletion.py`):
+   anonimizacija umjesto fizičkog brisanja jer su FK-ovi `PROTECT` i audit je samo za dodavanje;
+   sistemski admin, admin društva i odobreni vodič predstojeće ture ne mogu obrisati nalog dok to
+   ne riješe. Ostaje: politika privatnosti i izričit pristanak za zdravstvene napomene (traži i Meta
+   za fazu C).
 6. **`seed_review`** (testni nalozi iz fakultetskog projekta) ukloniti ili zadržati samo za testnu
    instancu.
 

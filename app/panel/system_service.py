@@ -87,6 +87,8 @@ def toggle_user(request, pk):
     target = get_object_or_404(User, pk=pk)
     if target.pk == request.user.pk:
         raise AdminActionError('Ne možete blokirati vlastiti nalog.')
+    if target.deleted_at:
+        raise AdminActionError('Obrisan nalog se ne može ponovo aktivirati.')
     target.is_active = not target.is_active
     target.save(update_fields=['is_active'])
     if not target.is_active:

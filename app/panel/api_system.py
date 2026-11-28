@@ -93,7 +93,7 @@ class UsersView(SystemView):
             'id': u.pk, 'email': u.email, 'firstName': u.first_name, 'lastName': u.last_name,
             'isActive': u.is_active, 'isSystemAdmin': u.is_system_admin,
             'dateJoined': u.date_joined.isoformat(), 'locked': bool(u.locked_until and u.locked_until > now),
-            'isSelf': u.pk == request.user.pk,
+            'isSelf': u.pk == request.user.pk, 'deleted': u.deleted_at is not None,
         } for u in page.object_list]})
 
 

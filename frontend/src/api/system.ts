@@ -21,7 +21,7 @@ export type SysClub = {
 };
 export type SysUser = {
   id: number; email: string; firstName: string; lastName: string; isActive: boolean; isSystemAdmin: boolean;
-  dateJoined: string; locked: boolean; isSelf: boolean;
+  dateJoined: string; locked: boolean; isSelf: boolean; deleted: boolean;
 };
 export type AuditEntry = {
   id: number; action: string; entity?: string; entityId?: string; details: string; ip: string | null;

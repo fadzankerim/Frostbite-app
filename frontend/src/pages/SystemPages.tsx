@@ -252,8 +252,8 @@ export function SystemUsersTab() {
                 </span>
                 {u.isSystemAdmin && <span className="status-chip status-wait">Sistemski admin</span>}
                 {u.locked && <span className="status-chip status-err">Zaključan</span>}
-                <span className={`status-chip ${u.isActive ? 'status-ok' : 'status-off'}`}>{u.isActive ? 'Aktivan' : 'Blokiran'}</span>
-                {!u.isSelf && (confirm === u.id ? (
+                <span className={`status-chip ${u.isActive ? 'status-ok' : 'status-off'}`}>{u.deleted ? 'Obrisan' : u.isActive ? 'Aktivan' : 'Blokiran'}</span>
+                {!u.isSelf && !u.deleted && (confirm === u.id ? (
                   <span className="confirm-inline">
                     <button type="button" className={`btn btn-sm ${u.isActive ? 'btn-danger' : 'btn-accent'}`} disabled={toggle.isPending}
                       onClick={() => toggle.mutate(u.id, { onSettled: () => setConfirm(null) })}>{u.isActive ? 'Da, blokiraj' : 'Da, deblokiraj'}</button>

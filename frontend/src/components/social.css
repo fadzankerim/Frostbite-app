@@ -1,0 +1,36 @@
+/* Linkovi društva na mrežama: naljepnice s crtanom ikonicom; boje samo iz tokena */
+.social-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.social-links li { animation: social-pop 320ms var(--ease-bounce) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.social-link {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px;
+  color: var(--ink); text-decoration: none; font-size: 0.9rem;
+  transition: transform 200ms var(--ease-bounce), box-shadow 200ms ease;
+}
+.social-link:hover { transform: translate(-1px, -2px) rotate(-1.5deg); box-shadow: 3px 4px 0 var(--fun-ink); }
+.social-link:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--fun-ink); }
+.social-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.social-badge {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
+  border: 1.5px solid var(--fun-ink); color: var(--fun-ink);
+}
+.social-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.social-link:hover .social-icon { animation: social-wiggle 400ms ease; }
+.social-facebook .social-badge { background: var(--fun-sky); }
+.social-instagram .social-badge { background: var(--fun-coral); }
+.social-whatsapp .social-badge { background: var(--fun-mint); }
+.social-viber .social-badge { background: var(--fun-lilac); }
+.social-website .social-badge { background: var(--fun-sun); }
+
+/* forma profila: grupa polja za mreže */
+.social-fields { display: grid; gap: 14px; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
+.social-fields legend { padding: 0; display: flex; align-items: center; gap: 10px; }
+.social-fields legend .social-badge { width: 24px; height: 24px; }
+.social-fields legend .social-icon { width: 15px; height: 15px; }
+
+@keyframes social-pop { from { opacity: 0; transform: translateY(6px) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes social-wiggle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .social-links li, .social-link:hover .social-icon { animation: none; }
+  .social-link, .social-link:hover, .social-link:active { transition: none; transform: none; }
+}

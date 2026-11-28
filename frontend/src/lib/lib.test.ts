@@ -6,6 +6,7 @@ import { cycle, keyToIndex } from './nav';
 import { passwordStrength } from './passwordStrength';
 import { safeNext } from './safeNext';
 import { formatClock, secondsLeft } from './session';
+import { safeExternalHref } from './social';
 
 describe('safeNext (open redirect)', () => {
   it.each(['/profil', '/ture?x=1', '/a/b#c'])('dozvoljava %s', (p) => {
@@ -176,5 +177,19 @@ describe('navigacija koraka', () => {
     expect(keyToIndex('Home', 2, 3)).toBe(0);
     expect(keyToIndex('End', 0, 3)).toBe(2);
     expect(keyToIndex('a', 0, 3)).toBeNull();
+  });
+});
+
+describe('safeExternalHref (linkovi na mreže)', () => {
+  it.each(['https://www.facebook.com/pd', 'https://invite.viber.com/?g2=AQB123', 'https://pd.ba/'])('dozvoljava %s', (u) => {
+    expect(safeExternalHref(u)).toBe(u);
+  });
+
+  it.each([
+    // eslint-disable-next-line no-script-url, no-restricted-syntax -- test namjerno provjerava odbijanje
+    'javascript:alert(1)', 'http://pd.ba/', '//pd.ba', 'data:text/html,x', 'https://user:pw@pd.ba/', ' https://pd.ba/',
+    'https://', '', null, undefined, 42, `https://pd.ba/${'a'.repeat(200)}`,
+  ])('odbija %s', (u) => {
+    expect(safeExternalHref(u)).toBeNull();
   });
 });

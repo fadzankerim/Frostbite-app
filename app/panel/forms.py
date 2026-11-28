@@ -4,6 +4,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from clubs import social
 from clubs.models import Club
 from tours.models import Tour, TourRegistration, TourReport, validate_route
 
@@ -76,8 +77,18 @@ class ClubProfileForm(forms.ModelForm):
 
     class Meta:
         model = Club
-        fields = ['city', 'description', 'email', 'phone']
+        fields = ['city', 'description', 'email', 'phone', *social.FIELDS.values()]
         widgets = {'description': forms.Textarea(attrs={'rows': 5, 'maxlength': 2000})}
+
+    def clean(self):
+        data = super().clean()
+        for network, field in social.FIELDS.items():
+            if field in data:
+                try:
+                    data[field] = social.clean_link(network, data[field])
+                except forms.ValidationError as e:
+                    self.add_error(field, e)
+        return data
 
 
 class AddGuideForm(forms.Form):

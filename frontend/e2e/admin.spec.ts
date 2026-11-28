@@ -62,3 +62,37 @@ test('panel tuđeg društva nije dostupan', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Ova staza ne postoji|Pristup nije dozvoljen/ })).toBeVisible();
   await expect(page.getByText('Zelena glava')).toHaveCount(0);
 });
+
+test('linkovi na mreže: samo https:// i poznati domeni, prikaz na javnom profilu', async ({ page }) => {
+  const id = await clubId(await apiAs(null), 'PD Bjelašnica');
+  await page.goto(`/upravljanje/${id}/profil`);
+  const facebook = page.getByLabel('Facebook', { exact: true });
+  const website = page.getByLabel('Web stranica');
+
+  // eslint-disable-next-line no-script-url, no-restricted-syntax -- test namjerno provjerava odbijanje
+  await facebook.fill('javascript:alert(1)');
+  await website.fill('https://127.0.0.1/');
+  await page.getByRole('button', { name: /Sačuvaj profil društva/ }).click();
+  await expect(page.getByText('Adresa mora počinjati sa https://.')).toBeVisible();
+  await expect(page.getByText('Upišite adresu web stranice društva (https://...).')).toBeVisible();
+
+  await facebook.fill('https://www.facebook.com/e2e-pd-bjelasnica');
+  await page.getByLabel('Viber zajednica').fill('https://vb.me/e2epd');
+  await website.fill('https://e2e-pd.ba');
+  await page.getByRole('button', { name: /Sačuvaj profil društva/ }).click();
+  await expect(page.getByText('Profil društva je sačuvan.')).toBeVisible();
+  await expect(website).toHaveValue('https://e2e-pd.ba/');   // server normalizuje adresu
+
+  await page.goto(`/drustva/${id}`);
+  const links = page.getByRole('list', { name: 'PD Bjelašnica na mrežama' }).getByRole('link');
+  await expect(links).toHaveCount(3);
+  const fb = links.filter({ hasText: 'Facebook' });
+  await expect(fb).toHaveAttribute('href', 'https://www.facebook.com/e2e-pd-bjelasnica');
+  await expect(fb).toHaveAttribute('target', '_blank');
+  await expect(fb).toHaveAttribute('rel', 'noopener noreferrer');
+
+  // tuđe društvo: profil nije dostupan ni za čitanje ni za izmjenu
+  const prenj = await clubId(await apiAs(null), 'PD Prenj');
+  const admin = await apiAs('admin');
+  expect((await admin.put(`/api/manage/${prenj}/profile/`, { city: 'X', social: { facebook: 'https://www.facebook.com/x' } })).status()).toBe(404);
+});

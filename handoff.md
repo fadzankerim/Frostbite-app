@@ -553,11 +553,16 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
 
 ### 6.6 Faze
 
-**Faza A: linkovi profila (mala, bez API-ja mreža)**
+**Faza A: linkovi profila (mala, bez API-ja mreža)** (urađeno, korak P3)
 - Admin društva u profilu društva unosi linkove: Facebook, Instagram, WhatsApp kanal, Viber
   zajednica i web stranica društva.
   Server dozvoljava samo `https://` i poznate domene po mreži.
 - Javni profil društva prikazuje ikonice mreža (`rel="noopener noreferrer"`, otvaranje u novoj kartici).
+- Rješenje: polja `*_url` na `Club`, provjera u `app/clubs/social.py` (https, domen i oblik putanje
+  po mreži, bez korisnika/porta u adresi; web: javni domen, bez IP-ja i lokalnih imena; adresa se
+  normalizuje). WhatsApp prihvata samo kanal (`whatsapp.com/channel/...`), ne link grupe ni broj
+  telefona, jer bi to javno otkrilo privatnu grupu ili broj. Frontend dodatno provjerava `https://`
+  prije prikaza (`safeExternalHref`). Ikonice su vlastiti crtež, ne logotipi mreža.
 
 **Faza B: priprema objave + ručno dijeljenje (bez OAuth-a i tokena)**
 - Nakon objave ture admin vidi „Podijeli turu“: tekst po mreži (šablon), pregled slike, dugmad

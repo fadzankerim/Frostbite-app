@@ -1,6 +1,8 @@
 // Javni podaci: ture i društva (samo čitanje).
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
+import type { SocialLinks } from '../lib/social';
+
 import { api } from './client';
 
 export type LatLng = [number, number];
@@ -47,6 +49,7 @@ export type ClubSummary = { id: number; name: string; city: string; description:
 export type ClubDetail = ClubSummary & {
   email: string;
   phone: string;
+  social: SocialLinks;
   tours: TourSummary[];
   membership: { status: string; label: string; validUntil: string | null; expired: boolean } | null;
   canRequest: boolean;

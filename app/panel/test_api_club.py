@@ -193,6 +193,30 @@ class GuidesAndMembersApiTests(ClubApiBase):
         self.assertEqual((self.A.name, self.A.city), ('PD A', 'Sarajevo'))
         self.assertEqual(self.send('put', 'profile', self.A.pk, data={'city': '', 'email': 'x'}).status_code, 400)
 
+    def test_profile_social_links(self):
+        self.login(self.adminA)
+        base = {'city': 'Sarajevo', 'description': '', 'email': '', 'phone': ''}
+        r = self.send('put', 'profile', self.A.pk, data={**base, 'social': {
+            'facebook': 'https://www.Facebook.com/pda', 'whatsapp': 'https://whatsapp.com/channel/0029VaAbCdEfGh123',
+            'unknown': 'https://zlo.ba', 'website': 42}})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['social'], {'facebook': 'https://www.facebook.com/pda', 'instagram': '',
+                                              'whatsapp': 'https://whatsapp.com/channel/0029VaAbCdEfGh123',
+                                              'viber': '', 'website': ''})
+        self.assertEqual(AuditLog.objects.filter(action='DRUSTVO_IZMJENA', entity_id=self.A.pk).count(), 1)
+
+        r = self.send('put', 'profile', self.A.pk, data={**base, 'social': {
+            'facebook': 'javascript:alert(1)', 'website': 'https://127.0.0.1/'}})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(sorted(r.json()['errors']), ['social.facebook', 'social.website'])
+        self.A.refresh_from_db()
+        self.assertEqual(self.A.facebook_url, 'https://www.facebook.com/pda')   # neispravno se ne snima
+
+        # bez "social" u tijelu linkovi se brišu (forma uvijek šalje sva polja)
+        self.assertEqual(self.send('put', 'profile', self.A.pk, data=base).status_code, 200)
+        self.A.refresh_from_db()
+        self.assertEqual(self.A.facebook_url, '')
+
     def test_dashboard_numbers(self):
         self.login(self.adminA)
         d = self.get('dashboard', self.A.pk).json()

@@ -8,8 +8,10 @@ import { Notice } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { SceneArt } from '../components/SceneArt';
+import { SocialLinks } from '../components/SocialLinks';
 import { TourCard } from '../components/TourCard';
 import { mailtoHref, plural, telHref } from '../lib/format';
+import { safeExternalHref } from '../lib/social';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
 
@@ -98,6 +100,7 @@ export function ClubDetailPage() {
   const c = club.data;
   const mail = c.email ? mailtoHref(c.email) : null;
   const tel = c.phone ? telHref(c.phone) : null;
+  const hasSocial = Object.values(c.social).some((u) => safeExternalHref(u));
 
   return (
     <section className="container page">
@@ -110,6 +113,7 @@ export function ClubDetailPage() {
       <dl className="spec">
         {c.email && <div><dt className="label-mono">Email</dt><dd>{mail ? <a className="link" href={mail}>{c.email}</a> : c.email}</dd></div>}
         {c.phone && <div><dt className="label-mono">Telefon</dt><dd>{tel ? <a className="link" href={tel}>{c.phone}</a> : c.phone}</dd></div>}
+        {hasSocial && <div><dt className="label-mono">Na mrežama</dt><dd><SocialLinks links={c.social} clubName={c.name} /></dd></div>}
         <div>
           <dt className="label-mono">Članstvo</dt>
           <dd><MembershipAction clubId={c.id} canRequest={c.canRequest} current={c.membership} /></dd>

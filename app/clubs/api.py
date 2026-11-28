@@ -14,7 +14,7 @@ from tours.api import tour_summary
 from tours.queries import public_tours
 
 from .models import Club, ClubMembership
-from . import services
+from . import services, social
 from .queries import approved_clubs
 
 
@@ -58,6 +58,7 @@ class ClubDetailView(ApiView):
             **club_summary(club, len(tours)),
             'email': club.email,
             'phone': club.phone,
+            'social': social.links(club),
             'tours': [tour_summary(t) for t in tours],
             'membership': membership,
             'canRequest': can_request,

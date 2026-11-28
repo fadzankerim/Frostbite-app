@@ -213,7 +213,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/manage/<c>/tours/<id>/transition/` · `guides/assign/` · `guides/<app>/decide/` | objava/zatvaranje/otkazivanje, dodjela i odobravanje vodiča |
 | GET, POST | `/api/manage/<c>/guides/` · `guides/<id>/remove/` | vodiči društva (dodavanje po emailu - ista poruka bez obzira na nalog) |
 | GET, POST | `/api/manage/<c>/members/` · `members/<id>/decide/` | zahtjevi za članstvo i aktivni članovi |
-| GET, PUT | `/api/manage/<c>/profile/` | profil društva (naziv i status mijenja samo sistemski admin) |
+| GET, PUT | `/api/manage/<c>/profile/` | profil društva (naziv i status mijenja samo sistemski admin); linkovi na mreže u `social` (`facebook`, `instagram`, `whatsapp`, `viber`, `website`), samo `https://` i poznati domeni (`app/clubs/social.py`) |
 | GET | `/api/system/` | analitika platforme i sigurnosni događaji (samo zbirni podaci) · sistemski admin |
 | GET, POST | `/api/system/clubs/` · `clubs/<id>/decide/` | društva; odobravanje, odbijanje, suspenzija `{"action"}` |
 | GET, POST | `/api/system/users/?q=&page=` · `users/<id>/toggle/` | nalozi (ime, email, status); blokiranje gasi sve sesije; vlastiti nalog ne |

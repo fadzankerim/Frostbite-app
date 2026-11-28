@@ -50,6 +50,7 @@ export type Api = {
   csrf: string;
   get: (path: string) => ReturnType<APIRequestContext['get']>;
   post: (path: string, data?: unknown, opts?: { csrf?: boolean; headers?: Record<string, string> }) => ReturnType<APIRequestContext['post']>;
+  put: (path: string, data?: unknown) => ReturnType<APIRequestContext['put']>;
 };
 
 async function wrap(ctx: APIRequestContext): Promise<Api> {
@@ -63,6 +64,7 @@ async function wrap(ctx: APIRequestContext): Promise<Api> {
       data,
       headers: { ...ORIGIN_HEADERS, ...(opts.csrf === false ? {} : { 'X-CSRFToken': api.csrf }), ...opts.headers },
     }),
+    put: (path, data = {}) => ctx.put(path, { data, headers: { ...ORIGIN_HEADERS, 'X-CSRFToken': api.csrf } }),
   };
   return api;
 }

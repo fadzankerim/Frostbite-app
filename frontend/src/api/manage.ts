@@ -2,6 +2,8 @@
 // kojima korisnik upravlja; ovdje se samo pozivaju endpointi i osvježava keš.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { SocialNetwork } from '../lib/social';
+
 import { api } from './client';
 import type { DifficultyCode, LatLng } from './public';
 
@@ -38,7 +40,10 @@ export type ManageTour = TourRow & {
 };
 export type ClubGuideRow = { id: number; name: string; licenseNumber: string; since: string };
 export type MemberRow = { id: number; name: string; createdAt: string; validUntil: string | null };
-export type ClubProfile = { name: string; city: string; description: string; email: string; phone: string };
+export type ClubProfile = {
+  name: string; city: string; description: string; email: string; phone: string;
+  social: Record<SocialNetwork, string>;
+};
 
 const base = (clubId: number) => `/api/manage/${clubId}`;
 const k = (clubId: number, ...rest: (string | number)[]) => ['manage', clubId, ...rest] as const;

@@ -16,8 +16,10 @@ import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { RouteEditor } from '../components/RouteEditor';
 import { SceneArt } from '../components/SceneArt';
+import { SocialIcon } from '../components/SocialLinks';
 import { DifficultyBadge } from '../components/TourCard';
 import { formatDateTime, formatLong, formatNumber, formatPrice } from '../lib/format';
+import { SOCIAL_NETWORKS, type SocialNetwork } from '../lib/social';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
 
@@ -545,9 +547,14 @@ function ProfileForm({ initial }: { initial: ClubProfile }) {
   const { name, ...rest } = initial;
   const [f, setF] = useState(rest);
   const errors = save.error instanceof ApiError ? save.error.fieldErrors : {};
-  const set = (k: keyof typeof rest) => (v: string) => setF((s) => ({ ...s, [k]: v }));
+  const set = (k: Exclude<keyof typeof rest, 'social'>) => (v: string) => setF((s) => ({ ...s, [k]: v }));
+  const setLink = (k: SocialNetwork) => (v: string) => setF((s) => ({ ...s, social: { ...s.social, [k]: v } }));
   return (
-    <form className="card-form form profile-club-form" onSubmit={(e) => { e.preventDefault(); save.mutate(f); }} noValidate>
+    <form className="card-form form profile-club-form" onSubmit={(e) => {
+      e.preventDefault();
+      // server normalizuje linkove (mala slova u domenu, bez fragmenta), pa forma preuzima sačuvane vrijednosti
+      save.mutate(f, { onSuccess: ({ city, description, email, phone, social }) => setF({ city, description, email, phone, social }) });
+    }} noValidate>
       {save.isSuccess && <Notice kind="ok">{save.data.detail}</Notice>}
       <Field label="Naziv" hint="Naziv mijenja samo sistemski admin.">{(p) => <input {...p} className="input" value={name} disabled readOnly />}</Field>
       <Field label="Grad" errors={errors.city}>{(p) => <input {...p} className="input" value={f.city} onChange={(e) => set('city')(e.target.value)} maxLength={80} />}</Field>
@@ -556,6 +563,21 @@ function ProfileForm({ initial }: { initial: ClubProfile }) {
         <Field label="Kontakt email" errors={errors.email}>{(p) => <input {...p} className="input" type="email" value={f.email} onChange={(e) => set('email')(e.target.value)} maxLength={254} />}</Field>
         <Field label="Kontakt telefon" errors={errors.phone}>{(p) => <input {...p} className="input" type="tel" value={f.phone} onChange={(e) => set('phone')(e.target.value)} maxLength={30} />}</Field>
       </div>
+      <fieldset className="social-fields">
+        <legend className="label-mono social-website">
+          <span className="social-badge"><SocialIcon network="website" /></span>
+          Društvene mreže
+        </legend>
+        <p className="field-hint">Linkovi se prikazuju na javnom profilu društva. Samo adrese koje počinju sa https://.</p>
+        {SOCIAL_NETWORKS.map((n) => (
+          <Field key={n.key} label={n.label} errors={errors[`social.${n.key}`]}>
+            {(p) => (
+              <input {...p} className="input" type="url" inputMode="url" autoComplete="url" spellCheck={false}
+                placeholder={n.placeholder} value={f.social[n.key]} onChange={(e) => setLink(n.key)(e.target.value)} maxLength={200} />
+            )}
+          </Field>
+        ))}
+      </fieldset>
       <SubmitButton pending={save.isPending}>Sačuvaj profil društva</SubmitButton>
     </form>
   );

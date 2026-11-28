@@ -14,6 +14,7 @@ from rest_framework import status
 from rest_framework.response import Response
 
 from accounts.permissions import admin_clubs
+from clubs import social
 from frostbite.api import ApiView, form_errors
 
 from . import club_service as svc
@@ -76,21 +77,30 @@ class DashboardView(ClubAdminView):
 
 
 class ProfileView(ClubAdminView):
-    """F21 - profil društva. Naziv i status mijenja samo sistemski admin."""
+    """F21 - profil društva. Naziv i status mijenja samo sistemski admin.
+    Linkovi na mreže su u objektu "social" (ključevi iz clubs/social.py)."""
     FIELDS = ['city', 'description', 'email', 'phone']
 
     def payload(self):
         c = self.club
-        return {'name': c.name, **{f: getattr(c, f) for f in self.FIELDS}}
+        return {'name': c.name, **{f: getattr(c, f) for f in self.FIELDS},
+                'social': {key: getattr(c, field) for key, field in social.FIELDS.items()}}
 
     def get(self, request, club_pk):
         return Response(self.payload())
 
     def put(self, request, club_pk):
         d = _body(request)
-        form = ClubProfileForm({f: d.get(f) if isinstance(d.get(f), str) else '' for f in self.FIELDS}, instance=self.club)
+        links = d.get('social') if isinstance(d.get('social'), dict) else {}
+        data = {f: d.get(f) if isinstance(d.get(f), str) else '' for f in self.FIELDS}
+        data.update({field: links.get(key) if isinstance(links.get(key), str) else ''
+                     for key, field in social.FIELDS.items()})
+        form = ClubProfileForm(data, instance=self.club)
         if not form.is_valid():
-            return Response({'errors': form_errors(form)}, status=status.HTTP_400_BAD_REQUEST)
+            # greške linkova idu pod "social.<mreža>", kao u tijelu zahtjeva
+            by_field = {field: f'social.{key}' for key, field in social.FIELDS.items()}
+            errors = {by_field.get(k, k): v for k, v in form_errors(form).items()}
+            return Response({'errors': errors}, status=status.HTTP_400_BAD_REQUEST)
         svc.save_profile(request._request, self.club, form)
         return Response({**self.payload(), 'detail': 'Profil društva je sačuvan.'})
 

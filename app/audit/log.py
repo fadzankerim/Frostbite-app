@@ -3,8 +3,8 @@ from .models import AuditLog
 
 
 def client_ip(request):
-    # Nginx postavlja X-Real-IP; direktno REMOTE_ADDR je uvijek Nginx (unix socket).
-    # Napomena: zbog NAT-a na VPN serveru svi recenzenti imaju istu IP adresu.
+    # Nginx postavlja X-Real-IP; REMOTE_ADDR je iza Nginxa uvijek adresa Nginx kontejnera.
+    # Više korisnika može imati istu javnu adresu (mobilni operateri, CGNAT).
     if request is None:
         return None
     ip = request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR')

@@ -2,7 +2,7 @@
 Postavke aplikacije Frostbite.
 
 Sve tajne i postavke okruženja dolaze iz varijabli okruženja.
-U produkciji ih učitava systemd iz /etc/frostbite/app.env i /etc/frostbite/db.env.
+U produkciji ih Docker Compose čita iz .env (docker-compose.yml).
 Bez tih varijabli aplikacija radi u razvojnom režimu (SQLite, DEBUG).
 """
 import os
@@ -112,7 +112,7 @@ if 'test' in sys.argv[1:2] and not PRODUCTION:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 # Zaključavanje naloga (politika 4.6): 5 neuspješnih pokušaja -> 15 minuta.
-# Vezano za NALOG, ne za IP: svi recenzenti dolaze sa iste IP adrese (VPN NAT).
+# Vezano za NALOG, ne za IP (vidi accounts/backends.py); ograničenje po IP-u radi Nginx.
 LOCKOUT_MAX_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
 
@@ -176,7 +176,8 @@ if EMAIL_HOST:
 elif not PRODUCTION:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 NOTIFICATIONS_ENABLED = bool(EMAIL_HOST) or not PRODUCTION
-# adresa aplikacije za linkove u emailovima (npr. https://frostbite.ba); napomena ispod svakog emaila (npr. da linkovi rade samo preko VPN-a)
+# javna adresa aplikacije za linkove u emailovima i objavama (npr. https://frostbite.ba);
+# opciona napomena ispod svakog emaila
 FROSTBITE_PUBLIC_URL = env('FROSTBITE_PUBLIC_URL', 'https://localhost')
 FROSTBITE_EMAIL_NOTE = env('FROSTBITE_EMAIL_NOTE', '')
 

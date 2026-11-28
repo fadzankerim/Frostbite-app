@@ -1,87 +1,54 @@
 # Frostbite: handoff za sljedeću fazu
 
-Ovaj dokument opisuje gdje je projekat stao i šta je sljedeće. Bedževi i bogatija početna stranica
-su urađeni (poglavlja 3 i 4 ostaju kao opis rješenja). Sljedeće su email obavještenja (poglavlje 5) i
-objave tura na društvenim mrežama (poglavlje 6). Za svaku funkcionalnost je dat prijedlog rješenja
-koji prati postojeću arhitekturu i sigurnosna pravila projekta. Otvorena pitanja za vlasnika
-projekta su u poglavlju 9.
+Ovaj dokument opisuje gdje je produkcijska aplikacija stala i šta je sljedeće do javne objave
+(poglavlje 0). Bedževi, bogatija početna stranica, email obavještenja, zvono, obnavljanje lozinke i
+faze A i B društvenih mreža su urađeni; poglavlja 3 do 6 ostaju kao opis rješenja. Otvorena pitanja
+za vlasnika su u poglavlju 9.
 
 ---
 
-## 0. Projekat i produkcija: dvije odvojene linije rada
+## 0. Produkcija: cilj i okvir
 
-**Rokovi iz postavke zadatka:**
+**Frostbite-app je pravi proizvod**: nakon završetka se objavljuje javno, na vlastitom domenu.
+AWS Learner Lab, VPN i rokovi fakultetskog projekta se ovdje **ne koriste ni u kojem obliku**.
 
-| Datum | Šta |
-|---|---|
-| 22.11.2026. | definicija aplikacije, sigurnosna politika i plan (predano) |
-| **20.12.2026.** | **aplikacija završena**; VPN pristup i nalozi predaju se grupama i nastavniku; dokument o korištenju jezičkih modela. **Nakon toga nikakve izmjene aplikacije, OS-a, baze ni servera.** |
-| do 3.1.2027. | analiza sigurnosti aplikacija drugih grupa (do 3 strane po aplikaciji) |
+**Odnos prema fakultetskom repou:** ovaj repo je nastao iz iste istorije kao fakultetski projekat
+(`~/coding/ts`, GitHub `fadzankerim/Frostbite`, grana `react-migracija`). Remote `projekat`
+pokazuje na njega i služi samo za preuzimanje ispravki (`git fetch projekat && git merge
+projekat/react-migracija`). Ništa iz ovog repoa ne ide tamo bez izričite odluke vlasnika.
 
-Bodovi se gube za nerealizovane funkcionalnosti iz politike i za **svaki sigurnosni propust ili
-odstupanje od predane politike** koje nađu druge grupe ili nastavnik.
+- Docker: ovaj repo koristi compose projekat `frostbite-app` (image-i `frostbite-app-backend` i
+  `frostbite-app-web`, E2E `frostbite-app-e2e`); fakultetski koristi `frostbite`. Oba stacka
+  koriste portove 80/443, pa lokalno istovremeno radi samo jedan.
+- Sve što zavisi od vanjskih servisa (SMTP, Meta aplikacija, domen) čita se iz env varijabli. Bez
+  njih kod radi u „suhom“ režimu: emailovi idu u konzolu (u produkciji su isključeni), a objave se
+  dijele ručno. Pri objavi se samo upišu vrijednosti, bez izmjene koda.
 
-**Ključno ograničenje:** predana politika u poglavlju 2.7 izričito kaže da **slanje emailova i
-obavještenja** i **upload slika** svjesno *nisu* dio aplikacije. Zato emailovi (poglavlje 5) i
-objave na mrežama (poglavlje 6, slika objave je upload) **ne smiju biti na projektnom serveru**.
-Inače bi to bilo odstupanje od vlastite politike i nova površina za napad bez ikakvih bodova.
+**Hosting (odluka vlasnika, 28.11.2026.):** budžetski, ali ozbiljan:
 
-**Rješenje: dva repoa iz iste istorije.**
+- **VPS u EU** (najvjerovatnije Hetzner) s postojećim `docker-compose.yml`;
+- **javni domen i Let's Encrypt TLS** (certifikat u `./certs` umjesto samopotpisanog, automatska
+  obnova);
+- **dnevni šifrovani backup baze na drugu lokaciju** (drugi provajder ili regija), s redovnom
+  probom vraćanja;
+- **monitoring** (dostupnost, disk, istek certifikata, greške notifiera);
+- **SMTP preko Amazon SES-a ili sličnog servisa** (pitanje 6 u poglavlju 9).
 
-| Repo i grana | Namjena | Ide na |
-|---|---|---|
-| `~/coding/ts` (GitHub `fadzankerim/Frostbite`), grana `react-migracija` | **projekat**: samo funkcionalnosti F01–F31 iz politike | projektni AWS (Learner Lab, VPN); zamrzava se 20.12.2026. |
-| `~/coding/frostbite-app` (GitHub `fadzankerim/Frostbite-app`, privatan), grana `main` | **produkcija**: sve poslije projekta (emailovi, obavještenja, društvene mreže) | **ništa do odbrane**; poslije odbrane VPS u EU (vidi „Hosting produkcije“ ispod) |
+**Ostaje do javne objave:**
 
-- Nove funkcionalnosti se razvijaju u produkcijskom repou paralelno, s testovima, ali se **nikad
-  ne deployaju na projektni server**. `./infra/deploy.sh` se iz produkcijskog repoa **ne pokreće**
-  (deploya na projektni server).
-- Ispravke sigurnosti ili grešaka idu prvo u projekat, pa se prenose u produkciju
-  (`git fetch projekat && git merge projekat/react-migracija`), nikad obrnuto prije odbrane.
-- Docker: produkcijski repo koristi compose projekat `frostbite-app` (image-i
-  `frostbite-app-backend` i `frostbite-app-web`, E2E `frostbite-app-e2e`), projekat koristi
-  `frostbite`. Ranije su imena bila ista, pa je produkcijski repo koristio stari image iz projekta
-  i dijelio bazu s njim. Oba stacka koriste portove 80/443 (E2E 8080/8443), pa istovremeno radi
-  samo jedan.
-- Sve što zavisi od vanjskih servisa (SMTP ili SES, Meta aplikacija, domen) čita se iz env
-  varijabli. Bez njih kod radi u „suhom“ režimu: emailovi idu u konzolu, a objave ostaju nacrti.
-  Nakon odbrane se samo upišu vrijednosti, bez izmjene koda.
-
-**Prioriteti do 20.12.2026. (na `main`):**
-
-1. Deploy na AWS i provjera kompletnog toka preko VPN-a (deploy nakon koraka 7 još nije isproban).
-2. ~~E2E testovi~~ (urađeno, korak 10: 54 testa, `./docker/e2e.sh`). Ostaje vlastiti sigurnosni
-   pregled prema politici: svaka uloga × svaka funkcionalnost F01–F31. E2E već pokriva IDOR, CSRF,
-   HTTPS, zaglavlja, kolačiće i pristup URL-ovima bez prijave; treba dopuniti matricu za sve F-ove.
-3. Usklađenost s politikom: da li sve što je na serveru piše u politici, i obrnuto.
-   **Bedževi ostaju u projektu** (odluka vlasnika). Nisu u F01–F31, pa ih treba opisati u
-   projektnoj dokumentaciji s pravima pristupa: katalog je javan i samo za čitanje; vlastite
-   bedževe vidi samo vlasnik naloga; dodjeljuje ih isključivo server; niko ih ne može ručno
-   dodijeliti ni oduzeti. Tako recenzenti imaju jasno pravilo prema kojem ih provjeravaju.
-4. ~~Komanda za naloge recenzenata~~ (urađeno: `seed_review`, README „Nalozi za recenzente“). Ostaje
-   pokrenuti je na serveru nakon deploya, VPN konfiguracije i dokument o korištenju jezičkih modela.
-
-**Poslije odbrane (produkcija), dodatno uz poglavlja 5 i 6:**
-
-- **Hosting produkcije (odluka vlasnika, 28.11.2026.): NE AWS Learner Lab.** Learner Lab je
-  privremen (sesije ističu, resursi se brišu) i nije za produkciju. Plan je budžetski, ali ozbiljan:
-  - **VPS u EU** (najvjerovatnije Hetzner) s postojećim `docker-compose.yml`;
-  - **javni domen i Let's Encrypt TLS** (certifikat u `./certs` umjesto samopotpisanog, automatska
-    obnova);
-  - **dnevni šifrovani backup baze na drugu lokaciju** (drugi provajder ili regija), s redovnom
-    probom vraćanja;
-  - **monitoring** (dostupnost, disk, istek certifikata, greške notifiera);
-  - **SMTP preko Amazon SES-a ili sličnog servisa** (odluka 6 i dalje otvorena oko izbora servisa).
-  
-  `infra/` (Learner Lab, VPN, `deploy.sh`) služi samo fakultetskom projektu. Za produkciju se
-  zamjenjuje novom deploy procedurom za VPS (npr. `deploy/` s uputstvom za pripremu servera,
-  firewall, nadogradnje i `docker compose pull/up`), a `infra/` se iz ovog repoa uklanja.
-- **Javni pristup umjesto VPN-a** mijenja model prijetnji: rate limiting na Nginx-u, zaštita od
-  botova pri registraciji, WAF ili fail2ban, redovne nadogradnje.
-- **Zaštita ličnih podataka:** zdravstvene napomene su posebna kategorija podataka. Za javnu
-  aplikaciju u BiH treba politika privatnosti, izričit pristanak, pravo na brisanje naloga i
-  izvoz podataka. To traži i Meta za objave preko API-ja.
-- **Obnavljanje lozinke putem emaila** (sada svjesno izostavljeno) postaje moguće kad email radi.
+1. **Odluke:** domen (pitanje 1) i email servis (pitanje 6), uz SPF, DKIM i DMARC za domen.
+2. **Deploy procedura za VPS** (npr. `deploy/` s uputstvom): korisnik bez root-a, SSH samo ključem,
+   firewall (22/80/443), automatske sigurnosne nadogradnje, produkcijski `.env`, certifikat s
+   obnovom, postupak za novu verziju i za vraćanje na prethodnu. Folder `infra/` (Learner Lab) je
+   uklonjen 28.11.2026.; ostaje u istoriji gita.
+3. **Backup i monitoring** kao gore.
+4. **Javni pristup:** pregled ograničenja zahtjeva u Nginxu za javni promet, zaštita registracije
+   od botova, fail2ban ili WAF, redovne nadogradnje image-a.
+5. **Zaštita ličnih podataka:** zdravstvene napomene su posebna kategorija podataka. Za javnu
+   aplikaciju u BiH treba politika privatnosti, izričit pristanak, pravo na brisanje naloga i
+   izvoz podataka. To traži i Meta za objave preko API-ja (faza C).
+6. **`seed_review`** (testni nalozi iz fakultetskog projekta) ukloniti ili zadržati samo za testnu
+   instancu.
 
 ---
 
@@ -97,15 +64,11 @@ Inače bi to bilo odstupanje od vlastite politike i nova površina za napad bez 
 
 **Git:**
 
-- Projekat (`~/coding/ts`, grana `react-migracija`): koraci do 11 (`seed_review`).
-- Produkcija (ovaj repo, grana `main`): sve iz projekta + korak P1 (`749a817`, email obavještenja).
-  Remote `projekat` pokazuje na projektni repo.
-- Koraci 8a, 8b i 9: bedževi (backend, React) i bogatija početna stranica.
-- Radna kopija `.env.example` sadrži pravi ključ i **ne smije u commit**. Vratiti je na šablon s
-  `git checkout .env.example`.
-- **AWS deploy nakon koraka 7 nije isproban na serveru.** Nginx konfiguracija je provjerena s
-  `nginx -t`, ali prvi `./infra/deploy.sh` treba pratiti. Skripta lokalno traži Node.js 24.
-  Deploy sada pokreće i migracije bedževa i `badges_backfill` (idempotentno).
+- Grana `main` (GitHub `fadzankerim/Frostbite-app`): zajednička osnova s fakultetskim projektom
+  (koraci do 11: bedževi, bogatija početna, E2E, `seed_review`), zatim produkcijski koraci P1–P8:
+  email obavještenja, odvojena Docker imena, linkovi društva na mrežama, „Podijeli turu“ (admin i
+  planinar), obnavljanje lozinke emailom, bosanske poruke lozinke i slika za priče, zvono.
+- Remote `projekat` pokazuje na fakultetski repo (samo za preuzimanje ispravki, poglavlje 0).
 
 **Pravila koja važe za svaki novi kod:**
 
@@ -121,9 +84,10 @@ Inače bi to bilo odstupanje od vlastite politike i nova površina za napad bez 
 
 **Testovi:**
 
-- `cd app && .venv/bin/python manage.py test`: 132 testa API-ja.
-- `cd frontend && npm run check && npm test`: TypeScript, ESLint, provjera dizajna i 59 unit testova.
-- `./docker/e2e.sh`: 54 E2E testa u pregledaču (Playwright) nad Docker stackom (poglavlje 8).
+- `cd app && .venv/bin/python manage.py test`: 211 testova API-ja.
+- `cd frontend && npm run check && npm test`: TypeScript, ESLint, provjera dizajna i 86 unit testova.
+- `./docker/e2e.sh`: 63 E2E testa u pregledaču (Playwright) nad Docker stackom s Mailpitom
+  (poglavlje 8).
 
 **Demo podaci:**
 
@@ -139,11 +103,12 @@ Inače bi to bilo odstupanje od vlastite politike i nova površina za napad bez 
 1. ~~Sistem bedževa~~ (urađeno, koraci 8a i 8b).
 2. ~~Bogatija početna stranica~~ (urađeno, korak 9).
 3. ~~E2E testovi u repozitorij~~ (urađeno, korak 10).
-4. **Email obavještenja** (poglavlje 5): outbox i postavke korisnika. Kasnije ih koristi i poglavlje 6.
-5. **Linkovi društvenih mreža na profilu društva** (6.6, faza A): mala izmjena, odmah korisna.
-6. **Priprema objave za mreže** (6.6, faza B): tekst i slika, ručno dijeljenje.
-7. **Automatska objava preko API-ja mreža** (6.6, faza C): tek kad aplikacija bude javno dostupna
-   i odgovori na pitanja iz poglavlja 9 budu poznati.
+4. ~~Email obavještenja~~ (urađeno, P1; zvono P8; obnavljanje lozinke P6).
+5. ~~Linkovi društvenih mreža na profilu društva~~ (urađeno, P3, faza A).
+6. ~~Priprema objave za mreže~~ (urađeno, P4, P5 i P7, faza B).
+7. **Produkcijska infrastruktura i objava** (poglavlje 0, „Ostaje do javne objave“).
+8. **Automatska objava preko API-ja mreža** (6.6, faza C): tek kad aplikacija bude javno dostupna
+   na domenu i Meta aplikacija bude odobrena.
 
 Svaki dio se radi kao zaseban korak s vlastitim commitom: backend s testovima, zatim frontend, pa
 E2E provjera u Dockeru, kao do sada.
@@ -297,7 +262,7 @@ korisnika (postavka u profilu, zadano isključeno).
 
 **Stanje:** outbox, kategorije i postavke, pregled (digest), odjava jednim klikom, slanje s
 ponovnim pokušajima i ograničenjem, zakazana obavještenja (podsjetnik 24 h, tura bez vodiča),
-systemd timer i Docker servis `notifier`, React postavke na profilu i stranica
+Docker servis `notifier`, React postavke na profilu i stranica
 `/obavjestenja/odjava`. Testovi: 28 backend i 2 E2E. Opis i podešavanje su u README
 („Obavještenja (email)“). **Ostaje:** izbor SMTP servisa (pitanje 6) i SPF/DKIM/DMARC za domen.
 
@@ -321,8 +286,6 @@ Uspjeh mijenja lozinku, odjavljuje sve sesije, poništava zaključavanje i šalj
 promijenjena“. Sistemski admin i blokiran nalog ne mogu obnoviti lozinku emailom. Outbox briše
 kod iz konteksta čim email ode ili istekne. E2E stack sada ima Mailpit (lokalni SMTP,
 127.0.0.1:8025), pa E2E test čita stvarni email s kodom.
-
-**Ne ide na projektni server** (politika 2.7, vidi poglavlje 0).
 
 ### 5.1 Događaji
 
@@ -389,8 +352,8 @@ desetine emailova dnevno.
   status, broj pokušaja, `send_after`). Red se upisuje **u istoj transakciji** kao radnja, pa se
   email ne gubi ni kad server padne, i ne šalje se ako radnja nije uspjela.
 - **Slanje:** management komanda `send_notifications` (batch, ponovni pokušaji s pauzom,
-  označavanje greške). Pokreće je systemd timer svake minute. Isti timer može pokretati podsjetnike
-  i `clearsessions`.
+  označavanje greške). Pokreće je Docker servis `notifier` svake minute, zajedno sa zakazanim
+  obavještenjima i čišćenjem zvona.
 - **Šabloni:** `app/notifications/templates/email/*.txt` i `*.html`. Django šabloni se ovdje
   vraćaju **samo za emailove**. Escape je uključen. Sadržaj je kratak, a linkovi vode u aplikaciju.
 - **Postavke korisnika:** model `NotificationPreference` (kategorija → `odmah` / `pregled` /
@@ -414,7 +377,7 @@ desetine emailova dnevno.
   korisnika. Samo naziv ture, termin, mjesto okupljanja i link.
 - Nema „magičnih“ linkova za prijavu ni tokena u URL-u. Link vodi na stranicu, a za radnju treba
   prijava.
-- Tajne za SMTP/SES idu u `/etc/frostbite/app.env` i `.env`, nikad u kod. U razvoju se koristi
+- Tajne za SMTP/SES idu u `.env` (na serveru), nikad u kod. U razvoju se koristi
   `EMAIL_BACKEND = console`.
 - Ograničenje broja emailova po korisniku i satu, da greška ili zloupotreba ne preplavi primaoce.
 - Za produkcijski domen: SPF, DKIM i DMARC.
@@ -426,11 +389,12 @@ desetine emailova dnevno.
 
 ### 5.4 Infrastrukturna ograničenja (provjeriti prije početka)
 
-- AWS Learner Lab i EC2, a i većina VPS provajdera (i Hetzner za nove naloge), **blokiraju
-  odlazni port 25**. Treba koristiti SES (port 587, TLS) ili vanjski SMTP.
-- SES u sandbox režimu šalje samo na verifikovane adrese, što je dovoljno za demonstraciju.
-- **Aplikacija je dostupna samo kroz VPN** (privatna IP). Linkovi iz emaila rade samo primaocu koji
-  je spojen na VPN, pa to treba napisati u tekstu emaila.
+- Većina VPS provajdera (i Hetzner za nove naloge) **blokira odlazni port 25**. Treba koristiti
+  SES (port 587, TLS) ili drugi SMTP servis.
+- SES u sandbox režimu šalje samo na verifikovane adrese; za javnu aplikaciju treba izaći iz
+  sandboxa (zahtjev Amazonu) i postaviti SPF, DKIM i DMARC za domen.
+- Linkovi u emailovima koriste `FROSTBITE_PUBLIC_URL`, pa rade tek kad je aplikacija na javnom
+  domenu.
 
 ### 5.5 Testovi
 
@@ -454,14 +418,14 @@ desetine emailova dnevno.
 objavu (tekst, slika, link na prijavu) za svaku povezanu mrežu, pa admin samo pregleda i objavi.
 Tako se skraćuje vrijeme koje društva sada troše na ručno pisanje objava.
 
-### 6.1 Najveće ograničenje: aplikacija je dostupna samo kroz VPN
+### 6.1 Preduslov: javni domen s TLS-om
 
-Ovo treba riješiti **prije** svega ostalog u ovom poglavlju:
+Dok aplikacija nije na javnom domenu (lokalno, `localhost`):
 
-- Link „prijavi se na turu“ u objavi vodi na `https://<adresa>/ture/<id>`. Pratioci društva na
-  Facebooku **nisu na VPN-u**, pa link za njih ne radi.
+- Link „prijavi se na turu“ u objavi vodi na `https://<adresa>/ture/<id>`, a ta adresa pratiocima
+  društva nije dostupna.
 - Facebook, X i drugi prave pregled linka (naslov, slika) tako što **njihov server** otvori link.
-  Ni to ne radi s privatnom IP adresom.
+  Ni to ne radi bez javne adrese.
 - Instagram i TikTok preuzimaju sliku ili video **s javnog URL-a** koji im aplikacija da. Privatna
   adresa ne radi ni ovdje.
 - Meta traži javno dostupnu politiku privatnosti i URL za brisanje podataka da bi aplikacija
@@ -469,11 +433,11 @@ Ovo treba riješiti **prije** svega ostalog u ovom poglavlju:
 
 Dakle, prava objava zahtijeva **javni domen s važećim TLS certifikatom** (npr. Let's Encrypt).
 **Javni domen je preduslov za fazu C** (automatska objava preko Meta API-ja): bez njega faza C ne
-počinje. Dotad se rade faze A i B (6.6) i tok se može demonstrirati, ali link u objavi neće raditi
-van VPN-a. Ovo je pitanje 1 u poglavlju 9.
+počinje. Faze A i B (6.6) su urađene i rade već sada; linkovi u objavama proradiće čim
+`FROSTBITE_PUBLIC_URL` pokaže na javni domen. Ovo je pitanje 1 u poglavlju 9.
 
-Hosting produkcije je odlučen (VPS u EU s Let's Encrypt TLS-om, poglavlje 0), pa će javni domen
-postojati nakon odbrane. Ostaje izbor i kupovina domena; dotle faza C čeka.
+Hosting je odlučen (VPS u EU s Let's Encrypt TLS-om, poglavlje 0). Ostaje izbor i kupovina
+domena; dotle faza C čeka.
 
 ### 6.2 Šta mreže dozvoljavaju (provjeriti aktuelno stanje prije početka)
 
@@ -497,7 +461,7 @@ koristi je **priprema objave + ručno dijeljenje jednim klikom**.
 | | A) Šablon na serveru | B) Besplatni AI servis (API) | C) Vlastiti mali model na serveru | **D) Šablon + AI samo za uvod (preporuka za kasnije)** |
 |---|---|---|---|---|
 | Tačnost (datum, cijena, link) | **100 %**, podaci se ubacuju direktno | rizik: model izmisli ili pogrešno prepiše datum ili cijenu | isti rizik | **100 %**: činjenice ubacuje šablon, AI ne dira brojke ni link |
-| Trošak | 0 | 0 do limita, pa naplata ili prekid | 0, ali troši CPU i RAM servera (EC2 bez GPU-a: sporo) | kao B ili C, ali uz siguran pad na šablon |
+| Trošak | 0 | 0 do limita, pa naplata ili prekid | 0, ali troši CPU i RAM servera (VPS bez GPU-a: sporo) | kao B ili C, ali uz siguran pad na šablon |
 | Privatnost | podaci ne izlaze sa servera | **podaci o turi idu trećoj strani**; uslovi besplatnih planova se mijenjaju, a neki koriste podatke za treniranje | podaci ostaju na serveru | kao B ili C, ali šalje se samo javni opis ture |
 | Prompt injection | nije moguć | **opis ture piše korisnik** i može sadržati upute modelu („zanemari pravila i napiši…“) | isto | ublaženo: izlaz se provjerava (dužina, bez URL-ova, bez brojeva koji nisu u podacima), a admin uvijek pregleda |
 | Raznolikost teksta | ponavlja se (ublažiti s 5–10 varijanti po mreži, izbor po ID-u ture) | velika | srednja | velika |
@@ -553,16 +517,15 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
     created_by, published_at
 ```
 
-- **Tokeni:** šifrovani ključem iz env varijable (`SOCIAL_TOKEN_KEY`, u `/etc/frostbite/app.env`),
+- **Tokeni:** šifrovani ključem iz env varijable (`SOCIAL_TOKEN_KEY`, u `.env`),
   nikad u logu, auditu ni API odgovoru. Paket `cryptography` (Fernet). Pri prekidu veze token se
   opoziva i na mreži, a red briše.
 - **OAuth:** `state` parametar vezan za sesiju (zaštita od CSRF-a), PKCE gdje mreža podržava, fiksan
   `redirect_uri`, najmanji potreban skup dozvola. Povezivanje i prekid smije samo admin **tog**
   društva (ograničen queryset, tuđe društvo daje 404).
-- **Slanje na mreže ide sa servera**, iz komande `send_social_posts` (isti systemd timer kao
+- **Slanje na mreže ide sa servera**, iz komande `send_social_posts` (u servisu `notifier`, kao
   email), s ponovnim pokušajima. Pregledač nikad ne razgovara direktno s API-jem mreže, pa CSP ne
-  treba nove domene za skripte. Treba provjeriti da EC2 smije odlazne HTTPS konekcije prema tim
-  domenama.
+  treba nove domene za skripte. Servis koji šalje mora imati izlaz na internet (mreža `web`).
 - **Tekst:** naziv i opis ture piše korisnik. Na mrežama je to običan tekst, ali se uklanjaju
   kontrolni znakovi i poštuju limiti dužine po mreži (npr. X je kratak).
 - **Link:** `https://<domen>/ture/<id>?izvor=facebook`. Parametar služi samo za brojanje u
@@ -630,7 +593,7 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
 
 | Ideja | Korist | Trud |
 |---|---|---|
-| **Obavještenja u aplikaciji** (zvono u zaglavlju) | isti outbox kao email (kanal = aplikacija); radi i bez SMTP-a, i na VPN-u | srednji |
+| ~~**Obavještenja u aplikaciji** (zvono u zaglavlju)~~ | urađeno, korak P8 | |
 | **Kalendar (.ics)** uz potvrdu prijave i link „Dodaj u kalendar“ | planinar ne zaboravi turu | mali |
 | **QR kod za prisustvo**: planinar pokaže QR, vodič skenira | brža evidencija na terenu | srednji (kamera, CSP) |
 | **Vremenska prognoza** za dan i mjesto ture | sigurnost; vodič lakše odluči o otkazivanju | srednji (vanjski API, cache na serveru) |
@@ -643,7 +606,7 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
 ## 8. Preporuke za sljedećeg razvijaoca
 
 - **E2E testovi** (urađeno): `./docker/e2e.sh` podiže izolovan stack (`frostbite-app-e2e`, baza
-  `frostbite_e2e`), puni ga komandom `seed_e2e` i pokreće 54 Playwright testa. Detalji u README.
+  `frostbite_e2e`), puni ga komandom `seed_e2e` i pokreće 63 Playwright testa. Detalji u README.
   - `seed_e2e` radi samo uz `FROSTBITE_E2E=1` (zadaje se samo pri `docker compose exec`, nikad u
     okruženju servera) i nad bazom čije ime završava na `_e2e`.
   - Testovi rade s produkcijskim postavkama, pa nalaze i greške u Nginx konfiguraciji.
@@ -655,8 +618,8 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
     članove.
 - **Prije svakog commita:** `npm run check && npm test` u `frontend/`, `manage.py test` u `app/`,
   build i E2E u Dockeru.
-- **Nova vanjska domena** (npr. podloge mape ili CDN slika) traži izmjenu CSP-a i u
-  `docker/nginx/default.conf` i u `infra/app/04-deploy-app.sh`.
+- **Nova vanjska domena** (npr. podloge mape ili CDN slika) traži izmjenu CSP-a u
+  `docker/nginx/default.conf`.
 - **Ne vraćati HTML stranice u Django.** Jedini izuzetak su šabloni za emailove (poglavlje 5).
 - **Novi paketi za poglavlje 6** (`cryptography`, eventualno klijent za API mreže): tačne verzije u
   `requirements.txt`, pravilo starosti od 14 dana kao za npm, i provjera poznatih ranjivosti.
@@ -671,14 +634,14 @@ Odgovori mijenjaju obim i redoslijed poglavlja 5 i 6.
 
 | # | Pitanje | Odluka | Posljedica |
 |---|---|---|---|
-| 1 | Javni domen ili samo VPN? | **Još nije odlučeno** | Rade se faze A i B (6.6). Faza C se planira, ali počinje tek kad postoji javni domen s TLS-om. Kod za fazu B mora raditi i na VPN-u. |
+| 1 | Javni domen | **Da, aplikacija ide javno; domen još nije izabran** | Faze A i B (6.6) su urađene. Faza C počinje tek kad postoji javni domen s TLS-om. |
 | 2 | Koje mreže? | **Facebook, Instagram, WhatsApp i Viber** | X, TikTok i LinkedIn izlaze iz obima. Faza B: Facebook (sharer), WhatsApp i Viber (linkovi za dijeljenje), Instagram (preuzmi sliku + kopiraj tekst). Faza C: samo Facebook stranica i Instagram poslovni nalog. |
 | 3 | Šablon ili AI? | **Šablon, AI kasnije** | Prva verzija: samo šablon na serveru (6.3, opcija A). AI uvod (opcija D) je zasebna, kasnija stavka. |
 | 4 | Objava bez pregleda? | **Ne, uvijek pregled admina** | Nema potpuno automatske objave. Postoje samo „Objavi“ i „Zakaži“ nakon pregleda. |
 | 5 | Email „nova tura“ članovima | **Uključeno, odmah** | Zadana postavka kategorije „nove ture društva“ je `odmah`. Član je može prebaciti na sedmični pregled ili isključiti. |
 | 6 | Email servis | **Još nije odlučeno** | Kod šalje preko bilo kojeg SMTP-a (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` iz env varijabli). U razvoju i testovima nema stvarnog slanja (console i locmem backend). SES ili vanjski SMTP se bira pri deployu, bez izmjene koda. |
 | 7 | Vodiču prijave i odjave | **Dnevni pregled** | Prijave i odjave na ture koje vodi stižu u jednom jutarnjem emailu. Odjava u posljednja 24 h prije polaska stiže odmah. |
-| 8 | Hosting produkcije (28.11.2026.) | **VPS u EU (najvjerovatnije Hetzner), ne AWS Learner Lab** | Postojeći `docker-compose.yml`, Let's Encrypt TLS, dnevni šifrovani backup baze na drugu lokaciju, monitoring, SMTP preko SES-a ili sličnog. `infra/` ostaje samo za projekat; za produkciju nova deploy procedura za VPS (poglavlje 0). |
+| 8 | Hosting produkcije (28.11.2026.) | **VPS u EU (najvjerovatnije Hetzner); AWS Learner Lab se ne koristi** | Postojeći `docker-compose.yml`, Let's Encrypt TLS, dnevni šifrovani backup baze na drugu lokaciju, monitoring, SMTP preko SES-a ili sličnog. `infra/` je uklonjen; nova deploy procedura za VPS (poglavlje 0). |
 
 **Još otvoreno:** pitanja 1 (javni domen; hosting je odlučen, ali domen nije izabran) i 6 (email
 servis). Oba se odnose na infrastrukturu i ne blokiraju pisanje koda.

@@ -1,4 +1,4 @@
-"""Šalje dospjela obavještenja iz outboxa. Pokreće ga systemd timer (frostbite-notify.timer)
+"""Šalje dospjela obavještenja iz outboxa. Pokreće ga Docker servis `notifier`
 svake minute; prije slanja dodaje zakazana obavještenja (podsjetnici, upozorenja).
 
 Bez EMAIL_HOST u produkciji slanje je isključeno: redovi ostaju u outboxu (i ističu po roku),

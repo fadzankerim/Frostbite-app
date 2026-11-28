@@ -18,7 +18,7 @@ Planinarska društva objavljuju ture, upravljaju vodičima i članovima. Planina
 - [Frontend (React)](#frontend-react)
 - [Demo nalozi](#demo-nalozi)
 - [Testovi](#testovi)
-- [Postavljanje na AWS](#postavljanje-na-aws)
+- [Produkcija (VPS)](#produkcija-vps)
 - [Sigurnost](#sigurnost)
 - [Česti problemi](#česti-problemi)
 
@@ -46,7 +46,7 @@ Detaljna prava svake uloge (funkcionalnosti F01 do F31) definisana su u sigurnos
 | Frontend | React 19, TypeScript, Vite, React Router, TanStack Query; vlastiti CSS (tokeni, svijetla i tamna tema), fontovi Geist |
 | Mape | Leaflet 1.9.4 (npm paket, dio builda), podloge Esri World Topo, OpenTopoMap, OpenStreetMap |
 | Grafika | crtani SVG elementi iz koda: maskota Frosti, generisane ilustracije planina, grafikoni |
-| Infrastruktura | AWS (VPC, EC2), Ubuntu Server 26.04 LTS, OpenVPN |
+| Infrastruktura | Docker Compose (Nginx, Django/Gunicorn, PostgreSQL, notifier); produkcija na VPS-u u EU s javnim domenom |
 
 
 ## Struktura projekta
@@ -59,6 +59,9 @@ Detaljna prava svake uloge (funkcionalnosti F01 do F31) definisana su u sigurnos
 │   ├── clubs/                  društva i članstva
 │   ├── tours/                  ture, prijave, lista čekanja, odabir, GPX
 │   ├── panel/                  vodič, admin društva, sistemski admin, analitika (*_service.py)
+│   ├── badges/                 bedževi (pravila i dodjela na serveru)
+│   ├── notifications/          email obavještenja (outbox) i zvono u aplikaciji
+│   ├── social/                 „Podijeli turu“: tekst objave po mreži iz šablona
 │   ├── audit/                  evidencija aktivnosti (samo dodavanje)
 │   └── requirements.txt
 ├── frontend/                   React aplikacija (cijeli interfejs)
@@ -67,11 +70,9 @@ Detaljna prava svake uloge (funkcionalnosti F01 do F31) definisana su u sigurnos
 │   ├── src/components/         mapa, kartice, maskota, ilustracije, grafikoni
 │   └── src/styles/tokens.css   sve boje (bez gradijenata)
 ├── docker/nginx/               Nginx za Docker (TLS, zaglavlja, CSP, React + /api/)
-├── docker-compose.yml          Nginx + Django/Gunicorn + PostgreSQL
-├── infra/
-│   ├── deploy.sh               postavljanje aplikacije sa vašeg računara na server
-│   ├── vpn/vpn-hardening.sh    NAT, split tunnel i firewall na VPN serveru
-│   └── app/                    skripte za aplikacijski server (01 do 04)
+├── docker/e2e.sh               E2E testovi nad zasebnim Docker stackom (s Mailpitom)
+├── docker-compose.yml          Nginx + Django/Gunicorn + PostgreSQL + notifier
+├── docker-compose.e2e.yml      izmjene za E2E stack
 └── primjer-ruta.gpx            primjer GPX datoteke za testiranje uvoza rute
 ```
 
@@ -275,14 +276,14 @@ Komanda `seed_demo` kreira sljedeće naloge. Lozinka za sve je `Demo-Lozinka-202
 
 Demo podaci postoje samo lokalno: `seed_demo` odbija da se pokrene u produkciji i na PostgreSQL bazi.
 
-### Nalozi za recenzente (server)
+### Nalozi za recenzente (`seed_review`)
 
-Politika (poglavlje 5.2) predviđa naloge za sve grupe korisnika i ture u svim statusima. Na serveru
-ih kreira komanda `seed_review`, **jednom**, nad bazom bez korisničkih podataka (ranije kreirani
-sistemski admini su dozvoljeni):
+Naslijeđeno iz fakultetskog projekta: komanda pravi testne naloge za sve uloge i ture u svim
+statusima, **jednom**, nad bazom bez korisničkih podataka (ranije kreirani sistemski admini su
+dozvoljeni). Na javnom serveru se ne koristi; može poslužiti za pregled na testnoj instanci:
 
 ```bash
-ssh fb-app 'sudo frostbite-manage seed_review --potvrdi'
+docker compose exec backend python manage.py seed_review --potvrdi
 ```
 
 | Nalog | Uloga |
@@ -309,8 +310,7 @@ sistemskom adminu (popis događaja: handoff, poglavlje 5.1).
 - **Outbox:** radnja (prijava na turu, objava, odluka...) u istoj transakciji upisuje red u tabelu
   `notification_outbox`. Ako radnja ne uspije, obavještenja nema; greška pri pravljenju
   obavještenja se samo loguje i ne ruši radnju.
-- **Slanje:** `manage.py send_notifications` svake minute (systemd `frostbite-notify.timer` na
-  serveru, servis `notifier` u Dockeru). Dodaje i zakazana obavještenja (podsjetnik 24 h prije ture,
+- **Slanje:** `manage.py send_notifications` svake minute (Docker servis `notifier`). Dodaje i zakazana obavještenja (podsjetnik 24 h prije ture,
   upozorenje adminu za turu bez vodiča 3 dana prije polaska), šalje dospjele redove, ponavlja
   neuspjele (najviše 5 puta) i ograničava broj emailova po korisniku na sat.
 - **Postavke:** profil → „Obavještenja na email“. Pregled (digest) skuplja obavještenja u jedan
@@ -319,14 +319,14 @@ sistemskom adminu (popis događaja: handoff, poglavlje 5.1).
 - **Privatnost:** emailovi sadrže samo nazive, termin, mjesto polaska, imena i linkove. Telefoni,
   hitni kontakti i zdravstvene napomene nikad ne idu u email (provjerava test).
 
-Podešavanje (env varijable, na serveru u `/etc/frostbite/app.env`):
+Podešavanje (env varijable u `.env`, vidi `.env.example`):
 
 | Varijabla | Značenje |
 |---|---|
-| `EMAIL_HOST`, `EMAIL_PORT` (587), `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` (1) | SMTP (npr. AWS SES ili vanjski servis) |
+| `EMAIL_HOST`, `EMAIL_PORT` (587), `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` (1) | SMTP (npr. Amazon SES ili drugi servis; port 25 je kod većine VPS provajdera blokiran) |
 | `DEFAULT_FROM_EMAIL` | pošiljalac, npr. `Frostbite <obavjestenja@domen.ba>` |
-| `FROSTBITE_PUBLIC_URL` | adresa aplikacije za linkove u emailovima (deploy je postavlja na `https://<IP>`) |
-| `FROSTBITE_EMAIL_NOTE` | opciona napomena na dnu emaila (npr. da linkovi rade samo preko VPN-a) |
+| `FROSTBITE_PUBLIC_URL` | javna adresa aplikacije za linkove u emailovima i objavama, npr. `https://frostbite.ba` |
+| `FROSTBITE_EMAIL_NOTE` | opciona napomena na dnu svakog emaila |
 
 **Bez `EMAIL_HOST` u produkciji slanje je isključeno:** redovi ostaju u outboxu i ističu po roku
 (3 dana, pregled 8 dana), pa uključivanje SMTP-a kasnije ne pošalje stara obavještenja. U razvoju
@@ -335,9 +335,9 @@ emailovi idu u konzolu (`runserver`), a u testovima u memoriju.
 ## Testovi
 
 ```bash
-cd app && .venv/bin/python manage.py test       # 162 testa API-ja
-cd frontend && npm run check && npm test         # TypeScript, ESLint, dizajn + 59 unit testova
-./docker/e2e.sh                                  # E2E testovi u pregledaču (Playwright) nad Dockerom
+cd app && .venv/bin/python manage.py test       # 211 testova API-ja
+cd frontend && npm run check && npm test         # TypeScript, ESLint, dizajn + 86 unit testova
+./docker/e2e.sh                                  # 63 E2E testa u pregledaču (Playwright) nad Dockerom
 ```
 
 Pored ispravnog rada testovi provjeravaju i sigurnosna pravila:
@@ -381,97 +381,50 @@ cd frontend && npx playwright show-report e2e-report    # izvještaj s tragovima
 `seed_e2e` odbija da radi bez `FROSTBITE_E2E=1` i nad bazom čije ime ne završava na `_e2e`, pa se
 ne može slučajno pokrenuti nad pravom bazom.
 
-## Postavljanje na AWS
+## Produkcija (VPS)
 
-### Arhitektura
+Cilj je javna aplikacija na vlastitom domenu. Plan (handoff, poglavlje 0): VPS u EU, postojeći
+`docker-compose.yml`, Let's Encrypt TLS, dnevni šifrovani backup baze na drugu lokaciju, monitoring
+i SMTP preko Amazon SES-a ili sličnog servisa. Domen i email servis još nisu izabrani.
 
 ```
-Internet ── UDP 1194 ──> fb-vpn (javna podmreža, Elastic IP)
-                           │  OpenVPN, NAT, SSH jump host
-                           │  VPN klijenti vide SAMO aplikaciju na 80/443
-                           ▼
-                         fb-app (privatna podmreža, bez javne IP adrese)
-                            Nginx (HTTPS): React aplikacija (/) i /api/ -> Gunicorn -> Django -> PostgreSQL (samo localhost)
+Internet ── 80/443 ──> web (Nginx: TLS, zaglavlja, CSP, rate limit, React)
+                         │  /api/
+                         ▼
+                       backend (Django/Gunicorn, samo za čitanje) ── db (PostgreSQL, interna mreža)
+                       notifier (send_notifications svake minute) ── SMTP
 ```
 
-### Prvo postavljanje (jednom)
+Do pisanja deploy procedure (priprema servera, firewall, certifikat, backup, monitoring) server se
+postavlja kao u [Pokretanje u Dockeru](#pokretanje-u-dockeru), uz produkcijski `.env`:
 
-1. **AWS konzola (Learner Lab, us-east-1):** VPC sa javnom i privatnom podmrežom, sigurnosne grupe `fb-vpn-sg` i `fb-app-sg`, instance `fb-vpn` (t3.micro, javna podmreža, Elastic IP, isključen source/destination check) i `fb-app` (t3.small, privatna podmreža), ruta `0.0.0.0/0 -> fb-vpn` u tabeli ruta privatne podmreže. **Obje sigurnosne grupe moraju imati odlazno pravilo za sav saobraćaj.**
-2. **SSH konfiguracija** (`~/.ssh/config`):
-   ```
-   Host fb-vpn
-       HostName <ELASTIC_IP>
-       User ubuntu
-       IdentityFile ~/.ssh/fb-key.pem
+- `DJANGO_ALLOWED_HOSTS` i `TLS_CN`: javni domen;
+- `FROSTBITE_PUBLIC_URL`: `https://<domen>` (linkovi u emailovima i objavama);
+- `EMAIL_*` i `DEFAULT_FROM_EMAIL`: SMTP servis (bez `EMAIL_HOST` emailovi i obnavljanje lozinke
+  emailom su isključeni);
+- pravi certifikat u `./certs` (`fullchain.crt`, `privkey.key`) umjesto samopotpisanog.
 
-   Host fb-app
-       HostName <PRIVATNA_IP_APLIKACIJE>
-       User ubuntu
-       IdentityFile ~/.ssh/fb-key.pem
-       ProxyJump fb-vpn
-   ```
-3. **VPN server:**
-   ```bash
-   ssh fb-vpn
-   curl -O https://raw.githubusercontent.com/angristan/openvpn-install/master/openvpn-install.sh
-   chmod +x openvpn-install.sh && sudo ./openvpn-install.sh   # DNS: npr. Cloudflare, ne Unbound
-   exit
-   scp infra/vpn/vpn-hardening.sh fb-vpn:
-   ssh fb-vpn 'sudo ./vpn-hardening.sh <PRIVATNA_IP_APLIKACIJE> <CIDR_PRIVATNE_PODMREŽE>'
-   ```
-4. **Aplikacijski server:**
-   ```bash
-   scp infra/app/*.sh fb-app:
-   ssh fb-app 'chmod +x *.sh'
-   ssh fb-app 'sudo ./01-osnova.sh <PRIVATNA_IP_VPN_SERVERA>'
-   ssh fb-app 'sudo ./02-postgresql.sh'
-   ssh fb-app 'sudo ./03-nginx-https.sh <PRIVATNA_IP_APLIKACIJE>'
-   ```
-
-Skripte za aplikaciju odbijaju da se pokrenu na VPN serveru, a `vpn-hardening.sh` odbija pogrešne adrese.
-
-### Postavljanje nove verzije aplikacije
-
-```bash
-./infra/deploy.sh
-```
-
-Skripta prvo pokreće testove API-ja i frontenda i pravi React build na vašem računaru (potreban je Node.js; ako išta padne, ništa se ne postavlja), zatim kopira kod i build na server i pokreće `04-deploy-app.sh`: Python okruženje, migracije, React aplikacija, systemd servis i Nginx. Na serveru Node.js nije potreban. Zadana adresa aplikacije je `10.0.143.199`; druga se zadaje sa `APP_IP=<adresa> ./infra/deploy.sh`.
-
-Prvi put nakon postavljanja kreirajte sistemskog admina:
-
-```bash
-ssh fb-app 'sudo frostbite-manage create_system_admin'
-```
-
-### Pristup aplikaciji
-
-1. Uvezite `.ovpn` datoteku u OpenVPN klijent i spojite se.
-2. Otvorite `https://<PRIVATNA_IP_APLIKACIJE>`. Upozorenje preglednika o certifikatu je očekivano, jer je certifikat self-signed (izdat na privatnu IP adresu).
-
-Svaka grupa recenzenata dobija vlastitu `.ovpn` datoteku (`sudo ./openvpn-install.sh` na VPN serveru, opcija "Add a new user"). Recenzenti nemaju SSH pristup ni pristup bazi.
-
-> **Learner Lab gasi instance kad istekne sesija.** Za vrijeme pregleda aplikacija mora biti upaljena dok druge grupe testiraju. Privatne IP adrese i Elastic IP ostaju iste nakon gašenja i paljenja.
+Prvi put nakon pokretanja: `docker compose exec backend python manage.py create_system_admin`.
 
 ## Sigurnost
 
 Sažetak mjera; potpuna pravila su u sigurnosnoj politici.
 
 - **Pristup:** svaki objekat se dohvata kroz ograničen upit (vlastito društvo, ture koje vodič vodi), pa tuđi objekat daje 404, isto kao nepostojeći. Django admin panel nije uključen.
-- **Nalozi:** lozinke od najmanje 10 znakova uz provjeru čestih lozinki. Zaključavanje nakon 5 neuspjeha na 15 minuta, vezano za nalog, ne za IP adresu, jer svi korisnici VPN-a dijele istu adresu. Ista poruka za svaki neuspjeh prijave i isti odgovor pri registraciji postojećeg emaila. Sesija ističe nakon 30 minuta, a kolačići su `Secure`, `HttpOnly` i s prefiksom `__Host-`.
+- **Nalozi:** lozinke od najmanje 10 znakova uz provjeru čestih lozinki. Zaključavanje nakon 5 neuspjeha na 15 minuta, vezano za nalog, ne za IP adresu (napadač mijenja adrese, a mnogi korisnici dijele jednu javnu adresu). Obnavljanje lozinke kodom iz emaila, bez tokena u URL-u. Ista poruka za svaki neuspjeh prijave i isti odgovor pri registraciji postojećeg emaila. Sesija ističe nakon 30 minuta, a kolačići su `Secure`, `HttpOnly` i s prefiksom `__Host-`.
 - **Lični podaci:** telefon, hitni kontakt i zdravstvene napomene vidi samo odobreni vodič ture, najkasnije 7 dana nakon nje. Svaki pristup se bilježi.
 - **Evidencija aktivnosti:** samo dodavanje; izmjenu i brisanje blokiraju i aplikacija i PostgreSQL trigger.
 - **Web:** samo HTTPS, stroga CSP (`default-src 'self'`, bez umetnutog JavaScript-a), HSTS i zaštita od clickjackinga. Ograničenje broja zahtjeva na prijavi, registraciji i promjeni lozinke.
 - **Frontend:** sesija samo u `HttpOnly` kolačiću (bez tokena u pregledaču), CSRF token samo u memoriji, jedan API klijent (same-origin), ESLint zabranjuje `innerHTML`, `eval` i pohranu u pregledaču (osim izbora teme), produkcijski build bez source mapa, ovisnosti u tačnim verzijama bez install skripti.
-- **Datoteke:** aplikacija ne prima datoteke. GPX ruta se čita u pregledniku i na server se šalju samo koordinate.
-- **Server:** baza sluša samo na localhost i aplikacijski korisnik baze nije superuser. Gunicorn radi kao ograničen systemd servis, a kod je za aplikaciju samo za čitanje. SSH je dozvoljen samo ključem, a VPN klijenti vide samo aplikaciju.
+- **Datoteke:** aplikacija ne prima datoteke. GPX ruta se čita u pregledniku i na server se šalju samo koordinate; slika za dijeljenje ture pravi se i preuzima u pregledaču.
+- **Kontejneri:** spolja je dostupan samo Nginx (80/443). Baza je na internoj mreži bez izlaza na internet, backend radi kao ne-root korisnik s datotečnim sistemom samo za čitanje, bez Linux capabilities i uz `no-new-privileges`.
 
 ## Česti problemi
 
 | Problem | Rješenje |
 |---|---|
-| `ssh fb-vpn` ne radi (timeout) | Lab sesija je istekla (pokrenite lab) ili se promijenila vaša javna IP adresa: u `fb-vpn-sg` za port 22 ponovo izaberite **My IP**. |
-| Server nema pristup internetu | Odlazno pravilo u sigurnosnoj grupi, ruta `0.0.0.0/0 -> fb-vpn` u privatnoj tabeli ruta i isključen source/destination check na `fb-vpn`. |
+| `docker compose up`: port 80 ili 443 je zauzet | Upaljen je drugi stack (npr. fakultetski projekat `frostbite`): ugasite ga sa `docker compose down` u njegovom folderu. |
+| „Obnavljanje lozinke emailom trenutno nije dostupno“ | U produkciji nije postavljen `EMAIL_HOST` (vidi [Obavještenja](#obavještenja-email)). |
 | Mapa je siva | Pločice mape se učitavaju sa interneta; provjerite konekciju. Na serveru domeni podloga moraju biti u CSP-u (`img-src`). |
 | Nova verzija se ne vidi | `index.html` se ne kešira, a ostale datoteke imaju hash u imenu; osvježite stranicu (`Ctrl+Shift+R`). |
 | `npm run dev`: greške u konzoli za `/api` | Django API nije pokrenut: `cd app && .venv/bin/python manage.py runserver`. |

@@ -2,7 +2,7 @@
 //
 // SIGURNOST: nazive tura i društava unose korisnici. Sadržaj pinova i popupa se gradi isključivo
 // preko DOM-a i textContent (nikad HTML string), pa ubačeni HTML ostaje običan tekst.
-// Domeni podloga moraju biti u CSP img-src (docker/nginx/default.conf, infra/app/04-deploy-app.sh).
+// Domeni podloga moraju biti u CSP img-src (docker/nginx/default.conf).
 import 'leaflet/dist/leaflet.css';
 import './map.css';
 

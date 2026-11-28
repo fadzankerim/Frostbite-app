@@ -1,7 +1,8 @@
 """Prijava emailom i lozinkom uz zaključavanje naloga (politika 4.6).
 
 - Nakon LOCKOUT_MAX_ATTEMPTS uzastopnih neuspjeha nalog je zaključan LOCKOUT_MINUTES minuta.
-- Zaključavanje je vezano za nalog, ne za IP adresu (svi korisnici VPN-a dijele istu IP adresu).
+- Zaključavanje je vezano za nalog, ne za IP adresu: napadač lako mijenja IP adrese, a mnogi
+  korisnici dijele jednu javnu adresu (mobilni operateri, CGNAT), pa bi blokada po IP-u pogodila njih.
 - Za nepostojeći, zaključan ili blokiran nalog izvršava se heširanje lozinke, tako da se po
   vremenu odgovora ne može zaključiti da li nalog postoji.
 - Pozivalac uvijek dobija istu generičku poruku (vidi accounts.forms.LoginForm).

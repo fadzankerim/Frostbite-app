@@ -1,4 +1,4 @@
-"""Slanje obavještenja iz outboxa (komanda send_notifications, systemd timer svake minute).
+"""Slanje obavještenja iz outboxa (komanda send_notifications svake minute, Docker servis `notifier`).
 
 - Redovi kojima je prošao rok (expires_at) se preskaču, da zaostala obavještenja (npr. podsjetnik
   za turu koja je već prošla) ne stignu kasnije.

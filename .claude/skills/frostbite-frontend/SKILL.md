@@ -63,8 +63,8 @@ planina na karticama, živahne boje u detaljima i male "bouncy" animacije. Instr
    ESLint ih zabranjuje. Korisnički sadržaj se prikazuje samo kao tekst (React ga escapuje).
 4. **Preusmjeravanje nakon prijave** samo kroz `safeNext()` (samo relativne putanje, bez `//`, `\` i shema).
 5. **CSP mora ostati strog** (`default-src 'self'`): bez inline `<script>`, bez vanjskih skripti, fontova i CDN-a.
-   Nova vanjska domena (npr. podloge mape) traži izmjenu CSP-a u `docker/nginx/default.conf`
-   i `infra/app/04-deploy-app.sh`, i to samo za `img-src`.
+   Nova vanjska domena (npr. podloge mape) traži izmjenu CSP-a u `docker/nginx/default.conf`,
+   i to samo za `img-src`.
 6. **Prava provjerava server.** Uloge iz `/api/auth/me/` služe samo za prikaz menija i rute;
    `RequireAuth`/`RequireRole` su UX, ne zaštita. Svaki API endpoint provjerava prava ponovo.
 7. **Greške:** prikazivati poruke koje vrati server (generičke su namjerno). Ne otkrivati da li

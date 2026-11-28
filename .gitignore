@@ -9,7 +9,6 @@ users.txt
 *.pem
 *.key
 *.crt
-*.ovpn
 *.env
 .env
 .env.*

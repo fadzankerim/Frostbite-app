@@ -66,6 +66,17 @@ test('admin priprema objavu: tekst, izmjena, linkovi za dijeljenje i slika', asy
   expect(download.suggestedFilename()).toBe(`tura-${tour.id}.png`);
   expect(await download.failure()).toBeNull();
 
+  // priča: 1080×1920, posebno ime fajla
+  await page.getByText('Priča 1080 × 1920').click();
+  const story = page.getByRole('img', { name: /Kartica ture .*Priča/ });
+  await expect(story).toBeVisible();
+  expect(await story.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual([1080, 1920]);
+  const [storyDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: /Preuzmi sliku \(PNG, 1080 × 1920\)/ }).click(),
+  ]);
+  expect(storyDownload.suggestedFilename()).toBe(`tura-${tour.id}-prica.png`);
+
   // CSP i ostalo: bez grešaka u konzoli
   expect(errors).toEqual([]);
 });

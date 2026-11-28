@@ -148,3 +148,24 @@ class PasswordResetTests(TestCase):
         row = Outbox.objects.get(template='lozinka_kod')
         self.assertEqual((row.status, row.context), (Outbox.Status.SKIPPED, {}))
         self.assertEqual(len(mail.outbox), 0)
+
+
+class BosnianPasswordMessagesTests(TestCase):
+    """Poruke validatora lozinke su na bosanskom (registracija, promjena i obnova lozinke)."""
+
+    def test_registration_errors_are_bosnian(self):
+        r = Client().post(reverse('api_auth:register'), {
+            'email': 'novi@test.ba', 'firstName': 'Ana', 'lastName': 'Kovacevic', 'phone': '',
+            'password': '1234567', 'passwordConfirm': '1234567'}, content_type='application/json')
+        self.assertEqual(r.status_code, 400)
+        messages = ' '.join(m for v in r.json()['errors'].values() for m in v)
+        self.assertIn('Lozinka je prekratka: potrebno je najmanje 10 znakova.', messages)
+        self.assertIn('Lozinka ne smije biti samo od brojeva.', messages)
+        self.assertNotRegex(messages, r'\b(password|This|must|too)\b')
+
+    def test_similarity_names_the_field(self):
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+        with self.assertRaises(ValidationError) as e:
+            validate_password('Kovacevic12', User(email='a@test.ba', first_name='Ana', last_name='Kovacevic'))
+        self.assertEqual(e.exception.messages, ['Lozinka je previše slična podatku iz vašeg naloga (prezime).'])

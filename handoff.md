@@ -302,6 +302,9 @@ systemd timer i Docker servis `notifier`, React postavke na profilu i stranica
 („Obavještenja (email)“). **Ostaje:** izbor SMTP servisa (pitanje 6), SPF/DKIM/DMARC za domen
 i obavještenja u aplikaciji (zvono).
 
+**Poruke validatora lozinke na bosanskom (korak P7):** `app/accounts/validators.py` (Django nema `bs`
+prevode). Ispravka važi i za fakultetski projekat, pa je treba prenijeti tamo.
+
 **Obnavljanje lozinke emailom (urađeno, korak P6):** `app/accounts/password_reset.py`. Umjesto
 linka s tokenom (5.3: bez tokena u URL-u) korisnik dobija 8-cifreni kod i upisuje ga na
 `/lozinka/zaboravljena`. U bazi je samo HMAC koda; kod važi 15 min, 5 pokušaja, najviše 3 koda
@@ -591,7 +594,8 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
 - Slika: `src/lib/shareCard.ts` crta 1080×1080 PNG u pregledaču (SceneArt s izračunatim bojama kao
   SVG atributima, jer CSP blokira inline `style`; tekst fontom Geist na canvasu, boje iz tokena).
   **Slika se samo preuzima, ne šalje se na server** (upload tek u fazi C). CSP nije mijenjan
-  (`img-src data:` je već bio dozvoljen). Format 1080×1920 (priče) još nije urađen.
+  (`img-src data:` je već bio dozvoljen). Format 1080×1920 za priče (korak P7): veći tekst, donja
+  traka iznad zone koju prekrivaju kontrole priča (~250 px).
 
 **Faza C: automatska objava (OAuth, poglavlje 6.5)**
 - Prvo **samo Facebook stranica**, pa Instagram poslovni nalog (odluka 2 u poglavlju 9).

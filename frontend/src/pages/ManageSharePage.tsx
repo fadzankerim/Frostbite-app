@@ -15,7 +15,7 @@ import { SocialIcon } from '../components/SocialLinks';
 import { formatLong } from '../lib/format';
 import { keyToIndex } from '../lib/nav';
 import { charCount, shareHref } from '../lib/share';
-import { renderCard } from '../lib/shareCard';
+import { CARD_FORMATS, renderCard, type CardFormat } from '../lib/shareCard';
 import { useClub } from './ManagePages';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
@@ -59,6 +59,8 @@ function ShareCard({ kit }: { kit: ShareKit }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? '');
+  const [format, setFormat] = useState<CardFormat>('square');
+  const fmt = CARD_FORMATS[format];
   const t = kit.tour;
 
   // slika prati temu (svijetla/tamna) kao i ostatak aplikacije
@@ -72,7 +74,8 @@ function ShareCard({ kit }: { kit: ShareKit }) {
     let cancelled = false;
     const svg = host.current?.querySelector('svg');
     if (!svg) return;
-    renderCard(svg, { ...t, url: kit.url })
+    setPreview(null);
+    renderCard(svg, { ...t, url: kit.url }, format)
       .then((c) => {
         if (cancelled) return;
         canvas.current = c;
@@ -81,7 +84,7 @@ function ShareCard({ kit }: { kit: ShareKit }) {
       })
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [kit, t, theme]);
+  }, [kit, t, theme, format]);
 
   const download = () => {
     canvas.current?.toBlob((blob) => {
@@ -89,7 +92,7 @@ function ShareCard({ kit }: { kit: ShareKit }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `tura-${t.id}.png`;
+      a.download = format === 'story' ? `tura-${t.id}-prica.png` : `tura-${t.id}.png`;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }, 'image/png');
@@ -100,17 +103,26 @@ function ShareCard({ kit }: { kit: ShareKit }) {
       <h2 className="section-title" id="share-card-title">Slika objave</h2>
       {/* SceneArt se crta van ekrana da bi pregledač izračunao boje iz tokena */}
       <div className="share-render" ref={host} aria-hidden="true">
-        <SceneArt seed={t.id} difficulty={t.difficulty.code} width={320} />
+        <SceneArt key={format} seed={t.id} difficulty={t.difficulty.code} width={fmt.sceneWidth} />
       </div>
-      <div className="share-preview">
+      <fieldset className="share-format">
+        <legend className="sr-only">Format slike</legend>
+        {(Object.keys(CARD_FORMATS) as CardFormat[]).map((f) => (
+          <label key={f} className={`share-format-opt${f === format ? ' is-on' : ''}`}>
+            <input type="radio" name="share-format" className="sr-only" value={f} checked={f === format} onChange={() => setFormat(f)} />
+            {CARD_FORMATS[f].label}
+          </label>
+        ))}
+      </fieldset>
+      <div className={`share-preview share-preview-${format}`}>
         {preview
-          ? <img src={preview} width={540} height={540} alt={`Kartica ture ${t.name}: ${t.date}, ${t.price}`} />
+          ? <img src={preview} width={fmt.w / 2} height={fmt.h / 2} alt={`Kartica ture ${t.name} (${fmt.label}): ${t.date}, ${t.price}`} />
           : failed
             ? <p className="muted share-preview-msg">Ovaj pregledač ne može napraviti sliku.</p>
             : <span className="share-preview-msg"><Loading label="Crtam karticu" /></span>}
       </div>
       <button type="button" className="btn btn-sm" onClick={download} disabled={!preview}>
-        Preuzmi sliku (PNG, 1080 × 1080)
+        Preuzmi sliku (PNG, {fmt.w} × {fmt.h})
       </button>
       <p className="field-hint">Slika se pravi u vašem pregledaču i ne šalje se na server.</p>
     </section>

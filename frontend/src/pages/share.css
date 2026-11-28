@@ -35,6 +35,12 @@
   transform: rotate(-1deg); transition: transform 300ms var(--ease-bounce);
 }
 .share-preview:hover { transform: rotate(0.5deg) scale(1.01); }
+.share-preview-story { aspect-ratio: 9 / 16; max-width: 320px; }
+.share-format { display: inline-flex; gap: 0; margin: 0; padding: 3px; border: 1px solid var(--line-strong); border-radius: 999px; }
+.share-format-opt { padding: 4px 12px; border-radius: 999px; font-size: 0.82rem; color: var(--ink-2); cursor: pointer; transition: background 150ms ease, color 150ms ease; }
+.share-format-opt:hover { color: var(--ink); }
+.share-format-opt.is-on { background: var(--ink); color: var(--paper); }
+.share-format-opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .share-preview img { display: block; width: 100%; height: auto; }
 .share-preview-msg { padding: 24px; text-align: center; }
 

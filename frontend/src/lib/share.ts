@@ -29,3 +29,13 @@ export function shareHref(network: ShareNetwork, text: string, link: string, sub
 
 /** Broj znakova (kodne tačke, kao Pythonov len() na serveru): 📅 je jedan znak, a ne dvije UTF-16 jedinice. */
 export const charCount = (text: string) => [...text].length;
+
+/** Kratak tekst kad planinar dijeli javnu turu (bez admin šablona): naziv, društvo, polazak i link. */
+export function hikerShareText(t: { name: string; club: string; when: string }, link: string): string {
+  return `⛰️ ${t.name} (${t.club})\n📅 ${t.when}\n${link}`;
+}
+
+/** Link na javnu stranicu ture s oznakom izvora (samo za brojanje, bez praćenja). */
+export function tourShareLink(origin: string, tourId: number, network?: ShareNetwork): string {
+  return `${origin}/ture/${tourId}${network ? `?izvor=${network}` : ''}`;
+}

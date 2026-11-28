@@ -6,7 +6,7 @@ import { cycle, keyToIndex } from './nav';
 import { passwordStrength } from './passwordStrength';
 import { safeNext } from './safeNext';
 import { formatClock, secondsLeft } from './session';
-import { charCount, shareHref } from './share';
+import { charCount, hikerShareText, shareHref, tourShareLink } from './share';
 import { wrapLines } from './shareCard';
 import { safeExternalHref } from './social';
 
@@ -236,5 +236,17 @@ describe('wrapLines (naslov na kartici)', () => {
 
   it('skraćuje predugu riječ', () => {
     expect(wrapLines(measure, 'Supermegadugarijec', 8, 2)).toEqual(['Superme…']);
+  });
+});
+
+describe('dijeljenje ture (planinar)', () => {
+  it('link s izvorom i bez njega', () => {
+    expect(tourShareLink('https://frostbite.example', 7, 'viber')).toBe('https://frostbite.example/ture/7?izvor=viber');
+    expect(tourShareLink('https://frostbite.example', 7)).toBe('https://frostbite.example/ture/7');
+  });
+
+  it('tekst: naziv, društvo, polazak i link', () => {
+    expect(hikerShareText({ name: 'Igman', club: 'PD B', when: 'petak, 18.12.2026. u 08:00' }, 'https://x.ba/ture/3'))
+      .toBe('⛰️ Igman (PD B)\n📅 petak, 18.12.2026. u 08:00\nhttps://x.ba/ture/3');
   });
 });

@@ -11,6 +11,7 @@ import { AltitudeTicker } from '../components/AltitudeTicker';
 import { Notice } from '../components/forms';
 import { Loading } from '../components/guards';
 import { SceneArt } from '../components/SceneArt';
+import { ShareTour } from '../components/ShareTour';
 import { MapView } from '../components/MapView';
 import { DifficultyBadge, SpotsBar } from '../components/TourCard';
 import { countdown, formatLong, formatNumber, formatPrice, toDms } from '../lib/format';
@@ -195,6 +196,7 @@ export function TourDetailPage() {
 
             <RegisterPanel t={t} />
           </div>
+          <ShareTour tour={t} />
         </aside>
       </div>
     </div>

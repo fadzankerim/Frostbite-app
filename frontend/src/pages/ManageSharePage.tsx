@@ -151,7 +151,7 @@ function PostEditor({ post, kit, text, onText }: { post: SharePost; kit: ShareKi
           Kopiraj link
         </button>
         {href && (
-          <a className={`btn btn-sm btn-ghost share-open social-${post.network === 'email' ? 'website' : post.network}`} href={href}
+          <a className={`btn btn-sm btn-ghost share-open social-${post.network}`} href={href}
             {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
             <span className="social-badge"><SocialIcon network={post.network} /></span>
             {post.network === 'email' ? 'Otvori email' : `Podijeli na ${post.label}`}
@@ -187,7 +187,7 @@ function ShareTexts({ kit }: { kit: ShareKit }) {
           <button
             key={p.network} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab"
             id={`${uid}-tab-${p.network}`} aria-selected={i === active} aria-controls={`${uid}-panel`}
-            tabIndex={i === active ? 0 : -1} className={`share-tab social-${p.network === 'email' ? 'website' : p.network}${i === active ? ' is-on' : ''}`}
+            tabIndex={i === active ? 0 : -1} className={`share-tab social-${p.network}${i === active ? ' is-on' : ''}`}
             onClick={() => setActive(i)} onKeyDown={onKey}
           >
             <span className="social-badge"><SocialIcon network={p.network} /></span>

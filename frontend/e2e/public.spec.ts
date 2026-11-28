@@ -56,3 +56,36 @@ test('prijava na turu bez naloga vodi na prijavu i nazad na turu', async ({ page
   await page.getByRole('link', { name: /Prijavi se/ }).click();
   await expect(page).toHaveURL(/\/prijava\?next=%2Fture%2F\d+$/);
 });
+
+test.describe('podijeli turu (bez naloga)', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('linkovi za dijeljenje i kopiranje linka', async ({ page, baseURL }) => {
+    await page.goto('/ture');
+    await page.getByText('Igman zimska šetnja').first().click();
+    await expect(page).toHaveURL(/\/ture\/\d+$/);
+    const id = Number(new URL(page.url()).pathname.split('/').pop());
+    const share = page.getByRole('region', { name: 'Podijeli turu' });
+    const link = (net: string) => `${baseURL}/ture/${id}?izvor=${net}`;
+
+    const wa = share.getByRole('link', { name: /WhatsApp/ });
+    const href = await wa.getAttribute('href');
+    expect(href).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    const text = decodeURIComponent(href!.split('text=')[1]!);
+    expect(text).toContain('Igman zimska šetnja');
+    expect(text).toContain(link('whatsapp'));
+    await expect(wa).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(share.getByRole('link', { name: /Facebook/ }))
+      .toHaveAttribute('href', `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link('facebook'))}`);
+    await expect(share.getByRole('link', { name: /Viber/ })).toHaveAttribute('href', /^viber:\/\/forward\?text=/);
+    await expect(share.getByRole('link', { name: /Email/ })).toHaveAttribute('href', /^mailto:\?subject=/);
+
+    await share.getByRole('button', { name: 'Kopiraj link' }).click();
+    await expect(share.getByText('Link je kopiran.')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/ture/${id}`);
+
+    // link s ?izvor= otvara istu turu
+    await page.goto(`/ture/${id}?izvor=whatsapp`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Igman zimska šetnja' })).toBeVisible();
+  });
+});

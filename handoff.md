@@ -569,7 +569,10 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
   „Kopiraj tekst“, „Preuzmi sliku“ i linkovi za dijeljenje (Facebook sharer, WhatsApp, Viber,
   email). Za Instagram i TikTok: preuzmi sliku i kopiraj tekst.
 - Admin može izmijeniti tekst prije kopiranja. Ništa se ne šalje automatski.
-- Isto dugme „Podijeli“ (bez admin teksta) može dobiti i planinar na stranici ture. (Još nije urađeno.)
+- Isto dugme „Podijeli“ (bez admin teksta) može dobiti i planinar na stranici ture. (Urađeno, korak P5:
+  `ShareTour` na javnoj stranici ture; kratak tekst se slaže u frontendu iz već javnih podataka, bez
+  novog endpointa; WhatsApp, Viber, Facebook, email, „Kopiraj link“ i sistemski meni (Web Share API)
+  gdje postoji.)
 - Rješenje: aplikacija `app/social/` (šablon s 5 uvoda i 4 poziva, izbor po ID-u ture; Facebook,
   Instagram, WhatsApp, Viber, email). Korisnički tekst se čisti od kontrolnih, nevidljivih i
   bidi znakova. Endpoint `GET /api/manage/<c>/tours/<id>/share/` (samo admin tog društva, samo

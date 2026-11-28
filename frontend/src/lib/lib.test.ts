@@ -6,6 +6,8 @@ import { cycle, keyToIndex } from './nav';
 import { passwordStrength } from './passwordStrength';
 import { safeNext } from './safeNext';
 import { formatClock, secondsLeft } from './session';
+import { charCount, shareHref } from './share';
+import { wrapLines } from './shareCard';
 import { safeExternalHref } from './social';
 
 describe('safeNext (open redirect)', () => {
@@ -191,5 +193,48 @@ describe('safeExternalHref (linkovi na mreže)', () => {
     'https://', '', null, undefined, 42, `https://pd.ba/${'a'.repeat(200)}`,
   ])('odbija %s', (u) => {
     expect(safeExternalHref(u)).toBeNull();
+  });
+});
+
+describe('shareHref (ručno dijeljenje ture)', () => {
+  const link = 'https://frostbite.example/ture/7?izvor=x';
+  const text = 'Tura & "Vlašić"\n📅 subota #1';
+
+  it('Facebook dobija samo kodiran link', () => {
+    expect(shareHref('facebook', text, link)).toBe(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`);
+  });
+
+  it('WhatsApp, Viber i email nose kodiran tekst', () => {
+    expect(shareHref('whatsapp', text, link)).toBe(`https://wa.me/?text=${encodeURIComponent(text)}`);
+    expect(shareHref('viber', text, link)).toBe(`viber://forward?text=${encodeURIComponent(text)}`);
+    expect(shareHref('email', text, link, 'Naslov & više')).toBe(`mailto:?subject=Naslov%20%26%20vi%C5%A1e&body=${encodeURIComponent(text)}`);
+  });
+
+  it('Instagram nema link za dijeljenje', () => expect(shareHref('instagram', text, link)).toBeNull());
+
+  // eslint-disable-next-line no-script-url, no-restricted-syntax -- test namjerno provjerava odbijanje
+  it.each(['http://frostbite.example/ture/7', 'javascript:alert(1)', ''])('odbija link ture %s', (bad) => {
+    expect(shareHref('whatsapp', text, bad)).toBeNull();
+  });
+
+  it('broji kodne tačke, ne UTF-16 jedinice', () => expect(charCount('⛰️a📅')).toBe(4));
+});
+
+describe('wrapLines (naslov na kartici)', () => {
+  const measure = (s: string) => s.length;   // 1 znak = 1 jedinica
+
+  it('prelama po riječima', () => {
+    expect(wrapLines(measure, 'Vlašić preko Paljenika', 12, 3)).toEqual(['Vlašić preko', 'Paljenika']);
+  });
+
+  it('skraćuje višak redova i dodaje …', () => {
+    const lines = wrapLines(measure, 'jedan dva tri četiri pet šest sedam', 9, 2);
+    expect(lines).toHaveLength(2);
+    expect(lines[1]!.endsWith('…')).toBe(true);
+    expect(lines.every((l) => l.length <= 9)).toBe(true);
+  });
+
+  it('skraćuje predugu riječ', () => {
+    expect(wrapLines(measure, 'Supermegadugarijec', 8, 2)).toEqual(['Superme…']);
   });
 });

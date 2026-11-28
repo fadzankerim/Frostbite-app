@@ -22,9 +22,10 @@ import { formatDateTime, formatLong, formatNumber, formatPrice } from '../lib/fo
 import { SOCIAL_NETWORKS, type SocialNetwork } from '../lib/social';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
+import './share.css';
 
 type Ctx = { club: ManagedClub };
-const useClub = () => useOutletContext<Ctx>().club;
+export const useClub = () => useOutletContext<Ctx>().club;
 
 function ErrorNotice({ error }: { error: unknown }) {
   return error instanceof ApiError ? <Notice kind="error">{error.detail}</Notice> : null;
@@ -395,7 +396,14 @@ export function ManageTourDetail() {
           )
         ))}
         {t.status.code === 'OBJAVLJENA' && <Link className="btn btn-ghost btn-sm" to={`/ture/${t.id}`}>Javni prikaz ↗</Link>}
+        {t.status.code === 'OBJAVLJENA' && <Link className="btn btn-ghost btn-sm" to={`/upravljanje/${club.id}/ture/${t.id}/podijeli`}>Podijeli turu</Link>}
       </div>
+      {t.status.code === 'OBJAVLJENA' && last === transition && transition.isSuccess && (
+        <div className="share-nudge sticker">
+          <span>Javite pratiocima društva da je nova tura spremna!</span>
+          <Link className="btn btn-sm btn-accent" to={`/upravljanje/${club.id}/ture/${t.id}/podijeli`}>Pripremi objavu za mreže</Link>
+        </div>
+      )}
 
       <div className="two-col">
         <section>

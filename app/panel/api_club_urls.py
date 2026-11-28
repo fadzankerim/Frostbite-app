@@ -1,5 +1,7 @@
 from django.urls import path
 
+from social import api as social_api
+
 from . import api_club as api
 
 app_name = 'api_manage'
@@ -12,6 +14,7 @@ urlpatterns = [
     path('<int:club_pk>/guides/<int:pk>/remove/', api.GuideRemoveView.as_view(), name='guide_remove'),
     path('<int:club_pk>/tours/', api.ToursView.as_view(), name='tours'),
     path('<int:club_pk>/tours/<int:pk>/', api.TourView.as_view(), name='tour'),
+    path('<int:club_pk>/tours/<int:pk>/share/', social_api.TourShareView.as_view(), name='tour_share'),
     path('<int:club_pk>/tours/<int:pk>/transition/', api.TourTransitionView.as_view(), name='transition'),
     path('<int:club_pk>/tours/<int:pk>/guides/assign/', api.GuideAssignView.as_view(), name='assign'),
     path('<int:club_pk>/tours/<int:pk>/guides/<int:app_pk>/decide/', api.GuideDecideView.as_view(), name='decide'),

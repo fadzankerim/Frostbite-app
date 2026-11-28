@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'panel',
     'badges',
     'notifications',
+    'social',
 ]
 
 MIDDLEWARE = [

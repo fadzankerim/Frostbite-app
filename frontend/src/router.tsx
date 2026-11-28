@@ -10,6 +10,7 @@ import {
   ManageDashboardTab, ManageGuidesTab, ManageIndexPage, ManageLayout, ManageMembersTab, ManageProfileTab,
   ManageTourCreate, ManageTourDetail, ManageTourEdit, ManageToursTab,
 } from './pages/ManagePages';
+import { ManageTourShare } from './pages/ManageSharePage';
 import { SystemAuditTab, SystemClubsTab, SystemDashboardTab, SystemLayout, SystemUsersTab } from './pages/SystemPages';
 import { MyMembershipsPage, MyRegistrationsPage, SelectionPage } from './pages/HikerPages';
 import { HomePage } from './pages/HomePage';
@@ -51,6 +52,7 @@ export const router = createBrowserRouter(
             { path: 'ture/nova', element: <ManageTourCreate /> },
             { path: 'ture/:tourId', element: <ManageTourDetail /> },
             { path: 'ture/:tourId/uredi', element: <ManageTourEdit /> },
+            { path: 'ture/:tourId/podijeli', element: <ManageTourShare /> },
             { path: 'vodici', element: <ManageGuidesTab /> },
             { path: 'clanovi', element: <ManageMembersTab /> },
             { path: 'profil', element: <ManageProfileTab /> },

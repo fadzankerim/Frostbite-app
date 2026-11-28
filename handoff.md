@@ -564,12 +564,22 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
   telefona, jer bi to javno otkrilo privatnu grupu ili broj. Frontend dodatno provjerava `https://`
   prije prikaza (`safeExternalHref`). Ikonice su vlastiti crtež, ne logotipi mreža.
 
-**Faza B: priprema objave + ručno dijeljenje (bez OAuth-a i tokena)**
+**Faza B: priprema objave + ručno dijeljenje (bez OAuth-a i tokena)** (urađeno, korak P4)
 - Nakon objave ture admin vidi „Podijeli turu“: tekst po mreži (šablon), pregled slike, dugmad
   „Kopiraj tekst“, „Preuzmi sliku“ i linkovi za dijeljenje (Facebook sharer, WhatsApp, Viber,
   email). Za Instagram i TikTok: preuzmi sliku i kopiraj tekst.
 - Admin može izmijeniti tekst prije kopiranja. Ništa se ne šalje automatski.
-- Isto dugme „Podijeli“ (bez admin teksta) može dobiti i planinar na stranici ture.
+- Isto dugme „Podijeli“ (bez admin teksta) može dobiti i planinar na stranici ture. (Još nije urađeno.)
+- Rješenje: aplikacija `app/social/` (šablon s 5 uvoda i 4 poziva, izbor po ID-u ture; Facebook,
+  Instagram, WhatsApp, Viber, email). Korisnički tekst se čisti od kontrolnih, nevidljivih i
+  bidi znakova. Endpoint `GET /api/manage/<c>/tours/<id>/share/` (samo admin tog društva, samo
+  OBJAVLJENA tura, inače 404/400) vraća i `publicFrom`: javnost vidi turu tek 30 dana prije
+  polaska, pa stranica upozori da link do tada ne radi. Frontend: `/upravljanje/<c>/ture/<id>/podijeli`
+  (izmjena teksta, brojač znakova, „Kopiraj“, linkovi za dijeljenje) i poziv nakon objave ture.
+- Slika: `src/lib/shareCard.ts` crta 1080×1080 PNG u pregledaču (SceneArt s izračunatim bojama kao
+  SVG atributima, jer CSP blokira inline `style`; tekst fontom Geist na canvasu, boje iz tokena).
+  **Slika se samo preuzima, ne šalje se na server** (upload tek u fazi C). CSP nije mijenjan
+  (`img-src data:` je već bio dozvoljen). Format 1080×1920 (priče) još nije urađen.
 
 **Faza C: automatska objava (OAuth, poglavlje 6.5)**
 - Prvo **samo Facebook stranica**, pa Instagram poslovni nalog (odluka 2 u poglavlju 9).

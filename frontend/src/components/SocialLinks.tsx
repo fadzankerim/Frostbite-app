@@ -5,7 +5,9 @@ import { safeExternalHref, SOCIAL_NETWORKS, type SocialLinks as Links, type Soci
 import './social.css';
 
 /** Pojednostavljene crtane ikonice (vlastiti crtež, ne logotipi mreža), boja iz tokena preko CSS-a. */
-const ICONS: Record<SocialNetwork, ReactNode> = {
+type IconName = SocialNetwork | 'email';
+
+const ICONS: Record<IconName, ReactNode> = {
   facebook: (
     <>
       <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
@@ -31,6 +33,12 @@ const ICONS: Record<SocialNetwork, ReactNode> = {
       <path d="M12.5 7.5a3.5 3.5 0 0 1 3 3M12.5 9.5a1.4 1.4 0 0 1 1 1" />
     </>
   ),
+  email: (
+    <>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />
+      <path d="M4.5 7l7.5 6 7.5-6" />
+    </>
+  ),
   website: (
     <>
       <circle cx="12" cy="12" r="8.5" />
@@ -39,7 +47,7 @@ const ICONS: Record<SocialNetwork, ReactNode> = {
   ),
 };
 
-export function SocialIcon({ network }: { network: SocialNetwork }) {
+export function SocialIcon({ network }: { network: IconName }) {
   return (
     <svg className="social-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{ICONS[network]}</svg>
   );

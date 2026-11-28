@@ -2,6 +2,7 @@
 // kojima korisnik upravlja; ovdje se samo pozivaju endpointi i osvježava keš.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { ShareNetwork } from '../lib/share';
 import type { SocialNetwork } from '../lib/social';
 
 import { api } from './client';
@@ -66,6 +67,28 @@ export const useManageTour = (clubId: number, tourId: number | null) =>
     queryKey: k(clubId, 'tour', tourId ?? 0),
     queryFn: () => api.get<ManageTour>(`${base(clubId)}/tours/${tourId}/`),
     enabled: tourId !== null,
+  });
+
+export type SharePost = { network: ShareNetwork; label: string; text: string; limit: number; link: string };
+export type ShareKit = {
+  tour: {
+    id: number; name: string; startAt: string; club: string; region: string; date: string; stats: string; price: string;
+    membersOnly: boolean; difficulty: { code: DifficultyCode; label: string };
+  };
+  url: string;
+  subject: string;
+  posts: SharePost[];
+  publicFrom: string;
+  publicNow: boolean;
+};
+
+/** Faza B: prijedlozi objave ture po mreži (šablon na serveru). Samo čitanje. */
+export const useTourShare = (clubId: number, tourId: number | null) =>
+  useQuery({
+    queryKey: k(clubId, 'share', tourId ?? 0),
+    queryFn: () => api.get<ShareKit>(`${base(clubId)}/tours/${tourId}/share/`),
+    enabled: tourId !== null,
+    retry: false,
   });
 
 export const useClubGuides = (clubId: number) =>

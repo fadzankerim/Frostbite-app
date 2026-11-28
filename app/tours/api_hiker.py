@@ -27,8 +27,9 @@ class TourRegisterView(ApiView):
     permission_classes = [IsHiker]
 
     def post(self, request, pk):
+        d = request.data if isinstance(request.data, dict) else {}
         try:
-            reg = services.register(request._request, pk)
+            reg = services.register(request._request, pk, source=d.get('source', ''))
         except services.RegistrationError as e:
             return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(_reg_payload(reg), status=status.HTTP_201_CREATED)

@@ -7,7 +7,7 @@ import { ApiError } from '../api/client';
 import {
   useAddGuide, useAssignGuide, useClubGuides, useClubProfile, useCreateTour, useDashboard, useDecideGuide,
   useDecideMember, useManagedClubs, useManageTour, useManageTours, useMembers, useRemoveGuide, useSaveClubProfile,
-  useTransition, useUpdateTour, type ClubProfile, type ManagedClub, type TourFormData, type TourRow,
+  useTransition, useUpdateTour, type ClubProfile, type ManagedClub, type SourceCount, type TourFormData, type TourRow,
 } from '../api/manage';
 import { parseId, type DifficultyCode } from '../api/public';
 import { ColumnChart } from '../components/ColumnChart';
@@ -174,7 +174,31 @@ export function ManageDashboardTab() {
           ) : <p className="muted">Društvo još nema vodiča.</p>}
         </section>
       </div>
+      <section className="source-section">
+        <h2 className="section-title">Odakle dolaze prijave <span className="mono muted">· 90 dana</span></h2>
+        <SourceBars sources={x.sources} />
+        <p className="field-hint">Brojimo linkove iz „Podijeli turu“ (oznaka ?izvor= u linku). Prijave bez oznake su „direktno“. Ništa se ne prati kolačićima.</p>
+      </section>
     </div>
+  );
+}
+
+/** Prijave po izvoru (link iz objave na mreži, ?izvor=). Samo brojevi, bez imena. */
+function SourceBars({ sources }: { sources: SourceCount[] }) {
+  const total = sources.reduce((n, s) => n + s.count, 0);
+  if (!total) return <p className="muted">Još nema prijava u ovom periodu.</p>;
+  const max = Math.max(1, ...sources.map((s) => s.count));
+  return (
+    <ul className="source-bars" aria-label={`Prijave po izvoru, ukupno ${total}`}>
+      {sources.map((s) => (
+        <li key={s.code} className={`social-${s.code === 'direktno' ? 'direct' : s.code}`}>
+          <span className="social-badge">{s.code === 'direktno' ? <span aria-hidden="true">↗</span> : <SocialIcon network={s.code} />}</span>
+          <span>{s.label}</span>
+          <span className="source-bar" aria-hidden="true"><span style={{ transform: `scaleX(${s.count / max})` }} /></span>
+          <span className="mono">{s.count}{s.count > 0 && <span className="muted"> · {Math.round((100 * s.count) / total)}%</span>}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -437,6 +461,11 @@ export function ManageTourDetail() {
         <section>
           <h2 className="section-title">Prijave <span className="mono muted">({t.taken ?? 0}/{t.maxParticipants})</span></h2>
           <p className="field-hint">Admin vidi samo ime i status; kontakt i zdravstvene podatke vidi samo vodič ture.</p>
+          {t.sources.some((s) => s.count > 0) && (
+            <p className="source-inline mono">
+              {t.sources.filter((s) => s.count > 0).map((s) => `${s.code === 'direktno' ? 'direktno' : s.label} ${s.count}`).join(' · ')}
+            </p>
+          )}
           {t.registrations.length ? (
             <ul className="mini-list">
               {t.registrations.map((r) => (

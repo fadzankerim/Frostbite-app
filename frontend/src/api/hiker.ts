@@ -40,7 +40,8 @@ const KEYS = {
 export function useRegisterTour(tourId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<{ id: number; status: RegStatus; label: string }>(`/api/tours/${tourId}/register/`),
+    // source: ?izvor= iz linka (samo za zbirnu analitiku društva; server prihvata samo poznate vrijednosti)
+    mutationFn: (source?: string) => api.post<{ id: number; status: RegStatus; label: string }>(`/api/tours/${tourId}/register/`, source ? { source } : {}),
     onSettled: () => Promise.all([
       qc.invalidateQueries({ queryKey: ['tours'] }),
       qc.invalidateQueries({ queryKey: KEYS.registrations }),

@@ -24,7 +24,10 @@ export type Dashboard = {
   membersCount: number; pendingMembers: number; pendingGuides: number;
   unguided: TourRow[]; upcoming: TourRow[];
   months: { label: string; people: number; money: number }[];
+  sources: SourceCount[];
 };
+/** Zbirni broj prijava po izvoru (?izvor=); bez ličnih podataka. */
+export type SourceCount = { code: 'facebook' | 'instagram' | 'whatsapp' | 'viber' | 'email' | 'direktno'; label: string; count: number };
 export type TourFormData = {
   name: string; region: string; description: string; startAt: string; registrationDeadline: string;
   meetingPoint: string; difficulty: DifficultyCode; lengthKm: number | string; elevationGainM: number | string;
@@ -38,6 +41,7 @@ export type ManageTour = TourRow & {
   registrations: { id: number; name: string; status: Coded; attendance: string | null }[];
   guideApplications: { id: number; name: string; status: Coded }[];
   assignable: { id: number; name: string }[];
+  sources: SourceCount[];
 };
 export type ClubGuideRow = { id: number; name: string; licenseNumber: string; since: string };
 export type MemberRow = { id: number; name: string; createdAt: string; validUntil: string | null };

@@ -15,6 +15,7 @@ from notifications import events as notifications
 from clubs.models import Club, ClubMembership
 
 from .models import Tour, TourGuide, TourRegistration
+from .sources import clean_source
 
 ACTIVE = [TourRegistration.Status.REGISTERED, TourRegistration.Status.WAITLIST]
 
@@ -35,8 +36,9 @@ def has_valid_membership(user, club):
     ).exists()
 
 
-def register(request, tour_id):
-    """Prijavljuje request.user na turu. Vraća TourRegistration ili baca RegistrationError."""
+def register(request, tour_id, source=''):
+    """Prijavljuje request.user na turu. Vraća TourRegistration ili baca RegistrationError.
+    `source` je izvor iz linka (?izvor=); nepoznata vrijednost se upisuje kao direktno."""
     user = request.user
     if not user.is_authenticated or user.is_system_admin:
         raise RegistrationError('Ova radnja nije dozvoljena.')
@@ -59,7 +61,7 @@ def register(request, tour_id):
         status = (TourRegistration.Status.REGISTERED if taken < tour.max_participants
                   else TourRegistration.Status.WAITLIST)
         try:
-            reg = TourRegistration.objects.create(tour=tour, user=user, status=status)
+            reg = TourRegistration.objects.create(tour=tour, user=user, status=status, source=clean_source(source))
         except IntegrityError:
             raise RegistrationError('Već ste prijavljeni na ovu turu.')
         notifications.registration_created(reg)

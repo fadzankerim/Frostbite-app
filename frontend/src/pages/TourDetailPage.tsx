@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 
 import { useMe } from '../api/auth';
 import { ApiError } from '../api/client';
@@ -44,7 +44,11 @@ function RegisterPanel({ t }: { t: TourDetail }) {
   const remove = useSelectionRemove();
   const loggedIn = me?.authenticated ?? false;
   const error = [register.error, add.error, remove.error].find((e) => e instanceof ApiError) as ApiError | undefined;
-  const nextUrl = `/prijava?next=${encodeURIComponent(`/ture/${t.id}`)}`;
+  // ?izvor= (link iz objave na mreži) ide uz prijavu i preživljava prijavu na nalog preko next=
+  const [params] = useSearchParams();
+  const raw = params.get('izvor') ?? '';
+  const source = /^[a-z]{2,12}$/.test(raw) ? raw : '';
+  const nextUrl = `/prijava?next=${encodeURIComponent(`/ture/${t.id}${source ? `?izvor=${source}` : ''}`)}`;
 
   if (register.isSuccess) {
     const waiting = register.data.status === 'NA_LISTI_CEKANJA';
@@ -81,7 +85,7 @@ function RegisterPanel({ t }: { t: TourDetail }) {
       {error && <Notice kind="error">{error.detail}</Notice>}
       {loggedIn ? (
         <button type="button" className="btn btn-accent btn-block" disabled={register.isPending}
-          onClick={() => register.mutate()} aria-busy={register.isPending}>
+          onClick={() => register.mutate(source || undefined)} aria-busy={register.isPending}>
           {register.isPending && <span className="spinner" aria-hidden="true" />}
           {t.freeSpots > 0 ? 'Prijavi se' : 'Upiši me na listu čekanja'}
           {!register.isPending && <span className="arrow" aria-hidden="true">→</span>}

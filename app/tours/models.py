@@ -112,6 +112,8 @@ class TourRegistration(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='tour_registrations')
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.REGISTERED)
     attendance = models.CharField(max_length=12, choices=Attendance.choices, blank=True)
+    # odakle je prijava došla (tours/sources.py); prazno = direktno; samo za zbirnu analitiku društva
+    source = models.CharField('izvor', max_length=12, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
 

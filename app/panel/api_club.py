@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from accounts.permissions import admin_clubs
 from clubs import social
 from frostbite.api import ApiView, form_errors
+from tours.sources import club_source_counts, source_counts
 
 from . import club_service as svc
 from .forms import DT_FORMAT, AddGuideForm, ClubProfileForm, TourForm
@@ -72,6 +73,7 @@ class DashboardView(ClubAdminView):
             'pendingGuides': d['pending_guides'],
             'unguided': [_tour_row(t) for t in d['unguided']],
             'upcoming': [_tour_row(t) for t in d['active'][:6]],
+            'sources': club_source_counts(c),
             'months': [{'label': label, 'people': p, 'money': m} for label, p, m in d['months']],
         })
 
@@ -203,6 +205,7 @@ class TourView(ClubAdminView):
             'guideApplications': [{'id': a.pk, 'name': a.user.get_full_name(),
                                    'status': {'code': a.status, 'label': a.get_status_display()}} for a in apps],
             'assignable': [{'id': g.pk, 'name': g.user.get_full_name()} for g in assignable],
+            'sources': source_counts(t.registrations.all()),
         })
 
     def put(self, request, club_pk, pk):

@@ -93,6 +93,7 @@ const EMPTY: RegisterForm = { firstName: '', lastName: '', email: '', phone: '',
 export function RegisterPage() {
   const register = useRegister();
   const navigate = useNavigate();
+  const [params] = useSearchParams();      // ?next= s prijave se prenosi nazad na prijavu
   const [form, setForm] = useState<RegisterForm>(EMPTY);
   const [localErrors, setLocalErrors] = useState<Record<string, string[]>>({});
 
@@ -113,7 +114,7 @@ export function RegisterPage() {
     register.mutate(
       { ...form, email: form.email.trim(), firstName: form.firstName.trim(), lastName: form.lastName.trim() },
       {
-        onSuccess: (res) => navigate('/prijava', { state: { notice: res.detail } }),
+        onSuccess: (res) => navigate(`/prijava${params.toString() ? `?${params}` : ''}`, { state: { notice: res.detail } }),
         onError: () => setForm((f) => ({ ...f, password: '', passwordConfirm: '' })),
       },
     );
@@ -123,7 +124,7 @@ export function RegisterPage() {
     <AuthShell
       eyebrow="Registracija · 02"
       title="Krenite na prvu turu."
-      lead={<>Već imate nalog? <Link className="link" to="/prijava">Prijavite se</Link>.</>}
+      lead={<>Već imate nalog? <Link className="link" to={`/prijava${params.toString() ? `?${params}` : ''}`}>Prijavite se</Link>.</>}
     >
       <form className="form" onSubmit={onSubmit} noValidate>
         {general && <Notice kind="error">{general}</Notice>}

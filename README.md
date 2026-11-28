@@ -189,7 +189,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET | `/api/tours/filters/` | težine i odobrena društva za filtere |
 | GET | `/api/tours/stats/` | zbirne brojke za početnu |
 | GET | `/api/clubs/`, `/api/clubs/<id>/` | odobrena društva, javni profil i njihove ture |
-| POST | `/api/tours/<id>/register/` | prijava na turu (puna tura → lista čekanja) · planinar |
+| POST | `/api/tours/<id>/register/` | prijava na turu (puna tura → lista čekanja) · planinar; opciono `{"source"}` iz `?izvor=` (facebook, instagram, whatsapp, viber, email; ostalo = direktno) |
 | GET | `/api/me/registrations/` | vlastite prijave (predstojeće sa `canCancel`, historija) · planinar |
 | POST | `/api/me/registrations/<id>/cancel/` | odjava do roka; prvi sa liste čekanja dobija mjesto · planinar |
 | GET, POST | `/api/selection/` | odabir više tura (sesija, dijeli se sa starim stranicama); POST `{"tourId"}` |
@@ -212,7 +212,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET | `/api/guide/tours/<id>/` | učesnici sa ličnim podacima (samo odobreni vodič, do 7 dana nakon ture; pristup se bilježi) |
 | POST | `/api/guide/tours/<id>/apply/` · `close/` · `attendance/` · `report/` | prijava za vođenje, zatvaranje prijava, prisustvo `{"present": [id]}`, izvještaj `{"text"}` |
 | GET | `/api/manage/` | društva kojima korisnik upravlja · admin društva |
-| GET | `/api/manage/<c>/` | analitika društva (faze, popunjenost, procjena prihoda, serije po mjesecu) |
+| GET | `/api/manage/<c>/` | analitika društva (faze, popunjenost, procjena prihoda, serije po mjesecu, prijave po izvoru u 90 dana) |
 | GET, POST | `/api/manage/<c>/tours/` | ture društva; kreiranje (uvijek NACRT; ruta kao lista `[lat, lng]`, najviše 500 tačaka) |
 | GET, PUT | `/api/manage/<c>/tours/<id>/` | detalji (prijave samo imenom i statusom) i izmjena (samo nacrt/objavljena/zatvorena) |
 | POST | `/api/manage/<c>/tours/<id>/transition/` · `guides/assign/` · `guides/<app>/decide/` | objava/zatvaranje/otkazivanje, dodjela i odobravanje vodiča |

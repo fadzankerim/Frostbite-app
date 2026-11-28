@@ -10,4 +10,6 @@ urlpatterns = [
     path('login/', api.LoginView.as_view(), name='login'),
     path('logout/', api.LogoutView.as_view(), name='logout'),
     path('register/', api.RegisterView.as_view(), name='register'),
+    path('password-reset/', api.PasswordResetRequestView.as_view(), name='password_reset'),
+    path('password-reset/confirm/', api.PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
 ]

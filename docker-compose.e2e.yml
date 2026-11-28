@@ -7,11 +7,28 @@
 #  - baza frostbite_e2e (seed_e2e odbija svaku drugu bazu), briše se prije svakog pokretanja
 #  - portovi samo na 127.0.0.1 (8080 -> 80, 8443 -> 443), ne na svim interfejsima
 #  - postavke su iste kao u produkciji (FROSTBITE_ENV=production): HTTPS, __Host- kolačići, zaglavlja
+#  - emailovi idu u Mailpit (lokalni SMTP, ništa ne izlazi van); testovi ih čitaju preko njegovog
+#    API-ja na 127.0.0.1:8025, a notifier šalje svake 2 s umjesto svake minute
+x-e2e-email: &e2e-email
+  EMAIL_HOST: mailpit
+  EMAIL_PORT: "1025"
+  EMAIL_USE_TLS: "0"
+  FROSTBITE_PUBLIC_URL: https://localhost:8443
+
 services:
   backend:
     image: frostbite-app-e2e-backend
+    environment: *e2e-email
   notifier:
     image: frostbite-app-e2e-backend
+    environment: *e2e-email
+    command: ["sh", "-c", "until python manage.py migrate --check >/dev/null 2>&1; do sleep 2; done; while true; do python manage.py send_notifications; sleep 2; done"]
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    networks: [web]
+    ports:
+      - "127.0.0.1:8025:8025"
+    security_opt: [no-new-privileges:true]
   web:
     image: frostbite-app-e2e-web
     ports: !override

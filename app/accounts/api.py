@@ -24,6 +24,7 @@ from notifications import events as notifications
 
 from .forms import BosnianPasswordChangeForm, LoginForm, ProfileForm, RegistrationForm
 from .permissions import is_club_admin, is_guide
+from . import password_reset as reset
 from .services import REGISTER_DONE_MSG, register_hiker
 
 
@@ -149,6 +150,44 @@ class ProfileView(ApiView):
         form.save()
         audit(request._request, 'PROFIL_IZMJENA', 'user', request.user.pk)
         return Response({**_profile_payload(request.user), 'detail': 'Profil je sačuvan.'})
+
+
+class PasswordResetRequestView(ApiView):
+    """Obnavljanje lozinke, korak 1: kod na email. Isti odgovor bez obzira da li nalog postoji."""
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        if not reset.enabled():
+            return Response({'detail': reset.DISABLED_MSG}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        if request.user.is_authenticated:
+            return Response({'detail': 'Već ste prijavljeni. Lozinku mijenjate na profilu.'}, status=status.HTTP_400_BAD_REQUEST)
+        d = request.data if isinstance(request.data, dict) else {}
+        email = d.get('email') if isinstance(d.get('email'), str) else ''
+        if '@' not in email or len(email) > 254:
+            return Response({'errors': {'email': ['Upišite ispravan email.']}}, status=status.HTTP_400_BAD_REQUEST)
+        reset.request_reset(request._request, email)
+        return Response({'detail': reset.REQUEST_DONE_MSG})
+
+
+class PasswordResetConfirmView(ApiView):
+    """Obnavljanje lozinke, korak 2: email, kod i nova lozinka. Korisnik se nakon toga prijavljuje."""
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        if not reset.enabled():
+            return Response({'detail': reset.DISABLED_MSG}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        if request.user.is_authenticated:
+            return Response({'detail': 'Već ste prijavljeni. Lozinku mijenjate na profilu.'}, status=status.HTTP_400_BAD_REQUEST)
+        d = request.data if isinstance(request.data, dict) else {}
+        s = lambda k: d.get(k) if isinstance(d.get(k), str) else ''  # noqa: E731
+        try:
+            reset.confirm_reset(request._request, s('email'), s('code'), s('password'), s('passwordConfirm'))
+        except reset.ResetError as e:
+            body = {'detail': str(e)}
+            if e.errors:
+                body['errors'] = e.errors
+            return Response(body, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': reset.DONE_MSG})
 
 
 class PasswordChangeView(ApiView):

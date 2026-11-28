@@ -66,3 +66,18 @@ class User(AbstractBaseUser):
 
     def is_locked(self, now=None):
         return self.locked_until is not None and self.locked_until > (now or timezone.now())
+
+
+class PasswordResetCode(models.Model):
+    """Jednokratni kod za obnavljanje lozinke (accounts/password_reset.py). Kod ide emailom; u bazi je
+    samo HMAC koda. Nema tokena u URL-u (handoff 5.3): korisnik kod upisuje u formu."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
+    code_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'password_reset_codes'
+        indexes = [models.Index(fields=['user', 'created_at'], name='reset_user_created')]

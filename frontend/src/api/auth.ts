@@ -64,3 +64,19 @@ export function useRegister() {
 export function displayName(user: User): string {
   return `${user.firstName} ${user.lastName}`.trim() || user.email;
 }
+
+/** Obnavljanje lozinke, korak 1: kod na email (isti odgovor bez obzira da li nalog postoji). */
+export function usePasswordResetRequest() {
+  return useMutation({
+    mutationFn: (email: string) => api.post<{ detail: string }>('/api/auth/password-reset/', { email }),
+  });
+}
+
+export type PasswordResetInput = { email: string; code: string; password: string; passwordConfirm: string };
+
+/** Obnavljanje lozinke, korak 2: kod i nova lozinka. Nakon toga se korisnik prijavljuje. */
+export function usePasswordResetConfirm() {
+  return useMutation({
+    mutationFn: (input: PasswordResetInput) => api.post<{ detail: string }>('/api/auth/password-reset/confirm/', input),
+  });
+}

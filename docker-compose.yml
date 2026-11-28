@@ -48,6 +48,7 @@ services:
       EMAIL_PORT: ${EMAIL_PORT:-587}
       EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
       EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-1}
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Frostbite <obavjestenja@frostbite.test>}
     networks: [internal, web]
     # Kod je samo za čitanje; Gunicorn koristi /dev/shm za svoje privremene datoteke

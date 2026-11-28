@@ -2,7 +2,7 @@ import { createBrowserRouter } from 'react-router';
 
 import { GuestOnly, RequireAuth, RequireHiker, RequireRole } from './components/guards';
 import { Layout } from './components/Layout';
-import { LoginPage, RegisterPage } from './pages/AuthPages';
+import { LoginPage, PasswordResetPage, RegisterPage } from './pages/AuthPages';
 import { ClubDetailPage, ClubsPage } from './pages/ClubPages';
 import { ClubRequestPage } from './pages/ClubRequestPage';
 import { GuideDashboardPage, GuideTourPage } from './pages/GuidePages';
@@ -35,6 +35,7 @@ export const router = createBrowserRouter(
         { path: 'drustva/:id', element: <ClubDetailPage /> },
         { path: 'prijava', element: <GuestOnly><LoginPage /></GuestOnly> },
         { path: 'registracija', element: <GuestOnly><RegisterPage /></GuestOnly> },
+        { path: 'lozinka/zaboravljena', element: <GuestOnly><PasswordResetPage /></GuestOnly> },
         { path: 'profil', element: <RequireAuth><ProfilePage /></RequireAuth> },
         { path: 'obavjestenja/odjava', element: <UnsubscribePage /> },
         { path: 'odabir', element: <SelectionPage /> },

@@ -30,6 +30,7 @@ SUBJECTS = {
     'drustvo_zahtjev': ('Novi zahtjev za registraciju društva: {club}', 'Zahtjev za registraciju društva {club} ({city})'),
     # sigurnost
     'lozinka_promijenjena': ('Lozinka je promijenjena', 'Lozinka je promijenjena'),
+    'lozinka_kod': ('Kod za obnavljanje lozinke', 'Kod za obnavljanje lozinke'),
     'nalog_zakljucan': ('Nalog je privremeno zaključan', 'Nalog je privremeno zaključan'),
     'nalog_blokiran': ('Nalog je blokiran', 'Nalog je blokiran'),
     'registracija_postojeci': ('Pokušaj registracije s vašim emailom', 'Pokušaj registracije s vašim emailom'),

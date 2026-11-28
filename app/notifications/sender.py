@@ -30,6 +30,8 @@ BATCH = 200
 MAX_ATTEMPTS = 5
 MAX_PER_HOUR = 20
 LEASE = timedelta(minutes=10)
+# Šabloni s tajnom (kod za lozinku): kontekst se briše čim email ode ili rok istekne
+SECRET_TEMPLATES = ('lozinka_kod',)
 P = Outbox.Status
 
 
@@ -72,6 +74,7 @@ def _claim(now):
     Ako proces padne usred slanja, redovi se ponovo pokušavaju nakon isteka zakupa."""
     with transaction.atomic():
         Outbox.objects.filter(status=P.PENDING, expires_at__lt=now).update(status=P.SKIPPED, last_error='istekao rok')
+        Outbox.objects.filter(template__in=SECRET_TEMPLATES).exclude(status=P.PENDING).exclude(context={}).update(context={})
         qs = Outbox.objects.select_for_update(skip_locked=True).filter(status=P.PENDING, send_after__lte=now)
         rows = list(qs.select_related('user').order_by('send_after', 'pk')[:BATCH])
         Outbox.objects.filter(pk__in=[r.pk for r in rows]).update(send_after=now + LEASE)
@@ -120,6 +123,7 @@ def send_due(now=None):
             failed += 1
             continue
         Outbox.objects.filter(pk__in=ids).update(status=P.SENT, sent_at=timezone.now(), last_error='')
+        Outbox.objects.filter(pk__in=ids, template__in=SECRET_TEMPLATES).update(context={})
         counts[user.pk] += 1
         sent += 1
         audit(None, 'EMAIL_POSLAN', 'notification', ids[0], user=user,

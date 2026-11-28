@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { useLogin, useRegister } from '../api/auth';
+import { useLogin, usePasswordResetConfirm, usePasswordResetRequest, useRegister } from '../api/auth';
 import { ApiError } from '../api/client';
 import { BJELASNICA, ContourField } from '../components/ContourField';
 import { Field, Notice, PasswordInput, SubmitButton } from '../components/forms';
@@ -81,6 +81,7 @@ export function LoginPage() {
           {(p) => <PasswordInput {...p} value={password} onChange={setPassword} autoComplete="current-password" />}
         </Field>
         <SubmitButton pending={login.isPending}>Prijavi se</SubmitButton>
+        <p className="auth-aside"><Link className="link" to="/lozinka/zaboravljena">Zaboravili ste lozinku?</Link></p>
       </form>
     </AuthShell>
   );
@@ -152,6 +153,102 @@ export function RegisterPage() {
           {(p) => <PasswordInput {...p} value={form.passwordConfirm} onChange={set('passwordConfirm')} autoComplete="new-password" />}
         </Field>
         <SubmitButton pending={register.isPending}>Kreiraj nalog</SubmitButton>
+      </form>
+    </AuthShell>
+  );
+}
+
+/** Obnavljanje lozinke: 1) email -> kod na email, 2) kod + nova lozinka. Kod se upisuje u formu
+ *  (nema tokena u URL-u); server ne otkriva da li nalog postoji. */
+export function PasswordResetPage() {
+  const ask = usePasswordResetRequest();
+  const confirm = usePasswordResetConfirm();
+  const navigate = useNavigate();
+  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [localErrors, setLocalErrors] = useState<Record<string, string[]>>({});
+
+  const askErrors = ask.error instanceof ApiError ? ask.error.fieldErrors : {};
+  const askError = ask.error instanceof ApiError ? (askErrors.email ? null : ask.error.detail) : ask.error ? 'Zahtjev nije uspio.' : null;
+  const serverErrors = confirm.error instanceof ApiError ? confirm.error.fieldErrors : {};
+  const errors = { ...serverErrors, ...localErrors };
+  const confirmError = confirm.error instanceof ApiError ? confirm.error.detail : confirm.error ? 'Promjena lozinke nije uspjela.' : null;
+
+  function requestCode(e?: FormEvent<HTMLFormElement>) {
+    e?.preventDefault();
+    if (ask.isPending) return;
+    ask.mutate(email.trim(), { onSuccess: () => { setStep('code'); confirm.reset(); } });
+  }
+
+  function onConfirm(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (confirm.isPending) return;
+    const local: Record<string, string[]> = {};
+    if (password !== passwordConfirm) local.passwordConfirm = ['Lozinke se ne podudaraju.'];
+    setLocalErrors(local);
+    if (Object.keys(local).length) return;
+    confirm.mutate(
+      { email: email.trim(), code: code.trim(), password, passwordConfirm },
+      {
+        onSuccess: (res) => navigate('/prijava', { state: { notice: res.detail } }),
+        onError: () => { setPassword(''); setPasswordConfirm(''); },
+      },
+    );
+  }
+
+  if (step === 'email') {
+    return (
+      <AuthShell
+        eyebrow="Lozinka · 03"
+        title="Zaboravljena lozinka?"
+        lead={<>Poslaćemo vam kod na email. Sjetili ste se? <Link className="link" to="/prijava">Prijavite se</Link>.</>}
+      >
+        <form className="form" onSubmit={requestCode} noValidate>
+          {askError && <Notice kind="error">{askError}</Notice>}
+          <Field label="Email naloga" errors={askErrors.email}>
+            {(p) => (
+              <input {...p} className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email" inputMode="email" autoCapitalize="off" spellCheck={false} maxLength={254} required autoFocus />
+            )}
+          </Field>
+          <SubmitButton pending={ask.isPending}>Pošalji kod</SubmitButton>
+        </form>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell
+      eyebrow="Lozinka · 03"
+      title="Upišite kod iz emaila."
+      lead={<>Kod je poslan na <strong>{email.trim()}</strong> (ako nalog postoji).{' '}
+        <button type="button" className="link-btn" onClick={() => { setStep('email'); setCode(''); }}>Promijeni email</button></>}
+    >
+      <form className="form" onSubmit={onConfirm} noValidate>
+        {ask.isSuccess && !confirmError && <Notice kind="ok">{ask.data.detail}</Notice>}
+        {confirmError && !Object.keys(serverErrors).length && <Notice kind="error">{confirmError}</Notice>}
+        <Field label="Kod iz emaila" hint="8 cifara, npr. 1234 5678. Kod važi 15 minuta.">
+          {(p) => (
+            <input {...p} className="input mono reset-code" value={code} onChange={(e) => setCode(e.target.value)}
+              autoComplete="one-time-code" inputMode="numeric" autoCapitalize="off" spellCheck={false}
+              maxLength={12} required autoFocus />
+          )}
+        </Field>
+        <Field label="Nova lozinka" errors={errors.password}
+          hint="Najmanje 10 znakova; ne smije biti česta lozinka niti slična imenu ili emailu.">
+          {(p) => <PasswordInput {...p} value={password} onChange={setPassword} autoComplete="new-password" showStrength />}
+        </Field>
+        <Field label="Ponovite novu lozinku" errors={errors.passwordConfirm}>
+          {(p) => <PasswordInput {...p} value={passwordConfirm} onChange={setPasswordConfirm} autoComplete="new-password" />}
+        </Field>
+        <SubmitButton pending={confirm.isPending}>Postavi novu lozinku</SubmitButton>
+        <p className="auth-aside">
+          Kod nije stigao? Provjerite neželjenu poštu ili{' '}
+          <button type="button" className="link-btn" disabled={ask.isPending} onClick={() => requestCode()}>pošaljite novi kod</button>.
+        </p>
       </form>
     </AuthShell>
   );

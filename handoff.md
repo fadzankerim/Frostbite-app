@@ -299,8 +299,17 @@ korisnika (postavka u profilu, zadano isključeno).
 ponovnim pokušajima i ograničenjem, zakazana obavještenja (podsjetnik 24 h, tura bez vodiča),
 systemd timer i Docker servis `notifier`, React postavke na profilu i stranica
 `/obavjestenja/odjava`. Testovi: 28 backend i 2 E2E. Opis i podešavanje su u README
-(„Obavještenja (email)“). **Ostaje:** izbor SMTP servisa (pitanje 6), SPF/DKIM/DMARC za domen,
-obnavljanje lozinke emailom (sada svjesno izostavljeno) i obavještenja u aplikaciji (zvono).
+(„Obavještenja (email)“). **Ostaje:** izbor SMTP servisa (pitanje 6), SPF/DKIM/DMARC za domen
+i obavještenja u aplikaciji (zvono).
+
+**Obnavljanje lozinke emailom (urađeno, korak P6):** `app/accounts/password_reset.py`. Umjesto
+linka s tokenom (5.3: bez tokena u URL-u) korisnik dobija 8-cifreni kod i upisuje ga na
+`/lozinka/zaboravljena`. U bazi je samo HMAC koda; kod važi 15 min, 5 pokušaja, najviše 3 koda
+na sat po nalogu, a Nginx ograničava zahtjeve po IP-u. Odgovor ne otkriva da li nalog postoji.
+Uspjeh mijenja lozinku, odjavljuje sve sesije, poništava zaključavanje i šalje „lozinka je
+promijenjena“. Sistemski admin i blokiran nalog ne mogu obnoviti lozinku emailom. Outbox briše
+kod iz konteksta čim email ode ili istekne. E2E stack sada ima Mailpit (lokalni SMTP,
+127.0.0.1:8025), pa E2E test čita stvarni email s kodom.
 
 **Ne ide na projektni server** (politika 2.7, vidi poglavlje 0).
 

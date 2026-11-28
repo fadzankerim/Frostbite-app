@@ -180,6 +180,8 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/auth/login/` | `{"email", "password"}` → podaci korisnika i **novi** `csrfToken` |
 | POST | `/api/auth/logout/` | 204, sesija se briše |
 | POST | `/api/auth/register/` | `{"email", "firstName", "lastName", "phone", "password", "passwordConfirm"}` → 201 |
+| POST | `/api/auth/password-reset/` | `{"email"}` → uvijek isti odgovor; ako aktivan nalog postoji, 8-cifreni kod stiže emailom (503 bez EMAIL_HOST u produkciji) |
+| POST | `/api/auth/password-reset/confirm/` | `{"email", "code", "password", "passwordConfirm"}`; kod važi 15 min, 5 pokušaja, najviše 3 koda na sat; sistemski admin i blokiran nalog ne mogu |
 | GET | `/api/tours/` | javne ture (`?q, difficulty, club, date_from, date_to`; neispravan filter → 400) |
 | GET | `/api/tours/<id>/` | detalji javne ture (ruta, vodiči samo imenom, vlastita prijava) |
 | GET | `/api/tours/<id>/gpx/` | ruta javne ture kao GPX datoteka |
@@ -355,6 +357,8 @@ Test koji provjerava PostgreSQL trigger za evidenciju aktivnosti preskače se lo
 portovi samo na `127.0.0.1:8080` i `127.0.0.1:8443`), ubaci podatke komandom `seed_e2e` i pokrene
 Playwright u Chromiumu. Postavke su iste kao u produkciji: Nginx, HTTPS, `__Host-` kolačići,
 sigurnosna zaglavlja. Baza se briše prije svakog pokretanja, a razvojni stack ostaje netaknut.
+Emailovi idu u Mailpit (lokalni SMTP, ništa ne izlazi van; pregled na `http://127.0.0.1:8025` uz
+`E2E_KEEP=1`), a notifier šalje svake 2 s, pa testovi čitaju stvarne emailove (npr. kod za lozinku).
 
 Prvi put: `cd frontend && npm ci && npx playwright install chromium`.
 

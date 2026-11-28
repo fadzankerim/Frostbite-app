@@ -166,6 +166,14 @@ def password_changed(user):
     notify([user], 'sigurnost', 'lozinka_promijenjena', {})
 
 
+def password_reset_code(user, code, expires_at):
+    """Kod za obnavljanje lozinke. Nije @safe: ako upis u outbox ne uspije, zahtjev ne smije
+    izgledati uspješno za korisnika koji čeka kod (pozivalac je u transakciji)."""
+    minutes = max(1, round((expires_at - timezone.now()).total_seconds() / 60))
+    notify([user], 'sigurnost', 'lozinka_kod', {'code': code, 'minutes': minutes, 'url': link('/lozinka/zaboravljena')},
+           expires_at=expires_at)
+
+
 @safe
 def account_locked(user):
     if not _recently(user, 'nalog_zakljucan'):

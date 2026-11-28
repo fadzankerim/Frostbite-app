@@ -1,0 +1,9 @@
+{% extends "email/base.txt" %}{% block body %}Zatražena je obnova lozinke za vaš Frostbite nalog. Vaš kod je:
+
+    {{ code }}
+
+Kod važi {{ minutes }} minuta i može se iskoristiti samo jednom. Upišite ga na stranici za
+obnavljanje lozinke: {{ url }}
+
+Ovaj kod nikome ne šaljite. Frostbite vas nikad neće pitati za kod telefonom ili porukom.
+Ako niste vi zatražili obnovu, zanemarite ovaj email: lozinka ostaje ista.{% endblock %}

@@ -7,6 +7,7 @@ ništa se ne šalje i ne ispisuje u log.
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
+from notifications import inbox
 from notifications.scheduled import schedule_due
 from notifications.sender import send_due
 
@@ -16,6 +17,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opts):
         scheduled = schedule_due()
+        inbox.purge()                    # zvono radi i bez SMTP-a, pa se čisti i kad je slanje isključeno
         if not settings.NOTIFICATIONS_ENABLED:
             self.stdout.write(f'Slanje je isključeno (EMAIL_HOST nije postavljen). Zakazano: {scheduled}.')
             return

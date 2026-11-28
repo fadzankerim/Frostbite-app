@@ -34,3 +34,40 @@ export function useUnsubscribe() {
     mutationFn: (token: string) => api.post<{ detail: string; category: string }>('/api/notifications/unsubscribe/', { token }),
   });
 }
+
+// --- zvono (obavještenja u aplikaciji) ---------------------------------------------------
+export type InboxItem = { id: number; category: string; title: string; body: string; url: string | null; createdAt: string; read: boolean };
+export type Inbox = { unread: number; results: InboxItem[] };
+
+export const INBOX_KEY = ['me', 'inbox'] as const;
+
+/**
+ * Obavještenja u aplikaciji. NEMA osvježavanja u pozadini (refetchInterval, fokus prozora): svaki
+ * zahtjev produžava sesiju, pa bi zvono držalo neaktivnu sesiju živom. Osvježava se pri promjeni
+ * stranice (radnja korisnika) i otvaranju zvona.
+ */
+export function useInbox(enabled: boolean) {
+  return useQuery({
+    queryKey: INBOX_KEY,
+    queryFn: () => api.get<Inbox>('/api/me/inbox/'),
+    enabled,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+export function useMarkRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (what: { ids: number[] } | { all: true }) => api.post<{ unread: number }>('/api/me/inbox/read/', what),
+    onMutate: (what) => {
+      // odmah u prikazu; server potvrđuje broj nepročitanih
+      qc.setQueryData<Inbox>(INBOX_KEY, (d) => d && {
+        unread: 'all' in what ? 0 : Math.max(0, d.unread - d.results.filter((n) => !n.read && what.ids.includes(n.id)).length),
+        results: d.results.map((n) => ('all' in what || what.ids.includes(n.id) ? { ...n, read: true } : n)),
+      });
+    },
+    onSuccess: ({ unread }) => qc.setQueryData<Inbox>(INBOX_KEY, (d) => d && { ...d, unread }),
+  });
+}

@@ -11,7 +11,8 @@ from django.core import signing
 from django.utils import timezone
 
 from .categories import BY_CODE, DAILY, DIGEST, NOW, OFF
-from .models import NotificationPreference, Outbox
+from . import inbox
+from .models import InAppNotification, NotificationPreference, Outbox
 
 UNSUBSCRIBE_SALT = 'frostbite.notifications.unsubscribe'
 UNSUBSCRIBE_MAX_AGE = 180 * 24 * 3600          # link za odjavu važi 180 dana
@@ -42,11 +43,15 @@ def notify(users, category, template, context, *, urgent=False, send_after=None,
     if category not in BY_CODE:
         raise ValueError(f'Nepoznata kategorija: {category}')
     now = timezone.now()
-    rows, seen = [], set()
+    rows, inbox_rows, seen = [], [], set()
     for user in users:
         if user is None or user.pk in seen:
             continue
         seen.add(user.pk)
+        # zvono: uvijek (i kad je email isključen ili ide u pregled), od trenutka slanja
+        row = inbox.build(user, category, template, context, send_after or now, key=key)
+        if row is not None:
+            inbox_rows.append(row)
         mode = mode_for(user, category)
         if mode == OFF:
             continue
@@ -57,6 +62,7 @@ def notify(users, category, template, context, *, urgent=False, send_after=None,
             send_after=when, expires_at=expires_at or (when + (timedelta(days=8) if digest else DEFAULT_TTL)),
         ))
     Outbox.objects.bulk_create(rows)
+    InAppNotification.objects.bulk_create(inbox_rows, ignore_conflicts=True)   # isti ključ: već upisano
     return len(rows)
 
 

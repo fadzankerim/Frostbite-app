@@ -72,7 +72,8 @@ async function wrap(ctx: APIRequestContext): Promise<Api> {
 /** API kontekst: anoniman, sa sačuvanom sesijom uloge ili prazan. */
 export async function apiAs(role: Role | null): Promise<Api> {
   const ctx = await request.newContext({
-    baseURL: BASE, ignoreHTTPSErrors: true, ...(role ? { storageState: statePath(role) } : {}),
+    // bez uloge: izričito prazno stanje, inače bi se naslijedio storageState iz test.use()
+    baseURL: BASE, ignoreHTTPSErrors: true, storageState: role ? statePath(role) : { cookies: [], origins: [] },
   });
   return wrap(ctx);
 }

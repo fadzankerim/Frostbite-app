@@ -5,6 +5,7 @@ import { displayName, useLogout, useMe, type User } from '../api/auth';
 import { useSelection } from '../api/hiker';
 import { BadgeNotifier } from './Badges';
 import { SessionIndicator } from './SessionIndicator';
+import { Bell } from './Bell';
 import { ThemeToggle } from './ThemeToggle';
 import './layout.css';
 
@@ -109,7 +110,7 @@ function Header() {
           <span className="brand-tag label-mono">Beta</span>
         </Link>
 
-        <div className="header-tools"><ThemeToggle /></div>
+        <div className="header-tools">{user && <Bell />}<ThemeToggle /></div>
 
         <button
           type="button"

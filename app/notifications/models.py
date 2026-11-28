@@ -45,3 +45,25 @@ class NotificationPreference(models.Model):
     class Meta:
         db_table = 'notification_preferences'
         constraints = [models.UniqueConstraint(fields=['user', 'category'], name='uniq_notification_pref')]
+
+
+class InAppNotification(models.Model):
+    """Obavještenje u aplikaciji (zvono u zaglavlju). Nastaje u notify() zajedno s emailom, iz istog
+    događaja i šablona, ali ne zavisi od postavki emaila ni od SMTP-a. Tajne (kod za lozinku) ovdje
+    nikad ne idu. Prikazuje se od `visible_at` (zakazana obavještenja), briše se nakon 90 dana."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    category = models.CharField(max_length=30)
+    template = models.CharField(max_length=60)
+    title = models.CharField(max_length=150)
+    body = models.CharField(max_length=300, blank=True)
+    url = models.CharField(max_length=300, blank=True)      # samo relativna putanja u aplikaciji
+    key = models.CharField(max_length=120, unique=True, null=True, blank=True)
+    visible_at = models.DateTimeField(default=timezone.now)
+    read_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'notification_inbox'
+        ordering = ['-visible_at', '-pk']
+        indexes = [models.Index(fields=['user', 'visible_at'], name='inbox_user_visible'),
+                   models.Index(fields=['created_at'], name='inbox_created')]

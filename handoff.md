@@ -299,8 +299,16 @@ korisnika (postavka u profilu, zadano isključeno).
 ponovnim pokušajima i ograničenjem, zakazana obavještenja (podsjetnik 24 h, tura bez vodiča),
 systemd timer i Docker servis `notifier`, React postavke na profilu i stranica
 `/obavjestenja/odjava`. Testovi: 28 backend i 2 E2E. Opis i podešavanje su u README
-(„Obavještenja (email)“). **Ostaje:** izbor SMTP servisa (pitanje 6), SPF/DKIM/DMARC za domen
-i obavještenja u aplikaciji (zvono).
+(„Obavještenja (email)“). **Ostaje:** izbor SMTP servisa (pitanje 6) i SPF/DKIM/DMARC za domen.
+
+**Zvono (obavještenja u aplikaciji, korak P8):** `notify()` uz outbox upisuje i `InAppNotification`
+(`app/notifications/inbox.py`), iz istog šablona (naslov i sažetak), s relativnim linkom. Ne zavisi
+od postavki emaila ni od SMTP-a (radi i bez `EMAIL_HOST`); kod za lozinku nikad ne ide u zvono.
+Zakazana se vide od `send_after`; ključ sprečava duplikate kad je email isključen. Briše se nakon
+30 dana (pročitana) odnosno 90 dana (sva), u `send_notifications`. **Bez osvježavanja u pozadini:**
+svaki zahtjev produžava sesiju (`SESSION_SAVE_EVERY_REQUEST`), pa se broj osvježava samo pri
+promjeni stranice (ako je stariji od 30 s) i otvaranju zvona. Zvono je u `header-tools`, pa je
+vidljivo i na mobilnom.
 
 **Poruke validatora lozinke na bosanskom (korak P7):** `app/accounts/validators.py` (Django nema `bs`
 prevode). Ispravka važi i za fakultetski projekat, pa je treba prenijeti tamo.

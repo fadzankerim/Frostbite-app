@@ -200,6 +200,8 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET, PUT | `/api/me/profile/` | vlastiti profil (email, uloge i status se ne mogu mijenjati) |
 | POST | `/api/me/password/` | promjena lozinke uz staru; ostale sesije se odjavljuju |
 | GET, PUT | `/api/me/notifications/` | postavke obavještenja za kategorije vlastitih uloga (`odmah`, `pregled`, `iskljuceno`); sigurnosna se ne može isključiti |
+| GET | `/api/me/inbox/` | zvono: broj nepročitanih i posljednjih 30 obavještenja u aplikaciji |
+| POST | `/api/me/inbox/read/` | `{"ids": [..]}` ili `{"all": true}`; samo vlastita obavještenja |
 | POST | `/api/notifications/unsubscribe/` | `{"token"}`: odjava od jedne kategorije sa stranice `/obavjestenja/odjava` |
 | POST | `/api/notifications/unsubscribe/<token>/` | odjava jednim klikom iz email klijenta (RFC 8058, bez CSRF-a; ovlaštenje je potpisan token) |
 | GET | `/api/badges/` | katalog bedževa (javno) i ukupan broj dodijeljenih |

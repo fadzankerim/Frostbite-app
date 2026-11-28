@@ -17,7 +17,7 @@ from accounts.models import User
 from audit.log import audit
 from frostbite.api import ApiView
 
-from . import services
+from . import inbox, services
 from .categories import BY_CODE, MODE_LABELS, OFF, categories_for
 
 INVALID = 'Link za odjavu nije ispravan ili je istekao. Obavještenja možete podesiti u profilu.'
@@ -82,3 +82,37 @@ def one_click_unsubscribe(request, token):
     if cat is None:
         return HttpResponseBadRequest('Neispravan link.', content_type='text/plain; charset=utf-8')
     return HttpResponse('Odjavljeni ste.', content_type='text/plain; charset=utf-8')
+
+
+def _inbox_item(n):
+    return {
+        'id': n.pk, 'category': n.category, 'title': n.title, 'body': n.body, 'url': n.url or None,
+        'createdAt': n.visible_at.isoformat(), 'read': n.read_at is not None,
+    }
+
+
+class InboxView(ApiView):
+    """GET /api/me/inbox/: broj nepročitanih i posljednja obavještenja u aplikaciji (zvono).
+    Frontend ga ne osvježava u pozadini: svaki zahtjev produžava sesiju (30 min neaktivnosti)."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({'unread': inbox.unread_count(request.user),
+                         'results': [_inbox_item(n) for n in inbox.latest(request.user)]})
+
+
+class InboxReadView(ApiView):
+    """POST /api/me/inbox/read/ {"ids": [..]} ili {"all": true}: označava vlastita obavještenja kao
+    pročitana. Tuđi ID-jevi se tiho ignorišu (upit je ograničen na korisnika)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        d = request.data if isinstance(request.data, dict) else {}
+        if d.get('all') is True:
+            inbox.mark_read(request.user)
+        else:
+            ids = d.get('ids')
+            if not isinstance(ids, list) or not ids or len(ids) > 100 or not all(type(i) is int for i in ids):
+                return Response({'detail': 'Neispravan zahtjev.'}, status=400)
+            inbox.mark_read(request.user, ids)
+        return Response({'unread': inbox.unread_count(request.user)})

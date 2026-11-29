@@ -110,6 +110,16 @@ def tour_cancelled(tour):
 
 
 @safe
+def feedback_requested(tour):
+    """Poziv prisutnim učesnicima da ocijene turu (tours/feedback.py). Izvještaj se predaje jednom."""
+    from tours.feedback import FEEDBACK_DAYS
+    regs = TourRegistration.objects.filter(tour=tour, status=R.REGISTERED,
+                                           attendance=TourRegistration.Attendance.PRESENT).select_related('user')
+    notify([r.user for r in regs], 'moje_ture', 'ocjena_poziv',
+           tour_context(tour, days=FEEDBACK_DAYS, url=link('/moje-prijave')))
+
+
+@safe
 def tour_changed(tour):
     regs = TourRegistration.objects.filter(tour=tour, status__in=[R.REGISTERED, R.WAITLIST]).select_related('user')
     ctx = tour_context(tour, url=link(f'/ture/{tour.pk}'))

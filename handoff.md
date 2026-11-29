@@ -91,9 +91,9 @@ projekat/react-migracija`). Ništa iz ovog repoa ne ide tamo bez izričite odluk
 
 **Testovi:**
 
-- `cd app && .venv/bin/python manage.py test`: 211 testova API-ja.
+- `cd app && .venv/bin/python manage.py test`: 237 testova API-ja.
 - `cd frontend && npm run check && npm test`: TypeScript, ESLint, provjera dizajna i 86 unit testova.
-- `./docker/e2e.sh`: 63 E2E testa u pregledaču (Playwright) nad Docker stackom s Mailpitom
+- `./docker/e2e.sh`: 73 E2E testa u pregledaču (Playwright) nad Docker stackom s Mailpitom
   (poglavlje 8).
 
 **Demo podaci:**
@@ -606,14 +606,14 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
 | **Vremenska prognoza** za dan i mjesto ture | sigurnost; vodič lakše odluči o otkazivanju | srednji (vanjski API, cache na serveru) |
 | ~~**Analitika izvora prijava**~~ (`?izvor=facebook`) | urađeno, korak P10: `TourRegistration.source` (samo poznate vrijednosti, `tours/sources.py`), zbirno na pregledu društva (90 dana) i u detaljima ture; `?izvor=` preživljava prijavu na nalog preko `next=` | |
 | **Lista „Moje ture“ za vodiča u kalendarskom prikazu** | pregled sezone | mali |
-| **Evaluacija ture** nakon povratka (ocjena 1–5, samo prisutni) | povratna informacija društvu; nikad javne „recenzije“ bez pristanka | srednji |
+| ~~**Evaluacija ture**~~ | urađeno, korak P14: `tours/feedback.py`, `TourFeedback` vezan za prijavu (samo prisutni, od povratka do 30 dana od polaska, izmjena do roka); poziv u zvonu i emailu kad vodič preda izvještaj; admin društva vidi samo zbir i komentare bez imena (detalji ture, prosjek 90 dana na pregledu); u izvozu podataka; brisanje naloga briše komentar, broj ostaje | |
 
 ---
 
 ## 8. Preporuke za sljedećeg razvijaoca
 
 - **E2E testovi** (urađeno): `./docker/e2e.sh` podiže izolovan stack (`frostbite-app-e2e`, baza
-  `frostbite_e2e`), puni ga komandom `seed_e2e` i pokreće 63 Playwright testa. Detalji u README.
+  `frostbite_e2e`), puni ga komandom `seed_e2e` i pokreće 73 Playwright testa. Detalji u README.
   - `seed_e2e` radi samo uz `FROSTBITE_E2E=1` (zadaje se samo pri `docker compose exec`, nikad u
     okruženju servera) i nad bazom čije ime završava na `_e2e`.
   - Testovi rade s produkcijskim postavkama, pa nalaze i greške u Nginx konfiguraciji.

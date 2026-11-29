@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from frostbite.api import ApiView, IsHiker
 
-from . import services
+from . import feedback, services
 from .api import tour_summary
 from .models import Tour, TourRegistration
 from .queries import MAX_SELECTION, SELECTION_KEY, public_tours, selection as _selection
@@ -41,7 +41,7 @@ class MyRegistrationsView(ApiView):
 
     def get(self, request):
         regs = (TourRegistration.objects.filter(user=request.user)
-                .select_related('tour', 'tour__club').order_by('-tour__start_at', '-created_at'))
+                .select_related('tour', 'tour__club', 'feedback').order_by('-tour__start_at', '-created_at'))
         now = timezone.now()
         public_ids = set(public_tours().values_list('pk', flat=True))
         upcoming, history = [], []
@@ -63,6 +63,7 @@ class MyRegistrationsView(ApiView):
                                      and now < t.registration_deadline)
                 upcoming.append(item)
             else:
+                item['feedback'] = feedback.state(r, now)
                 history.append(item)
         upcoming.reverse()      # najbliža prva
         return Response({'upcoming': upcoming, 'history': history})
@@ -80,6 +81,20 @@ class CancelRegistrationView(ApiView):
         except services.RegistrationError as e:
             return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
         return Response({'detail': f'Odjavljeni ste sa ture „{reg.tour.name}“.'})
+
+
+class FeedbackView(ApiView):
+    """Ocjena ture nakon povratka (samo prisutni, tours/feedback.py). Vidi je samo admin društva."""
+    permission_classes = [IsHiker]
+
+    def post(self, request, pk):
+        d = request.data if isinstance(request.data, dict) else {}
+        try:
+            fb = feedback.save(request._request, pk, d.get('rating'), d.get('comment', ''))
+        except feedback.FeedbackError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'rating': fb.rating, 'comment': fb.comment,
+                         'detail': 'Hvala! Ocjenu vidi samo vaše društvo, bez vašeg imena.'})
 
 
 def _selection_payload(request):

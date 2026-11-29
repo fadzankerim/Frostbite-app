@@ -17,6 +17,7 @@ urlpatterns = [
     path('delete/', api.DeleteAccountView.as_view(), name='delete'),
     path('registrations/', api_hiker.MyRegistrationsView.as_view(), name='registrations'),
     path('registrations/<int:pk>/cancel/', api_hiker.CancelRegistrationView.as_view(), name='cancel'),
+    path('registrations/<int:pk>/feedback/', api_hiker.FeedbackView.as_view(), name='feedback'),
     path('memberships/', clubs_api.MyMembershipsView.as_view(), name='memberships'),
     path('notifications/', notifications_api.PreferencesView.as_view(), name='notifications'),
     path('inbox/', notifications_api.InboxView.as_view(), name='inbox'),

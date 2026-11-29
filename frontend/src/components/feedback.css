@@ -1,0 +1,48 @@
+/* Ocjena ture nakon povratka (TourFeedback) i zbir ocjena za admina društva */
+.star path { fill: transparent; stroke: var(--fun-ink); stroke-width: 1.6; stroke-linejoin: round; }
+.star.is-on path { fill: var(--fun-sun); }
+
+.rating-stars { display: inline-flex; gap: 2px; align-items: center; vertical-align: middle; }
+.rating-stars > span { display: inline-block; }
+
+.rating-input { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rating-options { display: flex; align-items: center; gap: 4px; }
+.rating-option {
+  width: 36px; height: 36px; padding: 3px; border-radius: var(--radius); cursor: pointer;
+  transition: transform 220ms var(--ease-bounce);
+}
+.rating-option:hover, .rating-option.is-on { transform: translateY(-2px) rotate(-6deg); }
+.rating-option:nth-child(even):hover, .rating-option:nth-child(even).is-on { transform: translateY(-2px) rotate(6deg); }
+.rating-option:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rating-word { margin-left: 8px; min-width: 9ch; }
+
+/* red u historiji prijava: ocjena se otvara ispod reda, punom širinom */
+.reg-row.has-feedback { opacity: 1; }
+.feedback-bar, .feedback-form { grid-column: 1 / -1; border-top: 1px dashed var(--line); padding-top: 10px; }
+.feedback-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.92rem; }
+.feedback-thanks { flex-basis: 100%; color: var(--ink-2); font-size: 0.85rem; animation: rise 300ms var(--ease) both; }
+.feedback-form { display: grid; gap: 12px; animation: rise 260ms var(--ease) both; }
+.feedback-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* admin društva: zbir ocjena jedne ture */
+.feedback-summary { display: grid; grid-template-columns: auto 1fr; gap: 12px 28px; align-items: start; }
+@media (max-width: 640px) { .feedback-summary { grid-template-columns: 1fr; } }
+.feedback-score { display: grid; gap: 6px; justify-items: start; }
+.feedback-score .altitude { font-size: clamp(1.8rem, 4vw, 2.4rem); }
+.feedback-dist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.feedback-dist li { display: grid; grid-template-columns: 2ch 1fr 3ch; gap: 10px; align-items: center; }
+.feedback-dist-bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.feedback-dist-bar > span {
+  display: block; height: 100%; background: var(--fun-sun); transform-origin: left;
+  animation: grow-x 600ms var(--ease) both;
+}
+@keyframes grow-x { from { transform: scaleX(0); } }
+.feedback-comments { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+.feedback-comments li {
+  display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--surface);
+}
+.feedback-comments p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.feedback-comment-meta { display: flex; gap: 10px; align-items: center; }
+.feedback-club { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 0; }
+.feedback-club .altitude { font-size: 1.6rem; }

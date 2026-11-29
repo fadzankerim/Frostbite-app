@@ -34,7 +34,8 @@ CATEGORIES = [
        'Promjena lozinke, zaključan ili blokiran nalog, pokušaj registracije s vašim emailom.',
        {HIKER, GUIDE, CLUB_ADMIN, SYSTEM}, NOW, (NOW,), security=True),
     _c('moje_ture', 'Moje prijave na ture',
-       'Potvrda prijave, dobijeno mjesto s liste čekanja, izmjena ili otkazivanje ture, podsjetnik dan prije polaska.',
+       'Potvrda prijave, dobijeno mjesto s liste čekanja, izmjena ili otkazivanje ture, podsjetnik dan prije polaska, '
+       'poziv na ocjenu ture nakon povratka.',
        {HIKER}, NOW, (NOW, OFF)),
     _c('nove_ture', 'Nove ture mojih društava',
        'Nova tura društva u kojem imate važeće članstvo. Pregled stiže jednom sedmično.',

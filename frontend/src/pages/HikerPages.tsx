@@ -13,6 +13,7 @@ import { Notice } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { SceneArt } from '../components/SceneArt';
+import { TourFeedback } from '../components/TourFeedback';
 import { DifficultyBadge, TourCard } from '../components/TourCard';
 import { formatDateTime, formatLong, formatPrice } from '../lib/format';
 import { calendarHref } from '../lib/share';
@@ -39,7 +40,7 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
   const [confirming, setConfirming] = useState(false);
   const title = r.tour.public ? <Link className="row-title" to={`/ture/${r.tour.id}`}>{r.tour.name}</Link> : <span className="row-title">{r.tour.name}</span>;
   return (
-    <li className="reg-row">
+    <li className={`reg-row${r.feedback ? ' has-feedback' : ''}`}>
       <div className="reg-art"><SceneArt seed={r.tour.id} difficulty={r.tour.difficulty.code} /></div>
       <div className="reg-main">
         <DifficultyBadge code={r.tour.difficulty.code} label={r.tour.difficulty.label} />
@@ -62,6 +63,7 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirming(true)}>Odjavi se</button>
         ))}
       </div>
+      {r.feedback && <TourFeedback registrationId={r.id} state={r.feedback} />}
     </li>
   );
 }

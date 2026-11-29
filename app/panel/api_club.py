@@ -3,7 +3,7 @@
 Društvo iz URL-a se traži SAMO među društvima kojima korisnik upravlja (admin_clubs) - tuđe
 društvo daje 404, isto kao nepostojeće. Unutar društva se svaka tura, vodič i članstvo traže
 kroz to društvo (IDOR zaštita). Admin vidi samo ime, prezime i status učesnika (F27) - bez
-kontakta i zdravstvenih podataka.
+kontakta i zdravstvenih podataka. Ocjene ture (tours/feedback.py) vidi samo zbirno i bez imena.
 """
 import json
 
@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from accounts.permissions import admin_clubs
 from clubs import social
 from frostbite.api import ApiView, form_errors
+from tours import feedback
 from tours.sources import club_source_counts, source_counts
 
 from . import club_service as svc
@@ -74,6 +75,7 @@ class DashboardView(ClubAdminView):
             'unguided': [_tour_row(t) for t in d['unguided']],
             'upcoming': [_tour_row(t) for t in d['active'][:6]],
             'sources': club_source_counts(c),
+            'rating': feedback.club_summary(c),
             'months': [{'label': label, 'people': p, 'money': m} for label, p, m in d['months']],
         })
 
@@ -206,6 +208,7 @@ class TourView(ClubAdminView):
                                    'status': {'code': a.status, 'label': a.get_status_display()}} for a in apps],
             'assignable': [{'id': g.pk, 'name': g.user.get_full_name()} for g in assignable],
             'sources': source_counts(t.registrations.all()),
+            'feedback': feedback.tour_summary(t),
         })
 
     def put(self, request, club_pk, pk):

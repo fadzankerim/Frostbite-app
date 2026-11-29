@@ -1,0 +1,5 @@
+{% extends "email/base.txt" %}{% block body %}Hvala što ste bili na turi „{{ tour }}“ ({{ start }}).
+
+Kako je bilo? Ocijenite turu od 1 do 5 i, ako želite, ostavite kratak komentar. Ocjenu vidi samo društvo {{ club }}, bez vašeg imena. Ocjena je moguća {{ days }} dana od polaska.
+
+Vaše prijave: {{ url }}{% endblock %}

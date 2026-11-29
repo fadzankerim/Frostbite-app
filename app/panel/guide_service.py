@@ -131,7 +131,7 @@ def save_attendance(request, pk, present_ids):
 
 
 def save_report(request, pk, data):
-    """F20 - izvještaj sa ture; tura prelazi u status ODRŽANA."""
+    """F20 - izvještaj sa ture; tura prelazi u status ODRŽANA, a prisutni dobijaju poziv na ocjenu."""
     with transaction.atomic():
         tour = get_led_tour(request.user, pk, lock=True)
         if TourReport.objects.filter(tour=tour).exists() or not attendance_open(tour) \
@@ -147,6 +147,7 @@ def save_report(request, pk, data):
         rep.save()
         tour.status = Tour.Status.DONE
         tour.save(update_fields=['status', 'updated_at'])
+        notifications.feedback_requested(tour)
     audit(request, 'TURA_IZVJESTAJ', 'tour', tour.pk)
     notify_badges(badge_events.REPORT, [request.user])
     return rep

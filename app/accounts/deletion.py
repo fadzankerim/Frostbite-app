@@ -7,7 +7,8 @@ nalog neaktivan. Istorija društava i tura ostaje ispravna, ali bez veze s osobo
 
 Prije anonimizacije: buduće prijave na ture se odjavljuju (mjesto dobija prvi s liste čekanja),
 aktivna članstva i zahtjevi prestaju, vodič se uklanja iz društava, a obavještenja, bedževi i
-postavke se brišu. Sistemski admin, admin društva i vodič odobren za predstojeću turu ne mogu
+postavke se brišu. Komentari u ocjenama tura se brišu, a sama ocjena (broj) ostaje u zbiru
+društva jer je i ranije bila bez imena. Sistemski admin, admin društva i vodič odobren za predstojeću turu ne mogu
 obrisati nalog dok to ne riješe (inače bi društvo ili tura ostali bez odgovorne osobe).
 """
 from django.db import transaction
@@ -18,7 +19,7 @@ from badges.models import UserBadge
 from clubs.models import Club, ClubAdmin, ClubGuide, ClubMembership
 from notifications import events as notifications
 from notifications.models import InAppNotification, NotificationPreference, Outbox
-from tours.models import Tour, TourGuide, TourRegistration
+from tours.models import Tour, TourFeedback, TourGuide, TourRegistration
 
 from .models import PasswordResetCode, User
 
@@ -86,6 +87,7 @@ def delete_account(request, user):
         ClubGuide.objects.filter(user=user, is_active=True).update(is_active=False)
         TourGuide.objects.filter(user=user, status=TourGuide.Status.APPLIED).update(
             status=TourGuide.Status.REJECTED, decided_at=now)
+        TourFeedback.objects.filter(registration__user=user).update(comment='')
         UserBadge.objects.filter(user=user).delete()
         NotificationPreference.objects.filter(user=user).delete()
         Outbox.objects.filter(user=user).delete()

@@ -136,3 +136,19 @@ class TourReport(models.Model):
 
     class Meta:
         db_table = 'tour_reports'
+
+
+class TourFeedback(models.Model):
+    """Ocjena ture nakon povratka (tours/feedback.py). Vezana je za prijavu, pa je može dati samo
+    prisutni učesnik, i to jednom. Vidi je samo admin društva, uvijek bez imena."""
+    registration = models.OneToOneField(TourRegistration, on_delete=models.CASCADE, related_name='feedback')
+    rating = models.PositiveSmallIntegerField('ocjena', validators=[MinValueValidator(1), MaxValueValidator(5)])
+    comment = models.TextField('komentar', max_length=1000, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'tour_feedback'
+        constraints = [
+            models.CheckConstraint(condition=Q(rating__gte=1) & Q(rating__lte=5), name='tour_feedback_rating_1_5'),
+        ]

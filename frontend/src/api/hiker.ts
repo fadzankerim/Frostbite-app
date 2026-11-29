@@ -12,11 +12,15 @@ export type Registration = {
   label: string;
   attendance: string | null;
   canCancel?: boolean;
+  /** ocjena ture nakon povratka (samo u historiji, samo za prisutne); null = nije moguća */
+  feedback?: FeedbackState | null;
   tour: {
     id: number; name: string; startAt: string; club: { id: number; name: string };
     difficulty: { code: DifficultyCode; label: string }; cancelled: boolean; public: boolean;
   };
 };
+export type FeedbackState = { canRate: boolean; until: string; rating: number | null; comment: string };
+export type FeedbackInput = { registrationId: number; rating: number; comment: string };
 export type Selection = { max: number; ids: number[]; tours: TourSummary[] };
 export type ConfirmResult = { tourId: number; name: string; ok: boolean; status?: RegStatus; label?: string; detail?: string };
 export type Membership = {
@@ -66,6 +70,16 @@ export function useCancelRegistration() {
       qc.invalidateQueries({ queryKey: KEYS.registrations }),
       qc.invalidateQueries({ queryKey: ['tours'] }),
     ]),
+  });
+}
+
+/** Ocjena ture 1-5 (samo prisutni, do 30 dana od polaska). Vidi je samo društvo, bez imena. */
+export function useSaveFeedback() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ registrationId, rating, comment }: FeedbackInput) =>
+      api.post<{ rating: number; comment: string; detail: string }>(`/api/me/registrations/${registrationId}/feedback/`, { rating, comment }),
+    onSettled: () => qc.invalidateQueries({ queryKey: KEYS.registrations }),
   });
 }
 

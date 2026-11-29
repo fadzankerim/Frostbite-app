@@ -7,7 +7,8 @@ import { ApiError } from '../api/client';
 import {
   useAddGuide, useAssignGuide, useClubGuides, useClubProfile, useCreateTour, useDashboard, useDecideGuide,
   useDecideMember, useManagedClubs, useManageTour, useManageTours, useMembers, useRemoveGuide, useSaveClubProfile,
-  useTransition, useUpdateTour, type ClubProfile, type ManagedClub, type SourceCount, type TourFormData, type TourRow,
+  useTransition, useUpdateTour, type ClubProfile, type ManagedClub, type SourceCount, type TourFeedbackSummary,
+  type TourFormData, type TourRow,
 } from '../api/manage';
 import { parseId, type DifficultyCode } from '../api/public';
 import { ColumnChart } from '../components/ColumnChart';
@@ -18,7 +19,8 @@ import { RouteEditor } from '../components/RouteEditor';
 import { SceneArt } from '../components/SceneArt';
 import { SocialIcon } from '../components/SocialLinks';
 import { DifficultyBadge } from '../components/TourCard';
-import { formatDateTime, formatLong, formatNumber, formatPrice } from '../lib/format';
+import { RatingStars } from '../components/TourFeedback';
+import { formatDate, formatDateTime, formatLong, formatNumber, formatPrice, plural } from '../lib/format';
 import { SOCIAL_NETWORKS, type SocialNetwork } from '../lib/social';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
@@ -174,6 +176,17 @@ export function ManageDashboardTab() {
           ) : <p className="muted">Društvo još nema vodiča.</p>}
         </section>
       </div>
+      <section className="source-section">
+        <h2 className="section-title">Ocjene učesnika <span className="mono muted">· {x.rating.days} dana</span></h2>
+        {x.rating.average !== null ? (
+          <p className="feedback-club">
+            <span className="mono altitude">{formatNumber(x.rating.average, 1)}</span><span className="muted"> / 5 </span>
+            <RatingStars value={x.rating.average} />
+            <span className="muted"> · {x.rating.count} {plural(x.rating.count, ['ocjena', 'ocjene', 'ocjena'])} na {x.rating.tours} {plural(x.rating.tours, ['turi', 'ture', 'tura'])}</span>
+          </p>
+        ) : <p className="muted">Još nema ocjena u ovom periodu.</p>}
+        <p className="field-hint">Ocjene daju samo prisutni učesnici, nakon povratka. Vidi ih samo društvo, uvijek bez imena.</p>
+      </section>
       <section className="source-section">
         <h2 className="section-title">Odakle dolaze prijave <span className="mono muted">· 90 dana</span></h2>
         <SourceBars sources={x.sources} />
@@ -478,7 +491,50 @@ export function ManageTourDetail() {
           ) : <p className="muted">Još nema prijava.</p>}
         </section>
       </div>
+      {(t.status.code === 'ODRZANA' || t.feedback.count > 0) && (
+        <section className="source-section" aria-label="Ocjene učesnika ture">
+          <h2 className="section-title">Ocjene učesnika</h2>
+          <p className="field-hint">Samo prisutni učesnici, nakon povratka. Bez imena: ocjene nisu javne i ne vode do osobe.</p>
+          <FeedbackSummary f={t.feedback} />
+        </section>
+      )}
     </div>
+  );
+}
+
+/** Ocjene jedne ture: prosjek, raspodjela i komentari, bez imena (server ne šalje ko je ocijenio). */
+function FeedbackSummary({ f }: { f: TourFeedbackSummary }) {
+  if (!f.count || f.average === null) return <p className="muted">Još nema ocjena. Prisutni učesnici dobijaju poziv na ocjenu kad vodič preda izvještaj.</p>;
+  const max = Math.max(1, ...f.distribution.map((d) => d.count));
+  return (
+    <>
+      <div className="feedback-summary">
+        <div className="feedback-score">
+          <span className="mono altitude">{formatNumber(f.average, 1)}<span className="altitude-unit"> / 5</span></span>
+          <RatingStars value={f.average} />
+          <span className="label-mono">{f.count} {plural(f.count, ['ocjena', 'ocjene', 'ocjena'])}</span>
+        </div>
+        <ul className="feedback-dist" aria-label="Raspodjela ocjena">
+          {[...f.distribution].reverse().map((d) => (
+            <li key={d.rating}>
+              <span className="mono">{d.rating}</span>
+              <span className="feedback-dist-bar" aria-hidden="true"><span style={{ transform: `scaleX(${d.count / max})` }} /></span>
+              <span className="mono muted">{d.count}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {f.comments.length > 0 && (
+        <ul className="feedback-comments" aria-label="Komentari učesnika">
+          {f.comments.map((c, i) => (
+            <li key={`${c.date}-${i}`}>
+              <span className="feedback-comment-meta"><RatingStars value={c.rating} size={14} /><span className="label-mono">{formatDate(c.date)}</span></span>
+              <p>{c.text}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

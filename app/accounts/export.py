@@ -9,7 +9,7 @@ from clubs.models import ClubAdmin, ClubGuide, ClubMembership
 from notifications.categories import categories_for
 from notifications.models import InAppNotification
 from notifications.services import mode_for
-from tours.models import TourGuide, TourRegistration
+from tours.models import TourFeedback, TourGuide, TourRegistration
 
 AUDIT_LIMIT = 1000
 
@@ -36,6 +36,11 @@ def export_data(user):
             'status': r.get_status_display(), 'prisustvo': r.get_attendance_display() if r.attendance else None,
             'izvor': r.source or None, 'prijavljeno': _dt(r.created_at),
         } for r in regs],
+        'ocjeneTura': [{
+            'tura': f.registration.tour.name, 'ocjena': f.rating, 'komentar': f.comment,
+            'ocijenjeno': _dt(f.created_at), 'izmijenjeno': _dt(f.updated_at),
+        } for f in TourFeedback.objects.filter(registration__user=user).select_related('registration__tour')
+            .order_by('-created_at')],
         'clanstva': [{
             'drustvo': m.club.name, 'status': m.get_status_display(), 'vaziDo': _dt(m.valid_until),
             'zatrazeno': _dt(m.created_at),

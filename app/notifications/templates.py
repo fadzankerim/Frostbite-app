@@ -13,6 +13,7 @@ SUBJECTS = {
     'tura_otkazana': ('Tura je otkazana: {tour}', 'Otkazana tura „{tour}“ ({start})'),
     'tura_izmijenjena': ('Izmjena ture: {tour}', 'Izmijenjen termin ili mjesto polaska ture „{tour}“'),
     'podsjetnik': ('Sutra: {tour}', 'Podsjetnik: „{tour}“ sutra ({start})'),
+    'ocjena_poziv': ('Kako je bilo na turi {tour}?', 'Ocijenite turu „{tour}“ (ocjenu vidi samo društvo)'),
     'nova_tura': ('Nova tura društva {club}: {tour}', 'Nova tura „{tour}“ ({start}), {club}'),
     'clanstvo_odluka': ('Odluka o članstvu: {club}', 'Odluka o članstvu u društvu {club}'),
     'drustvo_odluka': ('Odluka o registraciji društva: {club}', 'Odluka o registraciji društva {club}'),

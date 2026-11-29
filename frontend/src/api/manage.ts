@@ -25,6 +25,7 @@ export type Dashboard = {
   unguided: TourRow[]; upcoming: TourRow[];
   months: { label: string; people: number; money: number }[];
   sources: SourceCount[];
+  rating: { days: number; count: number; tours: number; average: number | null };
 };
 /** Zbirni broj prijava po izvoru (?izvor=); bez ličnih podataka. */
 export type SourceCount = { code: 'facebook' | 'instagram' | 'whatsapp' | 'viber' | 'email' | 'direktno'; label: string; count: number };
@@ -42,6 +43,13 @@ export type ManageTour = TourRow & {
   guideApplications: { id: number; name: string; status: Coded }[];
   assignable: { id: number; name: string }[];
   sources: SourceCount[];
+  feedback: TourFeedbackSummary;
+};
+/** Ocjene učesnika: samo zbirno i bez imena (server ne šalje ništa što vodi do osobe). */
+export type TourFeedbackSummary = {
+  count: number; average: number | null;
+  distribution: { rating: number; count: number }[];
+  comments: { rating: number; text: string; date: string }[];
 };
 export type ClubGuideRow = { id: number; name: string; licenseNumber: string; since: string };
 export type MemberRow = { id: number; name: string; createdAt: string; validUntil: string | null };

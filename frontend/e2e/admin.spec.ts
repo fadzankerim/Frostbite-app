@@ -39,6 +39,22 @@ test('nova tura: nacrt nije javan dok se ne objavi', async ({ page }) => {
   expect(after.map((t) => t.name)).toContain(name);
 });
 
+test('uvoz GPX-a sam popuni dužinu i trajanje, a ručna vrijednost ostaje', async ({ page }) => {
+  await page.goto('/upravljanje');
+  await page.getByRole('navigation', { name: 'Panel društva' }).getByRole('link', { name: 'Ture', exact: true }).click();
+  await page.getByRole('link', { name: /Nova tura/ }).click();
+  await page.getByLabel('Trajanje (h)').fill('7');                 // ručno upisano prije rute
+  // ~11,1 km ravno prema sjeveru; visine zavise od toga da li su pločice na serveru (data/dem)
+  await page.locator('input[type=file]').setInputFiles('e2e/fixtures/ruta-sjever.gpx');
+  const panel = page.getByRole('region', { name: 'Izračunato iz rute' });
+  await expect(panel).toContainText('11,1 km');
+  await expect(page.getByLabel('Dužina (km)')).toHaveValue('11.1');
+  await expect(page.getByLabel('Trajanje (h)')).toHaveValue('7');
+  await panel.getByRole('button', { name: 'Primijeni na parametre' }).click();
+  await expect(page.getByLabel('Trajanje (h)')).not.toHaveValue('7');
+  await expect(panel.getByRole('button', { name: 'Primijeni na parametre' })).toHaveCount(0);
+});
+
 test('odobravanje zahtjeva za članstvo', async ({ page }) => {
   await page.goto('/upravljanje');
   await page.getByRole('navigation', { name: 'Panel društva' }).getByRole('link', { name: 'Članovi', exact: true }).click();

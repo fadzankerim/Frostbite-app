@@ -13,6 +13,7 @@ urlpatterns = [
     path('<int:club_pk>/avatar/', api.ClubAvatarView.as_view(), name='avatar'),
     path('<int:club_pk>/guides/', api.GuidesView.as_view(), name='guides'),
     path('<int:club_pk>/guides/<int:pk>/remove/', api.GuideRemoveView.as_view(), name='guide_remove'),
+    path('<int:club_pk>/route-stats/', api.RouteStatsView.as_view(), name='route_stats'),
     path('<int:club_pk>/tours/', api.ToursView.as_view(), name='tours'),
     path('<int:club_pk>/tours/<int:pk>/', api.TourView.as_view(), name='tour'),
     path('<int:club_pk>/tours/<int:pk>/share/', social_api.TourShareView.as_view(), name='tour_share'),

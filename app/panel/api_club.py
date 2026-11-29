@@ -7,6 +7,7 @@ kontakta i zdravstvenih podataka. Ocjene ture (tours/feedback.py) vidi samo zbir
 """
 import json
 
+from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -19,7 +20,9 @@ from clubs import social
 from clubs.models import Club
 from frostbite.api import ApiView, form_errors
 from profiles import avatars, levels
+from terrain.stats import route_stats
 from tours import feedback
+from tours.models import validate_route
 from tours.sources import club_source_counts, source_counts
 from weather.services import tour_weather
 
@@ -253,6 +256,23 @@ class TourView(ClubAdminView):
         except svc.ClubError as e:
             return _err(e)
         return Response({'id': tour.pk, 'detail': 'Tura je sačuvana.'})
+
+
+class RouteStatsView(ClubAdminView):
+    """Proračun podataka o ruti za formu ture (terrain/stats.py): dužina, uspon, spust, najviša
+    tačka, najstrmiji dio, profil visine i prijedlog trajanja. Ništa se ne čuva; ruta se
+    provjerava istim pravilima kao pri čuvanju ture."""
+
+    def post(self, request, club_pk):
+        route = _body(request).get('route')
+        try:
+            validate_route(route)
+        except ValidationError as e:
+            return Response({'errors': {'route': e.messages}}, status=status.HTTP_400_BAD_REQUEST)
+        if not route:
+            return Response({'errors': {'route': ['Ruta mora imati najmanje dvije tačke.']}},
+                            status=status.HTTP_400_BAD_REQUEST)
+        return Response(route_stats(route))
 
 
 class TourWeatherView(ClubAdminView):

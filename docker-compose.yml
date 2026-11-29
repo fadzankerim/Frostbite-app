@@ -56,6 +56,10 @@ services:
       FROSTBITE_OPERATOR_ADDRESS: ${FROSTBITE_OPERATOR_ADDRESS:-}
       # vremenska prognoza (MET Norway); bez nje se ne zove vanjski servis
       WEATHER_USER_AGENT: ${WEATHER_USER_AGENT:-}
+      # visine terena za proračun rute (HGT pločice, puni ih `manage.py dem_download`, README)
+      DEM_DIR: /data/dem
+    volumes:
+      - ./data/dem:/data/dem:ro
     networks: [internal, web]
     # Kod je samo za čitanje; Gunicorn koristi /dev/shm za svoje privremene datoteke
     read_only: true
@@ -72,6 +76,22 @@ services:
     # Čeka da backend primijeni migracije (inače prvi krug na svježoj bazi pada).
     command: ["sh", "-c", "until python manage.py migrate --check >/dev/null 2>&1; do sleep 5; done; while true; do python manage.py send_notifications; sleep 60; done"]
     networks: [internal, web]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  # Jednokratno preuzimanje pločica visina (ne pokreće se s `up`):
+  #   docker compose run --rm --user "$(id -u):$(id -g)" dem-download
+  # Jedini servis koji piše u ./data/dem; backend ih samo čita. Nakon toga: docker compose restart backend
+  dem-download:
+    image: frostbite-app-backend
+    profiles: [tools]
+    environment: *backend-env
+    command: ["python", "manage.py", "dem_download"]
+    volumes:
+      - ./data/dem:/data/dem
+    networks: [web]          # samo izlaz na internet, bez baze
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]

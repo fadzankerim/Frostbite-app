@@ -37,6 +37,10 @@ app/staticfiles/
 app/static/_preview/
 media/
 
+# visine terena (HGT pločice, ~26 MB svaka; manage.py dem_download)
+data/dem/*
+!data/dem/.gitkeep
+
 # --- Node (generatori dokumentacije) -----------------------------------------
 node_modules/
 npm-debug.log*

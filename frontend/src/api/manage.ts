@@ -125,6 +125,24 @@ function useManageMutation<V, R = { detail: string }>(clubId: number, fn: (v: V)
   });
 }
 
+/** Proračun iz rute (terrain/stats.py na serveru). `elevation` je null kad za rutu nema visina. */
+export type RouteStats = {
+  lengthKm: number;
+  walkingTimeH: number;
+  elevation: null | {
+    gainM: number; lossM: number; maxM: number; minM: number; startM: number; steepestPct: number;
+    profile: [number, number][]; attribution: string;
+  };
+  suggested: { lengthKm: number; elevationGainM: number | null; durationH: number };
+};
+
+/** POST jer ruta može imati 500 tačaka; ništa se ne čuva, pa se keš ne osvježava. */
+export const useRouteStats = (clubId: number) =>
+  useMutation({
+    mutationFn: (route: LatLng[]) => api.post<RouteStats>(`${base(clubId)}/route-stats/`, { route }),
+    meta: { skipBadgeRefresh: true },
+  });
+
 export const useCreateTour = (clubId: number) =>
   useManageMutation(clubId, (d: TourFormData) => api.post<{ id: number; detail: string }>(`${base(clubId)}/tours/`, d));
 export const useUpdateTour = (clubId: number, tourId: number) =>

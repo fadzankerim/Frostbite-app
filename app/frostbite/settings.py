@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'social',
     'weather',
     'profiles',
+    'terrain',
 ]
 
 MIDDLEWARE = [
@@ -193,6 +194,10 @@ FROSTBITE_OPERATOR_ADDRESS = env('FROSTBITE_OPERATOR_ADDRESS', '')
 # vanjski servis (suhi režim), ali i dalje prikazuje prognoze koje su već u kešu.
 WEATHER_USER_AGENT = env('WEATHER_USER_AGENT', '')
 WEATHER_API_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact'
+
+# Visine terena (terrain/dem.py): HGT pločice na disku, bez vanjskih poziva pri proračunu.
+# Puni ih `manage.py dem_download`. Bez pločica proračun rute daje dužinu i trajanje bez uspona.
+DEM_DIR = env('DEM_DIR', str(BASE_DIR.parent / 'data' / 'dem'))
 
 # --- Logovanje -------------------------------------------------------------
 LOG_DIR = env('DJANGO_LOG_DIR')

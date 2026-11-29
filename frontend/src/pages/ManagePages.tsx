@@ -1,14 +1,14 @@
 // Panel admina društva: pregled (analitika), ture (kreiranje, izmjena, status, vodiči), vodiči društva,
 // članstva i profil društva (F18, F21-F28). Prava provjerava server; ovdje je samo prikaz.
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router';
 
 import { ApiError } from '../api/client';
 import {
   useAddGuide, useAssignGuide, useClubGuides, useClubProfile, useCreateTour, useDashboard, useDecideGuide,
   useDecideMember, useManagedClubs, useManageTour, useManageTours, useMembers, useRemoveGuide, useSaveClubProfile,
-  useClubAvatar, useSetClubAvatar, useTransition, useUpdateTour, type ClubProfile, type ManagedClub, type SourceCount, type TourFeedbackSummary,
-  type TourFormData, type TourRow,
+  useClubAvatar, useRouteStats, useSetClubAvatar, useTransition, useUpdateTour, type ClubProfile, type ManagedClub, type SourceCount, type TourFeedbackSummary,
+  type RouteStats, type TourFormData, type TourRow,
 } from '../api/manage';
 import { parseId, type DifficultyCode } from '../api/public';
 import { ClubEmblem } from '../components/ClubEmblem';
@@ -17,6 +17,7 @@ import { Field, Notice, SubmitButton } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { RouteEditor } from '../components/RouteEditor';
+import { RouteStatsPanel } from '../components/RouteStats';
 import { SceneArt } from '../components/SceneArt';
 import { SocialIcon } from '../components/SocialLinks';
 import { DifficultyBadge } from '../components/TourCard';
@@ -268,10 +269,56 @@ const EMPTY_TOUR: TourFormData = {
   lengthKm: '', elevationGainM: '', durationH: '', maxParticipants: 15, price: 0, membersOnly: false, requiredEquipment: '', route: [],
 };
 
-function TourForm({ initial, onSubmit, pending, error, submitLabel }: {
-  initial: TourFormData; onSubmit: (d: TourFormData) => void; pending: boolean; error: unknown; submitLabel: string;
+type Suggested = Pick<TourFormData, 'lengthKm' | 'elevationGainM' | 'durationH'>;
+const SUGGESTED_KEYS = ['lengthKm', 'elevationGainM', 'durationH'] as const;
+
+function suggestedValues(stats: RouteStats): Partial<Suggested> {
+  const s = stats.suggested;
+  return { lengthKm: s.lengthKm, durationH: s.durationH, ...(s.elevationGainM !== null ? { elevationGainM: s.elevationGainM } : {}) };
+}
+
+/** Proračun iz rute (P22): nakon kratke pauze u crtanju server izračuna dužinu, uspon i trajanje.
+ *  Prazna polja i polja koja još imaju prethodni prijedlog se popune sama; ono što je admin ručno
+ *  upisao ostaje, a za to postoji dugme „Primijeni na parametre“. */
+function useRouteSuggestions(clubId: number, f: TourFormData, setF: (fn: (s: TourFormData) => TourFormData) => void) {
+  const stats = useRouteStats(clubId);
+  const { mutate, reset } = stats;
+  const last = useRef<Partial<Suggested>>({});
+  const routeKey = JSON.stringify(f.route);
+
+  useEffect(() => {
+    const route = JSON.parse(routeKey) as TourFormData['route'];
+    if (route.length < 2) { reset(); return undefined; }
+    const t = window.setTimeout(() => mutate(route, {
+      onSuccess: (data) => {
+        const next = suggestedValues(data);
+        const prev = last.current;      // updater se izvršava tek pri renderu, nakon donje dodjele
+        setF((cur) => {
+          const out = { ...cur };
+          for (const k of SUGGESTED_KEYS) {
+            const v = next[k];
+            const untouched = String(cur[k]) === '' || (prev[k] !== undefined && String(cur[k]) === String(prev[k]));
+            if (v !== undefined && untouched) out[k] = v;
+          }
+          return out;
+        });
+        last.current = next;
+      },
+    }), 600);
+    return () => window.clearTimeout(t);
+  }, [routeKey, mutate, reset, setF]);
+
+  const next = stats.data && f.route.length >= 2 ? suggestedValues(stats.data) : {};
+  const differs = SUGGESTED_KEYS.some((k) => next[k] !== undefined && String(f[k]) !== String(next[k]));
+  const apply = () => setF((cur) => ({ ...cur, ...next }));
+  return { stats: f.route.length >= 2 ? stats.data : undefined, pending: stats.isPending, error: stats.isError, differs, apply };
+}
+
+function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel }: {
+  clubId: number; initial: TourFormData; onSubmit: (d: TourFormData) => void; pending: boolean; error: unknown; submitLabel: string;
 }) {
   const [f, setF] = useState<TourFormData>(initial);
+  const route = useRouteSuggestions(clubId, f, setF);
   const errors = error instanceof ApiError ? error.fieldErrors : {};
   const set = <K extends keyof TourFormData>(key: K) => (v: TourFormData[K]) => setF((s) => ({ ...s, [key]: v }));
   const text = (key: keyof TourFormData, label: string, opts: { type?: string; max?: number; hint?: string; step?: string; min?: number } = {}) => (
@@ -318,6 +365,12 @@ function TourForm({ initial, onSubmit, pending, error, submitLabel }: {
       </div>
 
       <div className="card-form form">
+        <h2>Ruta</h2>
+        <RouteEditor value={f.route} onChange={set('route')} error={errors.route} />
+        <RouteStatsPanel stats={route.stats} pending={route.pending} error={route.error} differs={route.differs} onApply={route.apply} />
+      </div>
+
+      <div className="card-form form">
         <h2>Parametri</h2>
         <div className="form-row form-row-3">
           {text('lengthKm', 'Dužina (km)', { type: 'number', step: '0.1', min: 0 })}
@@ -337,10 +390,6 @@ function TourForm({ initial, onSubmit, pending, error, submitLabel }: {
         </Field>
       </div>
 
-      <div className="card-form form">
-        <h2>Ruta</h2>
-        <RouteEditor value={f.route} onChange={set('route')} error={errors.route} />
-      </div>
       <SubmitButton pending={pending}>{submitLabel}</SubmitButton>
     </form>
   );
@@ -355,7 +404,7 @@ export function ManageTourCreate() {
       <Link to={`/upravljanje/${club.id}/ture`} className="back label-mono">← Ture</Link>
       <h2 className="section-title">Nova tura</h2>
       <p className="muted field-hint">Tura se čuva kao nacrt; objavljujete je kada bude spremna.</p>
-      <TourForm initial={EMPTY_TOUR} pending={create.isPending} error={create.error} submitLabel="Sačuvaj nacrt"
+      <TourForm clubId={club.id} initial={EMPTY_TOUR} pending={create.isPending} error={create.error} submitLabel="Sačuvaj nacrt"
         onSubmit={(d) => create.mutate(d, { onSuccess: (r) => navigate(`/upravljanje/${club.id}/ture/${r.id}`, { state: { notice: r.detail } }) })} />
     </div>
   );
@@ -376,7 +425,7 @@ export function ManageTourEdit() {
     <div className="manage-body">
       <Link to={`/upravljanje/${club.id}/ture/${id}`} className="back label-mono">← {tour.data.name}</Link>
       <h2 className="section-title">Uredi turu</h2>
-      <TourForm initial={tour.data.form} pending={update.isPending} error={update.error} submitLabel="Sačuvaj izmjene"
+      <TourForm clubId={club.id} initial={tour.data.form} pending={update.isPending} error={update.error} submitLabel="Sačuvaj izmjene"
         onSubmit={(d) => update.mutate(d, { onSuccess: (r) => navigate(`/upravljanje/${club.id}/ture/${id}`, { state: { notice: r.detail } }) })} />
     </div>
   );

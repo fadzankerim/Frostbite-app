@@ -226,6 +226,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/guide/tours/<id>/checkin/` | `{"code"}`: QR kod planinara (potpisan, `tours/checkin.py`) → prisutan; samo vodič ture, na dan ture; kod tuđe ture 400 bez podataka o osobi |
 | GET | `/api/manage/` | društva kojima korisnik upravlja · admin društva |
 | GET | `/api/manage/<c>/` | analitika društva (faze, popunjenost, procjena prihoda, serije po mjesecu, prijave po izvoru i prosjek ocjena u 90 dana) |
+| POST | `/api/manage/<c>/route-stats/` | proračun iz rute za formu ture: dužina, uspon i spust, najviša i najniža tačka, najstrmiji dio, profil visine, prijedlog trajanja (DIN 33466); ništa se ne čuva; `elevation` je `null` bez pločica visina |
 | GET, POST | `/api/manage/<c>/tours/` | ture društva; kreiranje (uvijek NACRT; ruta kao lista `[lat, lng]`, najviše 500 tačaka) |
 | GET, PUT | `/api/manage/<c>/tours/<id>/` | detalji (prijave samo imenom i statusom; ocjene učesnika zbirno i bez imena) i izmjena (samo nacrt/objavljena/zatvorena) |
 | GET | `/api/manage/<c>/tours/<id>/weather/` | prognoza za turu društva · admin društva |
@@ -426,6 +427,23 @@ postavlja kao u [Pokretanje u Dockeru](#pokretanje-u-dockeru), uz produkcijski `
 - pravi certifikat u `./certs` (`fullchain.crt`, `privkey.key`) umjesto samopotpisanog.
 
 Prvi put nakon pokretanja: `docker compose exec backend python manage.py create_system_admin`.
+
+### Visine terena (proračun rute)
+
+Forma ture računa uspon, spust, najvišu tačku i trajanje iz rute (`app/terrain/`). Visine se čitaju
+iz HGT pločica na disku (SRTM 1″, ~30 m, javni skup Terrain Tiles na AWS-u). Backend pri proračunu
+ne zove vanjski servis. Pločice za BiH (20 pločica, ~26 MB svaka, ~520 MB) se preuzimaju jednom:
+
+```bash
+mkdir -p data/dem
+docker compose run --rm --user "$(id -u):$(id -g)" dem-download   # piše u ./data/dem
+docker compose restart backend                                     # backend ih čita (read-only)
+```
+
+Lokalno, bez Dockera: `cd app && .venv/bin/python manage.py dem_download` (`DEM_DIR`, zadano
+`data/dem` u korijenu repoa). Bez pločica forma računa samo dužinu i trajanje po ravnom. Druga
+područja: `--lat OD DO --lng OD DO` (cijeli stepeni). Atribucija („Visine: SRTM (NASA/USGS),
+Mapzen Terrain Tiles“) se prikazuje uz izračunate visine.
 
 ## Sigurnost
 

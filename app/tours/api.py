@@ -13,6 +13,7 @@ from rest_framework.response import Response
 
 from clubs.models import Club
 from profiles.people import can_see_participants
+from terrain.services import elevation_for
 from weather.services import tour_weather
 from frostbite.api import ApiView, form_errors
 
@@ -130,6 +131,8 @@ class TourDetailView(ApiView):
             'deadlinePassed': timezone.now() >= tour.registration_deadline,
             'requiredEquipment': tour.required_equipment,
             'route': [[float(a), float(b)] for a, b in route],
+            # profil visine i zbir (P25), izračunato iz rute pri čuvanju; null bez rute ili visina
+            'elevation': elevation_for(tour),
             'guides': [g.user.get_full_name() for g in guides],    # politika 4.4: samo ime i prezime
             'myRegistration': my_reg,
             # spisak učesnika (/participants/) vide samo suučesnici i vodič ture (profiles/people.py)

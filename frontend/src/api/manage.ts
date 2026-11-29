@@ -7,7 +7,7 @@ import type { SocialNetwork } from '../lib/social';
 
 import { api } from './client';
 import type { PerceivedDifficulty } from './hiker';
-import type { DifficultyCode, LatLng } from './public';
+import type { DifficultyCode, Elevation, LatLng } from './public';
 
 type Coded<T extends string = string> = { code: T; label: string };
 
@@ -133,10 +133,7 @@ function useManageMutation<V, R = { detail: string }>(clubId: number, fn: (v: V)
 export type RouteStats = {
   lengthKm: number;
   walkingTimeH: number;
-  elevation: null | {
-    gainM: number; lossM: number; maxM: number; minM: number; startM: number; steepestPct: number;
-    profile: [number, number][]; attribution: string;
-  };
+  elevation: Elevation | null;
   suggested: {
     lengthKm: number; elevationGainM: number | null; durationH: number;
     /** prijedlog težine po pravilima (terrain/difficulty.py) i razlozi za njega */

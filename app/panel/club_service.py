@@ -19,6 +19,7 @@ from badges import rules as badge_events
 from badges.rules import club_admin_users
 from badges.services import notify as notify_badges
 from notifications import events as notifications
+from terrain import services as terrain
 from clubs.models import ClubGuide, ClubMembership
 from tours.models import Tour, TourGuide, TourRegistration
 
@@ -148,6 +149,7 @@ def remove_guide(request, club, pk):
 def create_tour(request, club, form):
     tour = form.save(commit=False)
     tour.club, tour.created_by, tour.status = club, request.user, Tour.Status.DRAFT
+    terrain.refresh(tour, save=False)
     tour.save()
     audit(request, 'TURA_KREIRANA', 'tour', tour.pk)
     return tour
@@ -163,7 +165,12 @@ def edit_tour(request, club, pk, form):
         locked = club_tour(club, pk, lock=True)
         if locked.status not in EDITABLE:
             raise ClubError('Tura je u međuvremenu promijenila status.')
-        tour = form.save()
+        tour = form.save(commit=False)
+        if tour.route != locked.route or not locked.terrain:      # visine samo kad se ruta promijeni
+            terrain.refresh(tour, save=False)
+        else:
+            tour.terrain = locked.terrain
+        tour.save()
         if tour.status != Tour.Status.DRAFT and {'start_at', 'meeting_point'} & set(form.changed_data):
             notifications.tour_changed(tour)
     audit(request, 'TURA_IZMJENA', 'tour', pk)

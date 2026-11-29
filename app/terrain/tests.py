@@ -228,3 +228,61 @@ class DownloadCommandTests(SimpleTestCase):
         with self.assertRaises(CommandError):
             self.run_cmd({'N43E018': b'\x00' * 1000}, '--lat', '43', '43', '--lng', '18', '18')
         self.assertEqual(list(Path(self.dir).glob('*')), [])
+
+
+class TourTerrainTests(ClubApiBase, DemCase):
+    ROUTE = [[43.4, 18.5], [43.5, 18.5]]
+
+    def test_saved_on_create_and_recomputed_only_when_route_changes(self):
+        from tours.models import Tour
+        self.login(self.adminA)
+        r = self.send('post', 'tours', self.A.pk, data=self.tour_data(route=self.ROUTE))
+        self.assertEqual(r.status_code, 201, r.content)
+        tour = Tour.objects.get(pk=r.json()['id'])
+        e = tour.terrain['elevation']
+        self.assertAlmostEqual(e['gainM'], 240, delta=6)
+        self.assertAlmostEqual(e['maxAtKm'], 11.1, delta=0.1)
+        self.assertLess(e['steepestFromKm'], e['steepestToKm'])
+
+        Tour.objects.filter(pk=tour.pk).update(terrain={'elevation': {'gainM': -1}})   # oznaka
+        self.assertEqual(self.send('put', 'tour', self.A.pk, tour.pk, data=self.tour_data(name='Drugo ime', route=self.ROUTE)).status_code, 200)
+        tour.refresh_from_db()
+        self.assertEqual(tour.terrain['elevation']['gainM'], -1)           # ruta ista -> bez proračuna
+        self.assertEqual(self.send('put', 'tour', self.A.pk, tour.pk, data=self.tour_data(route=self.ROUTE[::-1])).status_code, 200)
+        tour.refresh_from_db()
+        self.assertLess(tour.terrain['elevation']['gainM'], 6)              # obrnuto: nizbrdo
+        self.assertAlmostEqual(tour.terrain['elevation']['lossM'], 240, delta=6)
+
+    def test_public_detail_has_elevation_and_computes_legacy_tours(self):
+        from tours.models import Tour
+        Tour.objects.filter(pk=self.tA.pk).update(route=self.ROUTE, terrain={})
+        before = Tour.objects.get(pk=self.tA.pk).updated_at
+        r = self.c.get(reverse('api_tours:detail', args=[self.tA.pk]))
+        self.assertEqual(r.status_code, 200)
+        e = r.json()['elevation']
+        self.assertAlmostEqual(e['gainM'], 240, delta=6)
+        self.assertLessEqual(len(e['profile']), 202)
+        t = Tour.objects.get(pk=self.tA.pk)
+        self.assertTrue(t.terrain['elevation'])
+        self.assertEqual(t.updated_at, before)          # updated_at ne mijenja (rok za ocjene ga koristi)
+
+    def test_without_route_or_dem(self):
+        from tours.models import Tour
+        self.assertIsNone(self.c.get(reverse('api_tours:detail', args=[self.tA.pk])).json()['elevation'])
+        Tour.objects.filter(pk=self.tA.pk).update(route=[[42.5, 18.5], [42.6, 18.5]], terrain={})
+        self.assertIsNone(self.c.get(reverse('api_tours:detail', args=[self.tA.pk])).json()['elevation'])
+        self.assertEqual(Tour.objects.get(pk=self.tA.pk).terrain, {'elevation': None})
+
+    def test_backfill_command(self):
+        import io
+
+        from django.core.management import call_command
+
+        from tours.models import Tour
+        Tour.objects.filter(pk=self.tA.pk).update(route=self.ROUTE, terrain={})
+        Tour.objects.filter(pk=self.tB.pk).update(route=self.ROUTE, terrain={'elevation': None})
+        out = io.StringIO()
+        call_command('terrain_backfill', stdout=out)
+        self.assertIn('1 tura (1 s visinama)', out.getvalue())
+        call_command('terrain_backfill', '--all', stdout=out)
+        self.assertTrue(Tour.objects.get(pk=self.tB.pk).terrain['elevation'])

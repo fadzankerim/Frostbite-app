@@ -67,8 +67,9 @@ def _gain_loss(elev):
 
 
 def _steepest(dists, elev):
-    """Najveći nagib (%) na dionici od ~STEEP_WINDOW_M; pozitivan je uspon, negativan spust."""
-    best = 0.0
+    """(nagib u %, od m, do m) za najstrmiju dionicu od ~STEEP_WINDOW_M; pozitivan je uspon,
+    negativan spust. Ruta kraća od prozora daje nagib cijele rute."""
+    best = (0.0, 0.0, dists[-1])
     j = 0
     for i in range(len(dists)):
         while j < len(dists) and dists[j] - dists[i] < STEEP_WINDOW_M:
@@ -76,8 +77,8 @@ def _steepest(dists, elev):
         if j >= len(dists):
             break
         grade = (elev[j] - elev[i]) / (dists[j] - dists[i]) * 100
-        if abs(grade) > abs(best):
-            best = grade
+        if abs(grade) > abs(best[0]):
+            best = (grade, dists[i], dists[j])
     return best
 
 
@@ -116,13 +117,18 @@ def route_stats(route):
         dists = [s[0] for s in samples]
         elev = _smooth(heights)
         gain, loss = _gain_loss(elev)
+        steep, steep_from, steep_to = _steepest(dists, elev)
+        top = max(range(len(heights)), key=heights.__getitem__)
         elevation = {
             'gainM': round(gain),
             'lossM': round(loss),
             'maxM': round(max(heights)),
             'minM': round(min(heights)),
             'startM': round(heights[0]),
-            'steepestPct': round(_steepest(dists, elev), 1),
+            'maxAtKm': round(dists[top] / 1000, 2),
+            'steepestPct': round(steep, 1),
+            'steepestFromKm': round(steep_from / 1000, 2),
+            'steepestToKm': round(steep_to / 1000, 2),
             'profile': _profile(dists, elev),
             'attribution': dem.ATTRIBUTION,
         }

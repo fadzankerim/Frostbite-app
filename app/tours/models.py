@@ -63,6 +63,8 @@ class Tour(models.Model):
     registration_deadline = models.DateTimeField('rok prijave')
     required_equipment = models.TextField('potrebna oprema', max_length=1000, blank=True)
     route = models.JSONField('ruta', default=list, blank=True, validators=[validate_route])
+    # visinski podaci izračunati iz rute pri čuvanju (terrain/services.py); {} dok nisu izračunati
+    terrain = models.JSONField('visinski podaci', default=dict, blank=True, editable=False)
     status = models.CharField(max_length=17, choices=Status.choices, default=Status.DRAFT)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
     created_at = models.DateTimeField(default=timezone.now)

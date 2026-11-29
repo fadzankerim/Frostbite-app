@@ -26,6 +26,13 @@ export type TourSummary = {
   trace: LatLng[];
 };
 
+/** Visinski podaci izračunati iz rute (P22/P25): profil [km, m], zbir i istaknuta mjesta. */
+export type Elevation = {
+  gainM: number; lossM: number; maxM: number; minM: number; startM: number; maxAtKm: number;
+  steepestPct: number; steepestFromKm: number; steepestToKm: number;
+  profile: [number, number][]; attribution: string;
+};
+
 export type TourDetail = TourSummary & {
   description: string;
   meetingPoint: string;
@@ -33,6 +40,8 @@ export type TourDetail = TourSummary & {
   deadlinePassed: boolean;
   requiredEquipment: string;
   route: LatLng[];
+  /** null kad tura nema rutu ili za područje nema visina */
+  elevation: Elevation | null;
   guides: string[];
   myRegistration: { id: number; status: 'PRIJAVLJEN' | 'NA_LISTI_CEKANJA'; label: string } | null;
   inSelection: boolean;

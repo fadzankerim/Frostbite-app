@@ -440,6 +440,8 @@ docker compose run --rm --user "$(id -u):$(id -g)" dem-download   # piše u ./da
 docker compose restart backend                                     # backend ih čita (read-only)
 ```
 
+Visinski podaci tura (profil na stranici ture) se računaju pri čuvanju rute i čuvaju uz turu; ture bez njih se izračunaju pri prvom prikazu. Nakon preuzimanja novih pločica: `docker compose exec backend python manage.py terrain_backfill --all`.
+
 Lokalno, bez Dockera: `cd app && .venv/bin/python manage.py dem_download` (`DEM_DIR`, zadano
 `data/dem` u korijenu repoa). Bez pločica forma računa samo dužinu i trajanje po ravnom. Druga
 područja: `--lat OD DO --lng OD DO` (cijeli stepeni). Atribucija („Visine: SRTM (NASA/USGS),

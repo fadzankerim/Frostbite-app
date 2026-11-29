@@ -89,3 +89,42 @@ test.describe('podijeli turu (bez naloga)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Igman zimska šetnja' })).toBeVisible();
   });
 });
+
+test('profil visine na stranici ture: crosshair, tastatura i tabela', async ({ page }, testInfo) => {
+  const api = await apiAs(null);
+  const list = (await (await api.get('/api/tours/')).json() as Json).results as { id: number; name: string }[];
+  const tour = list.find((t) => t.name.includes('Treskavica'));
+  expect(tour).toBeTruthy();
+  const detail = await (await api.get(`/api/tours/${tour!.id}/`)).json() as Json;
+  // visine postoje samo ako su HGT pločice u data/dem (dem_download); bez njih profila nema
+  test.skip(detail.elevation === null, 'nema pločica visina u data/dem');
+
+  await page.goto(`/ture/${tour!.id}`);
+  const fig = page.getByRole('figure', { name: 'Profil visine' });
+  await expect(fig).toBeVisible();
+  await expect(fig).toContainText(`↑ ${String(detail.elevation.gainM).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} m`);
+  await expect(fig.getByRole('img', { name: /Profil visine: od/ })).toBeVisible();
+  await expect(fig.getByText(/najstrmija dionica: \d+ %/)).toBeVisible();
+
+  const hit = fig.locator('.elev-hit');
+  await fig.scrollIntoViewIfNeeded();
+  const box = (await hit.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
+  await expect(fig.locator('.elev-tip')).toContainText(' m');
+  await page.waitForTimeout(1300);                    // animacija iscrtavanja linije
+  await fig.screenshot({ path: testInfo.outputPath('profil-visine.png') });
+  await page.mouse.move(0, 0);
+  await expect(fig.locator('.elev-tip')).toHaveCount(0);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await fig.screenshot({ path: testInfo.outputPath('profil-visine-tamno.png') });
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  await hit.focus();
+  await expect(fig.locator('.elev-tip .label-mono')).toHaveText('0 km');
+  await page.keyboard.press('End');
+  await expect(fig.locator('.elev-tip .label-mono')).not.toHaveText('0 km');
+
+  await fig.getByRole('button', { name: 'Tabela' }).click();
+  await expect(fig.getByRole('table')).toBeVisible();
+  await expect(fig.getByRole('row').nth(1)).toContainText('0 km');
+});

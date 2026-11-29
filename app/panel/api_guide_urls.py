@@ -11,4 +11,5 @@ urlpatterns = [
     path('tours/<int:pk>/close/', api.GuideCloseView.as_view(), name='close'),
     path('tours/<int:pk>/attendance/', api.GuideAttendanceView.as_view(), name='attendance'),
     path('tours/<int:pk>/report/', api.GuideReportView.as_view(), name='report'),
+    path('tours/<int:pk>/weather/', api.GuideWeatherView.as_view(), name='weather'),
 ]

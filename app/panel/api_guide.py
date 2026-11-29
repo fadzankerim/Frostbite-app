@@ -12,6 +12,7 @@ from accounts.permissions import is_guide
 from accounts.privacy import shared_health_notes
 from frostbite.api import ApiView
 from tours.models import Tour
+from weather.services import tour_weather
 
 from . import guide_service as svc
 
@@ -135,3 +136,11 @@ class GuideReportView(ApiView):
         except svc.GuideError as e:
             return _err(e)
         return Response({'detail': 'Izvještaj je sačuvan, a tura je označena kao održana.'}, status=status.HTTP_201_CREATED)
+
+
+class GuideWeatherView(ApiView):
+    """Prognoza za turu koju vodič vodi (i kad nije javna, npr. zatvorene prijave): odluka o otkazivanju."""
+    permission_classes = [IsGuide]
+
+    def get(self, request, pk):
+        return Response(tour_weather(svc.get_led_tour(request.user, pk)))

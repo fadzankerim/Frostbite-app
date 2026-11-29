@@ -91,9 +91,9 @@ projekat/react-migracija`). Ništa iz ovog repoa ne ide tamo bez izričite odluk
 
 **Testovi:**
 
-- `cd app && .venv/bin/python manage.py test`: 237 testova API-ja.
+- `cd app && .venv/bin/python manage.py test`: 247 testova API-ja.
 - `cd frontend && npm run check && npm test`: TypeScript, ESLint, provjera dizajna i 86 unit testova.
-- `./docker/e2e.sh`: 73 E2E testa u pregledaču (Playwright) nad Docker stackom s Mailpitom
+- `./docker/e2e.sh`: 76 E2E testova u pregledaču (Playwright) nad Docker stackom s Mailpitom
   (poglavlje 8).
 
 **Demo podaci:**
@@ -603,7 +603,7 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
 | ~~**Obavještenja u aplikaciji** (zvono u zaglavlju)~~ | urađeno, korak P8 | |
 | ~~**Kalendar (.ics)**~~ | urađeno, korak P13: `tours/ics.py`; „Dodaj u kalendar“ nakon prijave, na turi, u „Moje prijave“ i u emailu potvrde | |
 | **QR kod za prisustvo**: planinar pokaže QR, vodič skenira | brža evidencija na terenu | srednji (kamera, CSP) |
-| **Vremenska prognoza** za dan i mjesto ture | sigurnost; vodič lakše odluči o otkazivanju | srednji (vanjski API, cache na serveru) |
+| ~~**Vremenska prognoza**~~ | urađeno, korak P15: aplikacija `weather/` (MET Norway Locationforecast, besplatno i komercijalno, CC BY 4.0, atribucija uz prognozu). Lokacija = prva tačka rute zaokružena na ~1 km; keš u tabeli `weather_forecasts` (dijele ga svi workeri), poštuje `Expires` i `If-Modified-Since`, nakon greške pauza 10 min i prikaz zadnje prognoze. Pregledač zove samo `/api/` (CSP bez izmjene). Prikaz na javnoj turi, kod vodiča i admina, s upozorenjima (grmljavina, vjetar ≥ 12 m/s, padavine ≥ 10 mm, ≤ −10 °C, ≥ 30 °C, magla). **Pri deployu:** `WEATHER_USER_AGENT` s kontaktom; bez njega nema vanjskih poziva. Ture bez rute nemaju prognozu (geokodiranje mjesta polaska nije urađeno). | |
 | ~~**Analitika izvora prijava**~~ (`?izvor=facebook`) | urađeno, korak P10: `TourRegistration.source` (samo poznate vrijednosti, `tours/sources.py`), zbirno na pregledu društva (90 dana) i u detaljima ture; `?izvor=` preživljava prijavu na nalog preko `next=` | |
 | **Lista „Moje ture“ za vodiča u kalendarskom prikazu** | pregled sezone | mali |
 | ~~**Evaluacija ture**~~ | urađeno, korak P14: `tours/feedback.py`, `TourFeedback` vezan za prijavu (samo prisutni, od povratka do 30 dana od polaska, izmjena do roka); poziv u zvonu i emailu kad vodič preda izvještaj; admin društva vidi samo zbir i komentare bez imena (detalji ture, prosjek 90 dana na pregledu); u izvozu podataka; brisanje naloga briše komentar, broj ostaje | |
@@ -613,7 +613,7 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
 ## 8. Preporuke za sljedećeg razvijaoca
 
 - **E2E testovi** (urađeno): `./docker/e2e.sh` podiže izolovan stack (`frostbite-app-e2e`, baza
-  `frostbite_e2e`), puni ga komandom `seed_e2e` i pokreće 73 Playwright testa. Detalji u README.
+  `frostbite_e2e`), puni ga komandom `seed_e2e` i pokreće 76 Playwright testova. Detalji u README.
   - `seed_e2e` radi samo uz `FROSTBITE_E2E=1` (zadaje se samo pri `docker compose exec`, nikad u
     okruženju servera) i nad bazom čije ime završava na `_e2e`.
   - Testovi rade s produkcijskim postavkama, pa nalaze i greške u Nginx konfiguraciji.

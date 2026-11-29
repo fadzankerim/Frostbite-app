@@ -54,6 +54,8 @@ services:
       FROSTBITE_OPERATOR_NAME: ${FROSTBITE_OPERATOR_NAME:-}
       FROSTBITE_OPERATOR_EMAIL: ${FROSTBITE_OPERATOR_EMAIL:-}
       FROSTBITE_OPERATOR_ADDRESS: ${FROSTBITE_OPERATOR_ADDRESS:-}
+      # vremenska prognoza (MET Norway); bez nje se ne zove vanjski servis
+      WEATHER_USER_AGENT: ${WEATHER_USER_AGENT:-}
     networks: [internal, web]
     # Kod je samo za čitanje; Gunicorn koristi /dev/shm za svoje privremene datoteke
     read_only: true

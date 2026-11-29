@@ -1,0 +1,70 @@
+/* Vremenska prognoza ture (TourWeather) - pune boje iz tokena, crtane ikonice */
+.wx-card {
+  display: grid; gap: 14px; padding: 16px; border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 4px); background: var(--surface);
+}
+.wx-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.wx-head h2 { font-size: 1.2rem; margin: 0; }
+.wx-empty { margin: 0; display: flex; align-items: center; gap: 8px; }
+
+.wx-summary { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+@media (max-width: 520px) {
+  .wx-summary { grid-template-columns: auto 1fr; }
+  .wx-facts { grid-column: 1 / -1; }
+}
+.wx-summary-main { display: grid; gap: 2px; }
+.wx-label { font-size: 1.05rem; }
+.wx-range { font-size: clamp(1.3rem, 3vw, 1.7rem); }
+.wx-facts { display: flex; gap: 18px; margin: 0; }
+.wx-facts div { display: grid; gap: 2px; }
+.wx-facts dd { margin: 0; }
+
+.wx-warnings { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wx-warn {
+  display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; font-size: 0.92rem;
+  border: 1.5px solid var(--fun-ink); border-radius: var(--radius); background: var(--danger-soft); color: var(--ink);
+}
+.wx-warn > span {
+  flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--fun-sun); color: var(--fun-ink); border: 1.5px solid var(--fun-ink); font-weight: 700; font-size: 0.8rem;
+}
+.wx-warn-fog, .wx-warn-heat { background: var(--surface); }
+
+.wx-hours {
+  list-style: none; margin: 0; padding: 0 0 4px; display: flex; gap: 6px; overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.wx-hour {
+  flex: none; min-width: 64px; display: grid; justify-items: center; gap: 3px; padding: 8px 6px;
+  border: 1px solid var(--line); border-radius: var(--radius); scroll-snap-align: start; font-size: 0.85rem;
+  animation: rise 320ms var(--ease) both;
+}
+.wx-hour .label-mono { font-size: 0.62rem; }
+.wx-wind { display: inline-flex; align-items: center; gap: 3px; font-size: 0.78rem; }
+.wx-precip { font-size: 0.75rem; color: var(--accent); }
+.wx-arrow path { fill: var(--ink-2); }
+.wx-source { margin: 0; }
+
+/* ikonice */
+.wx { overflow: visible; flex: none; }
+.wx-sun circle { fill: var(--fun-sun); stroke: var(--fun-ink); stroke-width: 1.6; }
+.wx-rays line { stroke: var(--ink-2); stroke-width: 1.8; stroke-linecap: round; }
+.wx-rays { transform-origin: 24px 24px; animation: wx-spin 24s linear infinite; }
+.wx-sun-back { transform: translate(-7px, -7px) scale(0.8); transform-origin: 24px 24px; }
+.wx-moon { fill: var(--fun-lilac); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.wx-cloud { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.wx-fog line { stroke: var(--ink-3); stroke-width: 2.4; stroke-linecap: round; }
+.wx-drops line { stroke: var(--fun-sky); stroke-width: 2.4; stroke-linecap: round; animation: wx-fall 1.6s ease-in infinite; }
+.wx-drops line:nth-child(2) { animation-delay: 400ms; }
+.wx-drops line:nth-child(3) { animation-delay: 800ms; }
+.wx-flakes circle { fill: var(--surface); stroke: var(--fun-sky); stroke-width: 1.6; }
+.wx-bolt { fill: var(--fun-sun); stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
+@keyframes wx-spin { to { transform: rotate(360deg); } }
+@keyframes wx-fall {
+  0% { transform: translateY(-3px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(3px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wx-rays, .wx-drops line { animation: none; }
+}

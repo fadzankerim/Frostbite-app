@@ -13,6 +13,7 @@ import { Loading } from '../components/guards';
 import { SceneArt } from '../components/SceneArt';
 import { ShareTour } from '../components/ShareTour';
 import { MapView } from '../components/MapView';
+import { TourWeather } from '../components/TourWeather';
 import { DifficultyBadge, SpotsBar } from '../components/TourCard';
 import { countdown, formatLong, formatNumber, formatPrice, toDms } from '../lib/format';
 import { calendarHref } from '../lib/share';
@@ -182,6 +183,8 @@ export function TourDetailPage() {
             <li><span className="mono altitude">{formatNumber(t.durationH)}<span className="altitude-unit"> h</span></span><span className="label-mono">Trajanje</span></li>
             <li><span className="mono altitude price">{formatPrice(t.price)}</span><span className="label-mono">Cijena</span></li>
           </ul>
+
+          <TourWeather path={`/api/tours/${t.id}/weather/`} hideWhenMissing />
 
           {t.description && (
             <section className="prose-block"><h2>O turi</h2><p className="prose">{t.description}</p></section>

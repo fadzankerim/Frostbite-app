@@ -186,6 +186,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET | `/api/tours/` | javne ture (`?q, difficulty, club, date_from, date_to`; neispravan filter → 400) |
 | GET | `/api/tours/<id>/` | detalji javne ture (ruta, vodiči samo imenom, vlastita prijava) |
 | GET | `/api/tours/<id>/gpx/` | ruta javne ture kao GPX datoteka |
+| GET | `/api/tours/<id>/weather/` | prognoza za termin i polaznu tačku javne ture (MET Norway, keš na serveru; `available` ili `reason`: `no_location`, `past`, `later`, `unavailable`) |
 | GET | `/api/tours/<id>/calendar.ics` | javna tura kao događaj za kalendar (iCalendar, podsjetnik 12 h prije) |
 | GET | `/api/tours/filters/` | težine i odobrena društva za filtere |
 | GET | `/api/tours/stats/` | zbirne brojke za početnu |
@@ -215,11 +216,13 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/me/badges/seen/` | označi nove bedževe kao viđene |
 | GET | `/api/guide/` | ture koje vodič vodi i ture vlastitih društava bez vodiča · vodič |
 | GET | `/api/guide/tours/<id>/` | učesnici sa ličnim podacima (samo odobreni vodič, do 7 dana nakon ture; pristup se bilježi) |
+| GET | `/api/guide/tours/<id>/weather/` | prognoza za turu koju vodič vodi (i kad prijave nisu otvorene) · vodič |
 | POST | `/api/guide/tours/<id>/apply/` · `close/` · `attendance/` · `report/` | prijava za vođenje, zatvaranje prijava, prisustvo `{"present": [id]}`, izvještaj `{"text"}` |
 | GET | `/api/manage/` | društva kojima korisnik upravlja · admin društva |
 | GET | `/api/manage/<c>/` | analitika društva (faze, popunjenost, procjena prihoda, serije po mjesecu, prijave po izvoru i prosjek ocjena u 90 dana) |
 | GET, POST | `/api/manage/<c>/tours/` | ture društva; kreiranje (uvijek NACRT; ruta kao lista `[lat, lng]`, najviše 500 tačaka) |
 | GET, PUT | `/api/manage/<c>/tours/<id>/` | detalji (prijave samo imenom i statusom; ocjene učesnika zbirno i bez imena) i izmjena (samo nacrt/objavljena/zatvorena) |
+| GET | `/api/manage/<c>/tours/<id>/weather/` | prognoza za turu društva · admin društva |
 | POST | `/api/manage/<c>/tours/<id>/transition/` · `guides/assign/` · `guides/<app>/decide/` | objava/zatvaranje/otkazivanje, dodjela i odobravanje vodiča |
 | GET, POST | `/api/manage/<c>/guides/` · `guides/<id>/remove/` | vodiči društva (dodavanje po emailu - ista poruka bez obzira na nalog) |
 | GET, POST | `/api/manage/<c>/members/` · `members/<id>/decide/` | zahtjevi za članstvo i aktivni članovi |

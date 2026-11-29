@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from clubs.models import Club
+from weather.services import tour_weather
 from frostbite.api import ApiView, form_errors
 
 from . import services
@@ -138,3 +139,11 @@ class TourDetailView(ApiView):
             'membersOnlyBlocked': bool(tour.members_only and user.is_authenticated and not user.is_system_admin
                                        and not services.has_valid_membership(user, tour.club)),
         })
+
+
+class TourWeatherView(ApiView):
+    """Vremenska prognoza za dan i mjesto javne ture (keš na serveru, weather/services.py)."""
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        return Response(tour_weather(get_object_or_404(public_tours(), pk=pk)))

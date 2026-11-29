@@ -43,6 +43,18 @@ export function formatDate(iso: string): string {
 }
 
 export const formatDay = (iso: string) => parts(iso).d;
+
+/** "08:00" */
+export function formatTime(iso: string): string {
+  const p = parts(iso);
+  return `${p.hh}:${p.mm}`;
+}
+
+/** "sri 02.12." */
+export function formatShortDay(iso: string): string {
+  const p = parts(iso);
+  return `${DAYS_SHORT[p.wd]} ${p.d}.${pad2(p.m)}.`;
+}
 export const formatMonth = (iso: string) => MONTHS_SHORT[parts(iso).m - 1] ?? '';
 
 /** Broj sa decimalnim zarezom i razmakom za hiljade: 1234.5 -> "1 234,5". */

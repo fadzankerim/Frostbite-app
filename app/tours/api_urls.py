@@ -12,6 +12,7 @@ urlpatterns = [
     path('stats/', api.TourStatsView.as_view(), name='stats'),
     path('<int:pk>/', api.TourDetailView.as_view(), name='detail'),
     path('<int:pk>/gpx/', tour_gpx, name='gpx'),
+    path('<int:pk>/weather/', api.TourWeatherView.as_view(), name='weather'),
     path('<int:pk>/calendar.ics', tour_calendar, name='calendar'),
     path('<int:pk>/register/', api_hiker.TourRegisterView.as_view(), name='register'),
 ]

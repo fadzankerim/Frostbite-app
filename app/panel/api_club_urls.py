@@ -15,6 +15,7 @@ urlpatterns = [
     path('<int:club_pk>/tours/', api.ToursView.as_view(), name='tours'),
     path('<int:club_pk>/tours/<int:pk>/', api.TourView.as_view(), name='tour'),
     path('<int:club_pk>/tours/<int:pk>/share/', social_api.TourShareView.as_view(), name='tour_share'),
+    path('<int:club_pk>/tours/<int:pk>/weather/', api.TourWeatherView.as_view(), name='tour_weather'),
     path('<int:club_pk>/tours/<int:pk>/transition/', api.TourTransitionView.as_view(), name='transition'),
     path('<int:club_pk>/tours/<int:pk>/guides/assign/', api.GuideAssignView.as_view(), name='assign'),
     path('<int:club_pk>/tours/<int:pk>/guides/<int:app_pk>/decide/', api.GuideDecideView.as_view(), name='decide'),

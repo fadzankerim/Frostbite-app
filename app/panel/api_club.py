@@ -18,6 +18,7 @@ from clubs import social
 from frostbite.api import ApiView, form_errors
 from tours import feedback
 from tours.sources import club_source_counts, source_counts
+from weather.services import tour_weather
 
 from . import club_service as svc
 from .forms import DT_FORMAT, AddGuideForm, ClubProfileForm, TourForm
@@ -225,6 +226,13 @@ class TourView(ClubAdminView):
         except svc.ClubError as e:
             return _err(e)
         return Response({'id': tour.pk, 'detail': 'Tura je sačuvana.'})
+
+
+class TourWeatherView(ClubAdminView):
+    """Prognoza za turu društva (admin odlučuje o otkazivanju)."""
+
+    def get(self, request, club_pk, pk):
+        return Response(tour_weather(svc.club_tour(self.club, pk)))
 
 
 class TourTransitionView(ClubAdminView):

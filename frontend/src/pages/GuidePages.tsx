@@ -14,6 +14,7 @@ import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { SceneArt } from '../components/SceneArt';
 import { DifficultyBadge } from '../components/TourCard';
+import { TourWeather } from '../components/TourWeather';
 import { countdown, formatDateTime, formatLong, telHref } from '../lib/format';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
@@ -232,6 +233,7 @@ export function GuideTourPage() {
           ))}
         </div>
       </div>
+      {!t.report && <TourWeather path={`/api/guide/tours/${t.id}/weather/`} />}
       {close.isSuccess && <Notice kind="ok">{close.data.detail}</Notice>}
       {close.error instanceof ApiError && <Notice kind="error">{close.error.detail}</Notice>}
 

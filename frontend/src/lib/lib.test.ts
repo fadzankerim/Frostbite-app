@@ -70,7 +70,7 @@ describe('format', async () => {
     expect(formatPrice(10)).toBe('10,00 KM');
   });
   it('datumi na bosanskom, u zoni Europe/Sarajevo', async () => {
-    const { formatDateTime, formatLong, formatMonth, formatDay, formatNumber } = await import('./format');
+    const { formatDateTime, formatLong, formatMonth, formatDay, formatNumber, formatTime, formatShortDay } = await import('./format');
     const iso = '2026-12-02T07:00:00Z';                       // 08:00 u Sarajevu (zimsko vrijeme)
     expect(formatDateTime(iso)).toBe('sri, 02.12. · 08:00');
     expect(formatLong(iso)).toBe('srijeda, 02.12.2026. u 08:00');
@@ -78,6 +78,9 @@ describe('format', async () => {
     expect(formatDay('2026-12-31T23:30:00Z')).toBe('01');      // već je 1. januar u Sarajevu
     expect(formatNumber(12.5)).toBe('12,5');
     expect(formatNumber(5600)).toBe('5\u00a0600');
+    expect(formatTime(iso)).toBe('08:00');
+    expect(formatShortDay(iso)).toBe('sri 02.12.');
+    expect(formatNumber(-6.7)).toBe('−6,7');
   });
 });
 

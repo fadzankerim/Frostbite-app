@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'badges',
     'notifications',
     'social',
+    'weather',
 ]
 
 MIDDLEWARE = [
@@ -185,6 +186,12 @@ FROSTBITE_EMAIL_NOTE = env('FROSTBITE_EMAIL_NOTE', '')
 FROSTBITE_OPERATOR_NAME = env('FROSTBITE_OPERATOR_NAME', '')
 FROSTBITE_OPERATOR_EMAIL = env('FROSTBITE_OPERATOR_EMAIL', '')
 FROSTBITE_OPERATOR_ADDRESS = env('FROSTBITE_OPERATOR_ADDRESS', '')
+
+# Vremenska prognoza (MET Norway, api.met.no). Uslovi korištenja traže User-Agent s nazivom
+# aplikacije i kontaktom, npr. "frostbite.ba/1.0 kontakt@frostbite.ba". Bez njega server ne zove
+# vanjski servis (suhi režim), ali i dalje prikazuje prognoze koje su već u kešu.
+WEATHER_USER_AGENT = env('WEATHER_USER_AGENT', '')
+WEATHER_API_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact'
 
 # --- Logovanje -------------------------------------------------------------
 LOG_DIR = env('DJANGO_LOG_DIR')

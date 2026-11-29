@@ -20,6 +20,7 @@ import { SceneArt } from '../components/SceneArt';
 import { SocialIcon } from '../components/SocialLinks';
 import { DifficultyBadge } from '../components/TourCard';
 import { RatingStars } from '../components/TourFeedback';
+import { TourWeather } from '../components/TourWeather';
 import { formatDate, formatDateTime, formatLong, formatNumber, formatPrice, plural } from '../lib/format';
 import { SOCIAL_NETWORKS, type SocialNetwork } from '../lib/social';
 import { NotFoundPage } from './StatusPages';
@@ -440,6 +441,10 @@ export function ManageTourDetail() {
           <span>Javite pratiocima društva da je nova tura spremna!</span>
           <Link className="btn btn-sm btn-accent" to={`/upravljanje/${club.id}/ture/${t.id}/podijeli`}>Pripremi objavu za mreže</Link>
         </div>
+      )}
+
+      {['NACRT', 'OBJAVLJENA', 'PRIJAVE_ZATVORENE'].includes(t.status.code) && (
+        <TourWeather path={`/api/manage/${club.id}/tours/${t.id}/weather/`} />
       )}
 
       <div className="two-col">

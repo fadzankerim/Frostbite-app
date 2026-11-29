@@ -134,3 +134,7 @@ def create_demo_data(password=DEMO_PASSWORD):
             AuditLog.objects.create(user=rng.choice(people), action='LOGIN_USPJEH', entity='user', details='demo', created_at=day)
         for _ in range(rng.randint(0, 3)):
             AuditLog.objects.create(action='LOGIN_NEUSPJEH', entity='user', details='demo', created_at=day)
+
+    # vremenska prognoza bez mreže (weather/demo.py)
+    from weather.demo import seed_forecasts
+    seed_forecasts()

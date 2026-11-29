@@ -51,6 +51,7 @@ export type TourFeedbackSummary = {
   distribution: { rating: number; count: number }[];
   comments: { rating: number; text: string; date: string }[];
 };
+export type ClubAvatar = import('./profile').MyAvatar;
 export type ClubGuideRow = { id: number; name: string; licenseNumber: string; since: string };
 export type MemberRow = { id: number; name: string; createdAt: string; validUntil: string | null };
 export type ClubProfile = {
@@ -144,3 +145,19 @@ export const useDecideMember = (clubId: number) =>
     api.post<{ detail: string }>(`${base(clubId)}/members/${id}/decide/`, { decision }));
 export const useSaveClubProfile = (clubId: number) =>
   useManageMutation(clubId, (d: Omit<ClubProfile, 'name'>) => api.put<ClubProfile & { detail: string }>(`${base(clubId)}/profile/`, d));
+
+// --- grb društva -----------------------------------------------------------------------
+export function useClubAvatar(clubId: number) {
+  return useQuery({ queryKey: ['manage', clubId, 'avatar'], queryFn: () => api.get<ClubAvatar>(`/api/manage/${clubId}/avatar/`) });
+}
+
+export function useSetClubAvatar(clubId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (avatar: string) => api.put<ClubAvatar & { detail: string }>(`/api/manage/${clubId}/avatar/`, { avatar }),
+    onSuccess: (d) => Promise.all([
+      qc.setQueryData(['manage', clubId, 'avatar'], d),
+      qc.invalidateQueries({ queryKey: ['clubs'] }),
+    ]),
+  });
+}

@@ -105,3 +105,42 @@ class AvatarApiTests(Base):
     def test_anonymous(self):
         self.c.logout()
         self.assertEqual(self.c.get(reverse('api_me:avatar')).status_code, 403)
+
+
+class ClubAvatarTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.c = Client()
+
+    def test_admin_picks_unlocked_emblem_public_sees_it(self):
+        self.c.force_login(self.adminA)
+        url = reverse('api_manage:avatar', args=[self.A.pk])
+        d = self.c.get(url).json()
+        self.assertEqual((d['avatar'], d['level']['level']), ('vrh', 1))
+        self.assertEqual([a['code'] for a in d['catalog'] if a['unlocked']], ['vrh', 'sator', 'kompas'])
+        r = self.c.put(url, json.dumps({'avatar': 'kompas'}), content_type='application/json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(AuditLog.objects.filter(action='DRUSTVO_GRB', entity_id=self.A.pk).exists())
+        bad = self.c.put(url, json.dumps({'avatar': 'zlatni_vrh'}), content_type='application/json')
+        self.assertEqual(bad.status_code, 400)
+        self.assertIn('nivou društva 10', bad.json()['detail'])
+        self.c.logout()
+        self.assertEqual(self.c.get(reverse('api_clubs:detail', args=[self.A.pk])).json()['avatar'], 'kompas')
+        listed = {c['id']: c['avatar'] for c in self.c.get(reverse('api_clubs:list')).json()['results']}
+        self.assertEqual(listed[self.A.pk], 'kompas')
+        self.assertEqual(self.c.get(reverse('api_clubs:detail', args=[self.A.pk])).json()['level']['name'], 'Novo društvo')
+
+    def test_other_club_admin_cannot(self):
+        self.c.force_login(self.adminB)
+        url = reverse('api_manage:avatar', args=[self.A.pk])
+        self.assertEqual(self.c.get(url).status_code, 404)
+        self.assertEqual(self.c.put(url, json.dumps({'avatar': 'sator'}), content_type='application/json').status_code, 404)
+        self.c.force_login(self.hiker)
+        self.assertEqual(self.c.get(url).status_code, 404)
+
+    def test_unlocks_with_club_level(self):
+        past = timezone.now() - timedelta(days=10)
+        for i in range(3):
+            t = self.tour(self.A, name=f'D{i}', start_at=past, registration_deadline=past - timedelta(days=1), status=Tour.Status.DONE)
+            TourRegistration.objects.create(tour=t, user=self.hiker, attendance='PRISUSTVOVAO')
+        self.assertEqual(levels.club_level(self.A)['level'], 2)                 # 3 × (100 + 15) = 345

@@ -45,3 +45,20 @@
 .av-eagle { fill: var(--av-eagle); }
 .av-anon { fill: var(--ink-3); }
 .avatar-art.is-locked { filter: grayscale(1); opacity: 0.45; }
+
+/* grb društva (ClubEmblem) */
+.club-emblem { position: relative; display: inline-grid; place-items: center; flex: none; }
+.club-emblem > svg { position: absolute; inset: 0; overflow: visible; }
+.emblem-shield { stroke: var(--fun-ink); stroke-width: 2.5; stroke-linejoin: round; }
+.emblem-inner { fill: none; stroke: var(--fun-paper); stroke-width: 1.5; opacity: 0.7; }
+.emblem-sky { fill: var(--fun-sky); }
+.emblem-mint { fill: var(--fun-mint); }
+.emblem-peach { fill: var(--fun-peach); }
+.emblem-sun { fill: var(--fun-sun); }
+.emblem-coral { fill: var(--fun-coral); }
+.emblem-lilac { fill: var(--fun-lilac); }
+.emblem-gold { fill: var(--av-gold); }
+.emblem-star { fill: var(--av-white); stroke: var(--fun-ink); stroke-width: 1; }
+.emblem-art { position: relative; display: grid; place-items: center; margin-top: -4%; }
+.emblem-art .glyph path { stroke-width: 2.6; }
+.club-emblem.is-locked { filter: grayscale(1); opacity: 0.45; }

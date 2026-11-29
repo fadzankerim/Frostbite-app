@@ -285,11 +285,8 @@ select.input { appearance: none; padding-right: 32px; background-color: var(--su
 .club-card-link > :not(.club-card-art) { margin: 0 10px; }
 .club-card-link:hover { border-color: var(--fun-ink); transform: translate(-2px, -3px); box-shadow: 4px 5px 0 var(--fun-ink); }
 .club-card-art { position: relative; height: 128px; border: 1.5px solid var(--fun-ink); border-radius: var(--radius); overflow: hidden; margin-bottom: 8px; }
-.club-initials {
-  position: absolute; left: 10px; bottom: 10px; padding: 4px 8px; font-size: 0.9rem; font-weight: 600;
-  transform: rotate(-4deg); transition: transform 300ms var(--ease-bounce);
-}
-.club-card-link:hover .club-initials { transform: rotate(4deg) scale(1.1); }
+.club-card-emblem { position: absolute; left: 10px; bottom: 8px; transform: rotate(-4deg); transition: transform 300ms var(--ease-bounce); }
+.club-card-link:hover .club-card-emblem { transform: rotate(4deg) scale(1.1); }
 .chip-btn.is-on { background: var(--fun-ink); border-color: var(--fun-ink); color: var(--fun-paper); }
 .feature-n, .tag-accent { font-weight: 500; }
 

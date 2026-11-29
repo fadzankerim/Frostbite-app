@@ -93,3 +93,8 @@
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .switch:disabled { opacity: 0.6; }
 .privacy-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); font-size: 0.92rem; }
+
+/* javni profil društva: grb i nivo */
+.club-hero { display: flex; gap: 20px; align-items: center; margin-bottom: 12px; }
+.club-hero-main { display: grid; gap: 8px; min-width: 0; flex: 1; max-width: 560px; }
+.club-hero-main .page-title { margin: 0; }

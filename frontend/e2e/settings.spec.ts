@@ -45,3 +45,25 @@ test('avatar: otključani se biraju, zaključani čekaju nivo; promjena je odmah
   await expect(page.getByText(/^Nivo \d+ · /)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Bedževi' })).toBeVisible();
 });
+
+test.describe('admin društva', () => {
+  test.use({ storageState: statePath('admin') });
+
+  test('grb društva: bira se otključan, javno se vidi uz nivo društva', async ({ page }) => {
+    await page.goto('/upravljanje');
+    await page.getByRole('navigation', { name: 'Panel društva' }).getByRole('link', { name: /Profil/ }).click();
+    const grid = page.getByRole('list', { name: 'Grbovi' });
+    await expect(grid.getByRole('button', { name: 'Zlatni vrh: otključava se na nivou društva 10' })).toBeDisabled();
+    await grid.getByRole('button', { name: 'Šator' }).click();
+    await expect(page.getByText('Grb društva je promijenjen: Šator.')).toBeVisible();
+
+    const anon = await apiAs(null);
+    const club = ((await (await anon.get('/api/clubs/')).json()) as Json).results.find((c: Json) => c.name === 'PD Bjelašnica');
+    expect(club.avatar).toBe('sator');
+    await page.goto(`/drustva/${club.id as number}`);
+    await expect(page.getByText(/^Nivo \d+ · /)).toBeVisible();
+    // tuđe društvo: 404
+    const prenj = ((await (await anon.get('/api/clubs/')).json()) as Json).results.find((c: Json) => c.name === 'PD Prenj');
+    expect((await (await apiAs('admin')).put(`/api/manage/${prenj.id as number}/avatar/`, { avatar: 'sator' })).status()).toBe(404);
+  });
+});

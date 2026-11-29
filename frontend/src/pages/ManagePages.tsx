@@ -7,10 +7,11 @@ import { ApiError } from '../api/client';
 import {
   useAddGuide, useAssignGuide, useClubGuides, useClubProfile, useCreateTour, useDashboard, useDecideGuide,
   useDecideMember, useManagedClubs, useManageTour, useManageTours, useMembers, useRemoveGuide, useSaveClubProfile,
-  useTransition, useUpdateTour, type ClubProfile, type ManagedClub, type SourceCount, type TourFeedbackSummary,
+  useClubAvatar, useSetClubAvatar, useTransition, useUpdateTour, type ClubProfile, type ManagedClub, type SourceCount, type TourFeedbackSummary,
   type TourFormData, type TourRow,
 } from '../api/manage';
 import { parseId, type DifficultyCode } from '../api/public';
+import { ClubEmblem } from '../components/ClubEmblem';
 import { ColumnChart } from '../components/ColumnChart';
 import { Field, Notice, SubmitButton } from '../components/forms';
 import { Frosti } from '../components/Frosti';
@@ -23,8 +24,10 @@ import { RatingStars } from '../components/TourFeedback';
 import { TourWeather } from '../components/TourWeather';
 import { formatDate, formatDateTime, formatLong, formatNumber, formatPrice, plural } from '../lib/format';
 import { SOCIAL_NETWORKS, type SocialNetwork } from '../lib/social';
+import { LevelBar } from './SettingsPages';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
+import './settings.css';
 import './share.css';
 
 type Ctx = { club: ManagedClub };
@@ -681,10 +684,57 @@ function ProfileForm({ initial }: { initial: ClubProfile }) {
   );
 }
 
+/** Grb društva: otključava se iskustvom društva (održane ture i prisutni učesnici). */
+function ClubEmblemPicker({ clubId }: { clubId: number }) {
+  const q = useClubAvatar(clubId);
+  const set = useSetClubAvatar(clubId);
+  if (q.isPending) return <Loading label="Učitavanje grba" />;
+  if (q.isError) return <Notice kind="error">Grb nije moguće učitati.</Notice>;
+  const { avatar, level, catalog } = q.data;
+  return (
+    <section className="settings-section" aria-labelledby="emblem-title">
+      <div className="card-form settings-card">
+        <div className="settings-avatar-head">
+          <ClubEmblem code={avatar} size={88} className="avatar-pop" />
+          <div className="settings-avatar-text">
+            <h2 id="emblem-title">Grb društva</h2>
+            <p className="muted">Grb se prikazuje na listi društava i profilu društva. Nove grbove otključava iskustvo
+              društva: održane ture i prisutni učesnici.</p>
+          </div>
+        </div>
+        <LevelBar {...level} />
+      </div>
+      {set.isSuccess && <Notice kind="ok">{set.data.detail}</Notice>}
+      {set.error instanceof ApiError && <Notice kind="error">{set.error.detail}</Notice>}
+      <ul className="avatar-grid" aria-label="Grbovi">
+        {catalog.map((a) => {
+          const current = a.code === avatar;
+          return (
+            <li key={a.code}>
+              <button type="button" className={`avatar-choice${current ? ' is-current' : ''}`} disabled={!a.unlocked || set.isPending}
+                aria-pressed={current} onClick={() => { if (!current) set.mutate(a.code); }}
+                aria-label={a.unlocked ? `${a.name}${current ? ' (trenutni grb)' : ''}` : `${a.name}: otključava se na nivou društva ${a.level}`}>
+                <ClubEmblem code={a.code} size={72} locked={!a.unlocked} />
+                <span className="avatar-name">{a.name}</span>
+                {!a.unlocked && <span className="avatar-lock label-mono" aria-hidden="true">🔒 Nivo {a.level}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function ManageProfileTab() {
   const club = useClub();
   const profile = useClubProfile(club.id);
   if (profile.isPending) return <Loading />;
   if (profile.isError) return <Notice kind="error">Profil nije moguće učitati.</Notice>;
-  return <div className="manage-body"><ProfileForm initial={profile.data} /></div>;
+  return (
+    <div className="manage-body">
+      <ClubEmblemPicker clubId={club.id} />
+      <ProfileForm initial={profile.data} />
+    </div>
+  );
 }

@@ -14,8 +14,11 @@ from rest_framework import status
 from rest_framework.response import Response
 
 from accounts.permissions import admin_clubs
+from audit.log import audit
 from clubs import social
+from clubs.models import Club
 from frostbite.api import ApiView, form_errors
+from profiles import avatars, levels
 from tours import feedback
 from tours.sources import club_source_counts, source_counts
 from weather.services import tour_weather
@@ -79,6 +82,30 @@ class DashboardView(ClubAdminView):
             'rating': feedback.club_summary(c),
             'months': [{'label': label, 'people': p, 'money': m} for label, p, m in d['months']],
         })
+
+
+class ClubAvatarView(ClubAdminView):
+    """Grb društva: GET nivo, iskustvo i katalog; PUT {"avatar": kod} samo za otključan grb."""
+
+    def payload(self):
+        lvl = levels.club_level(self.club)
+        return {'avatar': avatars.shown(self.club.avatar, avatars.CLUB_BY_CODE, avatars.DEFAULT_CLUB),
+                'level': lvl, 'catalog': avatars.catalog(avatars.CLUB, lvl['level'])}
+
+    def get(self, request, club_pk):
+        return Response(self.payload())
+
+    def put(self, request, club_pk):
+        code = _body(request).get('avatar')
+        item = avatars.CLUB_BY_CODE.get(code) if isinstance(code, str) else None
+        if item is None:
+            return _err('Nepoznat grb.')
+        if levels.club_level(self.club)['level'] < item.level:
+            return _err(f'Grb „{item.name}“ se otključava na nivou društva {item.level}.')
+        Club.objects.filter(pk=self.club.pk).update(avatar=item.code)
+        self.club.avatar = item.code
+        audit(request._request, 'DRUSTVO_GRB', 'club', self.club.pk, details=item.code)
+        return Response({**self.payload(), 'detail': f'Grb društva je promijenjen: {item.name}.'})
 
 
 class ProfileView(ClubAdminView):

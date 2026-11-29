@@ -47,8 +47,10 @@ export type TourFilters = { q?: string; difficulty?: string; club?: string; date
 export type FilterOptions = { difficulties: { code: DifficultyCode; label: string }[]; clubs: { id: number; name: string }[] };
 export type Stats = { tours: number; clubs: number; km: number; elevation: number };
 
-export type ClubSummary = { id: number; name: string; city: string; description: string; toursCount: number };
+export type ClubSummary = { id: number; name: string; city: string; description: string; toursCount: number; avatar: string };
 export type ClubDetail = ClubSummary & {
+  /** nivo društva (iskustvo iz održanih tura i prisutnih učesnika) */
+  level: import('./profile').Level;
   email: string;
   phone: string;
   social: SocialLinks;

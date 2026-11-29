@@ -5,6 +5,7 @@ import { ApiError } from '../api/client';
 import { useRequestMembership } from '../api/hiker';
 import { parseId, useClub, useClubs } from '../api/public';
 import { Notice } from '../components/forms';
+import { ClubEmblem } from '../components/ClubEmblem';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { SceneArt } from '../components/SceneArt';
@@ -12,15 +13,10 @@ import { SocialLinks } from '../components/SocialLinks';
 import { TourCard } from '../components/TourCard';
 import { mailtoHref, plural, telHref } from '../lib/format';
 import { safeExternalHref } from '../lib/social';
+import { LevelBar } from './SettingsPages';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
-
-/** "PD Bjelašnica" -> "BJ" (bez skraćenica PD/PK/PSD na početku). */
-function initials(name: string): string {
-  const words = name.split(/\s+/).filter((w) => w && !/^(P[DKS]?D?|HPD|PSD)$/i.test(w));
-  const w = words.length ? words : name.split(/\s+/);
-  return (w.length > 1 ? (w[0]![0] ?? '') + (w[1]![0] ?? '') : (w[0] ?? '').slice(0, 2)).toUpperCase();
-}
+import './settings.css';
 
 export function ClubsPage() {
   const clubs = useClubs();
@@ -47,7 +43,7 @@ export function ClubsPage() {
               <Link to={`/drustva/${c.id}`} className="club-card-link has-scene">
                 <div className="club-card-art">
                   <SceneArt seed={c.id} variant="club" />
-                  <span className="sticker club-initials mono" aria-hidden="true">{initials(c.name)}</span>
+                  <ClubEmblem code={c.avatar} size={56} className="club-card-emblem" />
                 </div>
                 <span className="label-mono">{c.city}</span>
                 <h3>{c.name}</h3>
@@ -106,8 +102,14 @@ export function ClubDetailPage() {
     <section className="container page">
       <Link to="/drustva" className="back label-mono">← Sva društva</Link>
       <div className="banner has-scene"><SceneArt seed={c.id} variant="club" width={800} /></div>
-      <span className="label-mono">Društvo · {c.city}</span>
-      <h1 className="page-title">{c.name}</h1>
+      <div className="club-hero">
+        <ClubEmblem code={c.avatar} size={88} className="club-hero-emblem avatar-pop" />
+        <div className="club-hero-main">
+          <span className="label-mono">Društvo · {c.city}</span>
+          <h1 className="page-title">{c.name}</h1>
+          <LevelBar {...c.level} />
+        </div>
+      </div>
       {c.description && <p className="prose page-lead">{c.description}</p>}
 
       <dl className="spec">

@@ -22,6 +22,8 @@ class Club(models.Model):
     whatsapp_url = models.CharField('WhatsApp kanal', max_length=200, blank=True)
     viber_url = models.CharField('Viber zajednica', max_length=200, blank=True)
     website_url = models.CharField('web stranica', max_length=200, blank=True)
+    # grb društva (profiles/avatars.py CLUB); bira ga admin društva, otključava se iskustvom društva
+    avatar = models.CharField('grb', max_length=30, default='vrh')
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
     created_at = models.DateTimeField(default=timezone.now)

@@ -13,6 +13,8 @@ from notifications import events as notifications
 from tours.api import tour_summary
 from tours.queries import public_tours
 
+from profiles import avatars, levels
+
 from .models import Club, ClubMembership
 from . import services, social
 from .queries import approved_clubs
@@ -25,6 +27,7 @@ def club_summary(club, tours_count):
         'city': club.city,
         'description': club.description,
         'toursCount': tours_count,
+        'avatar': avatars.shown(club.avatar, avatars.CLUB_BY_CODE, avatars.DEFAULT_CLUB),
     }
 
 
@@ -62,6 +65,7 @@ class ClubDetailView(ApiView):
             'tours': [tour_summary(t) for t in tours],
             'membership': membership,
             'canRequest': can_request,
+            'level': levels.club_level(club),
         })
 
 

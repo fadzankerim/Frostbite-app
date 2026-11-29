@@ -232,6 +232,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/manage/<c>/tours/<id>/transition/` · `guides/assign/` · `guides/<app>/decide/` | objava/zatvaranje/otkazivanje, dodjela i odobravanje vodiča |
 | GET, POST | `/api/manage/<c>/guides/` · `guides/<id>/remove/` | vodiči društva (dodavanje po emailu - ista poruka bez obzira na nalog) |
 | GET, POST | `/api/manage/<c>/members/` · `members/<id>/decide/` | zahtjevi za članstvo i aktivni članovi |
+| GET, PUT | `/api/manage/<c>/avatar/` | grb društva: nivo društva (održane ture i prisutni) i katalog; PUT `{"avatar"}` samo za otključan grb · admin društva |
 | GET, PUT | `/api/manage/<c>/profile/` | profil društva (naziv i status mijenja samo sistemski admin); linkovi na mreže u `social` (`facebook`, `instagram`, `whatsapp`, `viber`, `website`), samo `https://` i poznati domeni (`app/clubs/social.py`) |
 | GET | `/api/manage/<c>/tours/<id>/share/` | „Podijeli turu“: prijedlog teksta po mreži iz šablona (`app/social/services.py`), samo objavljena tura; ništa se ne objavljuje automatski |
 | GET | `/api/system/` | analitika platforme i sigurnosni događaji (samo zbirni podaci) · sistemski admin |

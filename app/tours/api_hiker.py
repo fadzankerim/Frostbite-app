@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from frostbite.api import ApiView, IsHiker
 
-from . import feedback, services
+from . import checkin, feedback, services
 from .api import tour_summary
 from .models import Tour, TourRegistration
 from .queries import MAX_SELECTION, SELECTION_KEY, public_tours, selection as _selection
@@ -58,6 +58,9 @@ class MyRegistrationsView(ApiView):
                     'public': t.pk in public_ids,
                 },
             }
+            qr = checkin.state(r, now)
+            if qr:
+                item['checkin'] = qr
             if t.start_at >= now and r.status != TourRegistration.Status.CANCELLED:
                 item['canCancel'] = (t.status in (Tour.Status.PUBLISHED, Tour.Status.CLOSED)
                                      and now < t.registration_deadline)

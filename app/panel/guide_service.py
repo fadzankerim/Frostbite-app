@@ -17,6 +17,7 @@ from badges import rules as badge_events
 from badges.rules import club_admin_users
 from badges.services import notify as notify_badges
 from notifications import events as notifications
+from tours import checkin
 from tours.models import Tour, TourGuide, TourRegistration, TourReport
 
 from .forms import ReportForm
@@ -128,6 +129,35 @@ def save_attendance(request, pk, present_ids):
         tour=tour, attendance=TourRegistration.Attendance.PRESENT).select_related('user')]
     notify_badges(badge_events.ATTENDANCE, [*present, *club_admin_users(tour.club)])
     return count
+
+
+def check_in(request, pk, code):
+    """QR kod za prisustvo: označava jednog učesnika kao prisutnog (ostali ostaju kakvi jesu).
+    Vraća (prijava, već_označen). Kod tuđe ture daje istu poruku kao neispravan kod."""
+    ids = checkin.read(code)
+    if ids is None:
+        raise GuideError('QR kod nije prepoznat. Neka planinar otvori kod u „Moje prijave“.')
+    with transaction.atomic():
+        tour = get_led_tour(request.user, pk, lock=True)
+        if tour.status not in (Tour.Status.PUBLISHED, Tour.Status.CLOSED) or not attendance_open(tour):
+            raise GuideError('Prisustvo se evidentira na dan ture.')
+        reg = (TourRegistration.objects.select_for_update().select_related('user')
+               .filter(pk=ids[0], user_id=ids[1], tour=tour).first())
+        if reg is None:
+            raise GuideError('Ovaj QR kod nije za ovu turu.')
+        name = reg.user.get_full_name()
+        if reg.status == TourRegistration.Status.WAITLIST:
+            raise GuideError(f'{name} je na listi čekanja, nije prijavljen/a na turu.')
+        if reg.status != TourRegistration.Status.REGISTERED:
+            raise GuideError(f'{name} se odjavio/la sa ture.')
+        already = reg.attendance == TourRegistration.Attendance.PRESENT
+        if not already:
+            reg.attendance = TourRegistration.Attendance.PRESENT
+            reg.save(update_fields=['attendance', 'updated_at'])
+    if not already:
+        audit(request, 'TURA_PRISUSTVO_QR', 'tour_registration', reg.pk, details=f'tura={tour.pk}')
+        notify_badges(badge_events.ATTENDANCE, [reg.user, *club_admin_users(tour.club)])
+    return reg, already
 
 
 def save_report(request, pk, data):

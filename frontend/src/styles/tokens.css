@@ -32,6 +32,9 @@
   --fun-peach: #ff9e7a;
   --fun-ink: #1d2330;     /* obrisi crtanih elemenata */
   --fun-paper: #fffdf7;   /* papir naljepnica */
+  /* QR kod: isti u obje teme (čitač treba taman kod na svijetloj podlozi) */
+  --qr-dark: #111418;
+  --qr-light: #ffffff;
 
   /* maskota Frosti */
   --frosti-fur: #ffffff;

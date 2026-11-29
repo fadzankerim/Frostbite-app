@@ -12,6 +12,7 @@ import { Confetti } from '../components/Confetti';
 import { Notice } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
+import { QrCode } from '../components/QrCode';
 import { SceneArt } from '../components/SceneArt';
 import { TourFeedback } from '../components/TourFeedback';
 import { DifficultyBadge, TourCard } from '../components/TourCard';
@@ -38,9 +39,10 @@ function StatusChip({ status, label }: { status: string; label: string }) {
 // --- Moje prijave -------------------------------------------------------------------
 function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?: (id: number) => void; pending?: boolean }) {
   const [confirming, setConfirming] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const title = r.tour.public ? <Link className="row-title" to={`/ture/${r.tour.id}`}>{r.tour.name}</Link> : <span className="row-title">{r.tour.name}</span>;
   return (
-    <li className={`reg-row${r.feedback ? ' has-feedback' : ''}`}>
+    <li className={`reg-row${r.feedback || r.checkin ? ' has-feedback' : ''}`}>
       <div className="reg-art"><SceneArt seed={r.tour.id} difficulty={r.tour.difficulty.code} /></div>
       <div className="reg-main">
         <DifficultyBadge code={r.tour.difficulty.code} label={r.tour.difficulty.label} />
@@ -50,6 +52,12 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
       <div className="reg-side">
         <StatusChip status={r.status} label={r.attendance ?? r.label} />
         {r.tour.cancelled && <span className="status-chip status-err">Tura otkazana</span>}
+        {r.checkin && (r.checkin.present
+          ? <span className="status-chip status-ok">Prisustvo potvrđeno ✓</span>
+          : (
+            <button type="button" className={`btn btn-sm ${showQr ? 'btn-ghost' : 'btn-accent'}`} aria-expanded={showQr}
+              onClick={() => setShowQr((v) => !v)}>{showQr ? 'Sakrij QR' : 'QR za prisustvo'}</button>
+          ))}
         {onCancel && r.tour.public && r.status === 'PRIJAVLJEN' && (
           <a className="btn btn-sm btn-ghost" href={calendarHref(r.tour.id)} download>Kalendar</a>
         )}
@@ -63,6 +71,17 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirming(true)}>Odjavi se</button>
         ))}
       </div>
+      {r.checkin && !r.checkin.present && showQr && (
+        <div className="checkin-panel">
+          <QrCode value={r.checkin.token} label={`QR kod za prisustvo na turi ${r.tour.name}`} />
+          <div className="checkin-text">
+            <strong>Pokažite kod vodiču na polasku.</strong>
+            <p className="muted">Vodič ga skenira kamerom i odmah ste označeni kao prisutni. Na terenu često nema signala:
+              napravite snimak ekrana prije polaska, kod se ne mijenja.</p>
+            <p className="field-hint">Kod ne sadrži lične podatke i važi samo kod vodiča ove ture, na dan ture.</p>
+          </div>
+        </div>
+      )}
       {r.feedback && <TourFeedback registrationId={r.id} state={r.feedback} />}
     </li>
   );

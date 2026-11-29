@@ -1,0 +1,39 @@
+/* QR kod za prisustvo: prikaz planinaru i skener za vodiča */
+.qr-bg { fill: var(--qr-light); }
+.qr-fg { fill: var(--qr-dark); }
+.qr-code { display: block; max-width: 100%; height: auto; border-radius: var(--radius); border: 1.5px solid var(--fun-ink); }
+
+/* planinar: kod ispod reda prijave */
+.checkin-panel {
+  grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center;
+  border-top: 1px dashed var(--line); padding-top: 12px; animation: rise 260ms var(--ease) both;
+}
+.checkin-panel p { margin: 0; }
+.checkin-text { display: grid; gap: 8px; }
+@media (max-width: 560px) {
+  .checkin-panel { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+}
+
+/* vodič: skener */
+.qr-scanner { display: grid; gap: 10px; justify-items: start; padding: 14px; border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); background: var(--surface); }
+.qr-viewfinder {
+  position: relative; width: min(100%, 420px); aspect-ratio: 1; overflow: hidden;
+  border-radius: var(--radius); border: 1.5px solid var(--fun-ink); background: var(--fun-ink);
+}
+.qr-viewfinder video { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 300ms var(--ease); }
+.qr-viewfinder.is-ready video { opacity: 1; }
+.qr-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--fun-paper); }
+/* okvir i linija koja klizi (ukras; gasi se uz smanjeno kretanje) */
+.qr-frame { position: absolute; inset: 18%; border: 3px solid var(--fun-sun); border-radius: var(--radius); pointer-events: none; }
+.qr-frame > span {
+  position: absolute; inset: 0 6%; border-top: 2px solid var(--fun-sun);
+  animation: qr-sweep 1.8s ease-in-out infinite alternate;
+}
+@keyframes qr-sweep { from { transform: translateY(4%); } to { transform: translateY(96%); } }
+@media (prefers-reduced-motion: reduce) { .qr-frame > span { animation: none; } }
+.qr-feedback { margin: 0; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--line); font-size: 0.92rem; min-height: 2.6em; }
+.qr-feedback.is-ok { background: var(--fun-mint); border-color: var(--fun-ink); color: var(--fun-ink); animation: qr-pop 300ms var(--ease-bounce); }
+.qr-feedback.is-info { background: var(--fun-sun); border-color: var(--fun-ink); color: var(--fun-ink); }
+.qr-feedback.is-error { background: var(--danger-soft); border-color: var(--danger); color: var(--ink); }
+@keyframes qr-pop { from { transform: scale(0.96); } }
+.qr-scanner-error { margin: 0; color: var(--ink); }

@@ -1,10 +1,10 @@
 // Panel vodiča: ture koje vodi, ture bez vodiča, učesnici, prisustvo i izvještaj (F15-F20).
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { ApiError } from '../api/client';
 import {
-  useGuideApply, useGuideAttendance, useGuideClose, useGuideDashboard, useGuideReport, useGuideTour,
+  useGuideApply, useGuideAttendance, useGuideCheckIn, useGuideClose, useGuideDashboard, useGuideReport, useGuideTour,
   type GuideTour, type GuideTourBrief, type Participant,
 } from '../api/guide';
 import { parseId } from '../api/public';
@@ -16,8 +16,12 @@ import { SceneArt } from '../components/SceneArt';
 import { DifficultyBadge } from '../components/TourCard';
 import { TourWeather } from '../components/TourWeather';
 import { countdown, formatDateTime, formatLong, telHref } from '../lib/format';
+import type { ScanFeedback } from '../components/QrScanner';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
+
+// skener (kamera i jsQR) se učitava tek kad ga vodič otvori
+const QrScanner = lazy(() => import('../components/QrScanner'));
 
 function Phone({ value }: { value: string }) {
   if (!value) return <span className="muted">—</span>;
@@ -130,7 +134,21 @@ function AttendanceAndReport({ t, report }: { t: GuideTour; report: ReturnType<t
   const [present, setPresent] = useState<Set<number>>(
     () => new Set(registered.filter((p) => p.attendance === 'PRISUSTVOVAO').map((p) => p.id)));
   const attendance = useGuideAttendance(t.id);
+  const checkIn = useGuideCheckIn(t.id);
+  const [scanning, setScanning] = useState(false);
   const [text, setText] = useState('');
+
+  // QR kod: server odmah upisuje prisustvo; ovdje se samo označi kvačica u listi
+  const { mutateAsync: sendCode } = checkIn;
+  const onScan = useCallback(async (code: string): Promise<ScanFeedback> => {
+    try {
+      const res = await sendCode(code);
+      setPresent((s) => new Set(s).add(res.registrationId));
+      return { kind: res.already ? 'info' : 'ok', text: res.already ? res.detail : `✓ ${res.detail}` };
+    } catch (e) {
+      return { kind: 'error', text: e instanceof ApiError ? e.detail : 'Prisustvo nije sačuvano. Pokušajte ponovo.' };
+    }
+  }, [sendCode]);
 
   function toggle(id: number) {
     setPresent((s) => {
@@ -152,9 +170,20 @@ function AttendanceAndReport({ t, report }: { t: GuideTour; report: ReturnType<t
     <>
       <div className="section-head">
         <h2 className="section-title">Prisustvo <span className="mono muted">{present.size}/{registered.length}</span></h2>
-        <button type="button" className="btn btn-accent btn-sm" disabled={attendance.isPending}
-          onClick={() => attendance.mutate({ present: [...present] })}>Sačuvaj prisustvo</button>
+        <span className="row-actions">
+          <button type="button" className="btn btn-ghost btn-sm" aria-expanded={scanning} onClick={() => setScanning((v) => !v)}>
+            {scanning ? 'Zatvori skener' : 'Skeniraj QR'}
+          </button>
+          <button type="button" className="btn btn-accent btn-sm" disabled={attendance.isPending}
+            onClick={() => attendance.mutate({ present: [...present] })}>Sačuvaj prisustvo</button>
+        </span>
       </div>
+      {scanning && (
+        <Suspense fallback={<p className="muted"><span className="spinner" aria-hidden="true" /> Učitavanje skenera…</p>}>
+          <QrScanner onScan={onScan} onClose={() => setScanning(false)} />
+        </Suspense>
+      )}
+      <p className="field-hint">Skenirani planinari se odmah čuvaju kao prisutni. Na kraju sačuvajte listu: ko nije označen, nije došao.</p>
       {attendance.isSuccess && <Notice kind="ok">{attendance.data.detail}</Notice>}
       {attendance.error instanceof ApiError && <Notice kind="error">{attendance.error.detail}</Notice>}
       <ul className="participant-list">

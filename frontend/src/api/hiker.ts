@@ -14,6 +14,8 @@ export type Registration = {
   canCancel?: boolean;
   /** ocjena ture nakon povratka (samo u historiji, samo za prisutne); null = nije moguća */
   feedback?: FeedbackState | null;
+  /** QR kod za prisustvo (sedmicu prije polaska do kraja ture, samo prijavljeni) */
+  checkin?: { token: string; present: boolean };
   tour: {
     id: number; name: string; startAt: string; club: { id: number; name: string };
     difficulty: { code: DifficultyCode; label: string }; cancelled: boolean; public: boolean;

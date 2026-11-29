@@ -54,3 +54,10 @@ export const useGuideApply = (id: number) => useGuideAction<undefined>(id, 'appl
 export const useGuideClose = (id: number) => useGuideAction<undefined>(id, 'close');
 export const useGuideAttendance = (id: number) => useGuideAction<{ present: number[] }>(id, 'attendance');
 export const useGuideReport = (id: number) => useGuideAction<{ text: string }>(id, 'report');
+
+export type CheckInResult = { registrationId: number; name: string; already: boolean; detail: string };
+/** QR kod za prisustvo: označava jednog učesnika odmah na serveru. Bez osvježavanja ture, da
+ *  lokalno stanje liste prisustva (još nesačuvane kvačice) ostane netaknuto. */
+export function useGuideCheckIn(id: number) {
+  return useMutation({ mutationFn: (code: string) => api.post<CheckInResult>(`/api/guide/tours/${id}/checkin/`, { code }) });
+}

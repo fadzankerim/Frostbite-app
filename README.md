@@ -192,7 +192,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET | `/api/tours/stats/` | zbirne brojke za početnu |
 | GET | `/api/clubs/`, `/api/clubs/<id>/` | odobrena društva, javni profil i njihove ture |
 | POST | `/api/tours/<id>/register/` | prijava na turu (puna tura → lista čekanja) · planinar; opciono `{"source"}` iz `?izvor=` (facebook, instagram, whatsapp, viber, email; ostalo = direktno) |
-| GET | `/api/me/registrations/` | vlastite prijave (predstojeće sa `canCancel`, historija sa `feedback`: može li se ocijeniti, do kada, vlastita ocjena) · planinar |
+| GET | `/api/me/registrations/` | vlastite prijave (predstojeće sa `canCancel`, historija sa `feedback`: može li se ocijeniti, do kada, vlastita ocjena; `checkin`: QR kod za prisustvo sedmicu prije polaska do kraja ture) · planinar |
 | POST | `/api/me/registrations/<id>/cancel/` | odjava do roka; prvi sa liste čekanja dobija mjesto · planinar |
 | POST | `/api/me/registrations/<id>/feedback/` | `{"rating": 1-5, "comment"}`: ocjena ture nakon povratka; samo prisutni, do 30 dana od polaska, izmjena do roka · planinar |
 | GET, POST | `/api/selection/` | odabir više tura (sesija, dijeli se sa starim stranicama); POST `{"tourId"}` |
@@ -218,6 +218,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET | `/api/guide/tours/<id>/` | učesnici sa ličnim podacima (samo odobreni vodič, do 7 dana nakon ture; pristup se bilježi) |
 | GET | `/api/guide/tours/<id>/weather/` | prognoza za turu koju vodič vodi (i kad prijave nisu otvorene) · vodič |
 | POST | `/api/guide/tours/<id>/apply/` · `close/` · `attendance/` · `report/` | prijava za vođenje, zatvaranje prijava, prisustvo `{"present": [id]}`, izvještaj `{"text"}` |
+| POST | `/api/guide/tours/<id>/checkin/` | `{"code"}`: QR kod planinara (potpisan, `tours/checkin.py`) → prisutan; samo vodič ture, na dan ture; kod tuđe ture 400 bez podataka o osobi |
 | GET | `/api/manage/` | društva kojima korisnik upravlja · admin društva |
 | GET | `/api/manage/<c>/` | analitika društva (faze, popunjenost, procjena prihoda, serije po mjesecu, prijave po izvoru i prosjek ocjena u 90 dana) |
 | GET, POST | `/api/manage/<c>/tours/` | ture društva; kreiranje (uvijek NACRT; ruta kao lista `[lat, lng]`, najviše 500 tačaka) |
@@ -267,6 +268,9 @@ i generisane crtane ilustracije planina na karticama tura i društava (`SceneArt
 
 U Dockeru se frontend gradi u Nginx image-u (`npm ci`, pa `npm run build`); build pada ako `check` ne prođe.
 Nove pakete instalirati samo u verzijama starijim od 14 dana: `npm install --before=YYYY-MM-DD <paket>`.
+QR kod za prisustvo koristi `uqr` (crtanje matrice kao SVG) i `jsqr` (čitanje sa kamere, učitava se tek
+kad vodič otvori skener); oba bez ovisnosti. Kamera je dozvoljena samo vlastitom originu
+(`Permissions-Policy: camera=(self)`), a slika se obrađuje samo u pregledaču.
 
 ## Demo nalozi
 
@@ -386,6 +390,7 @@ cd frontend && npx playwright show-report e2e-report    # izvještaj s tragovima
 | `auth.spec.ts` | generička poruka greške, zaključavanje naloga, registracija bez otkrivanja naloga, odjava gasi sesiju, promjena lozinke gasi ostale sesije, `?next=` ne vodi na drugi domen |
 | `security.spec.ts` | HTTP→HTTPS, sigurnosna zaglavlja (bez duplikata), kolačići, CSRF i Origin, samo JSON, prava po ulogama, IDOR (404), nacrt nije javan, sistemski admin ne vidi lične podatke, nema source mapa ni skrivenih datoteka |
 | `hiker.spec.ts`, `guide.spec.ts`, `admin.spec.ts`, `system.spec.ts` | glavni tokovi svake uloge u pregledaču i zabranjene stranice za tu ulogu |
+| `checkin.spec.ts` | QR kod za prisustvo s lažnom kamerom (Chromium čita y4m video s kodom planinara); `Permissions-Policy` dozvoljava kameru samo vlastitom originu |
 
 `seed_e2e` odbija da radi bez `FROSTBITE_E2E=1` i nad bazom čije ime ne završava na `_e2e`, pa se
 ne može slučajno pokrenuti nad pravom bazom.

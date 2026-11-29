@@ -125,6 +125,21 @@ class GuideAttendanceView(ApiView):
         return Response({'detail': 'Prisustvo je sačuvano.', 'present': count})
 
 
+class GuideCheckInView(ApiView):
+    """QR kod za prisustvo: {"code": "..."} -> učesnik je prisutan (tours/checkin.py)."""
+    permission_classes = [IsGuide]
+
+    def post(self, request, pk):
+        code = request.data.get('code') if isinstance(request.data, dict) else None
+        try:
+            reg, already = svc.check_in(request._request, pk, code)
+        except svc.GuideError as e:
+            return _err(e)
+        name = reg.user.get_full_name()
+        return Response({'registrationId': reg.pk, 'name': name, 'already': already,
+                         'detail': f'{name} je već označen/a kao prisutan/na.' if already else f'{name}: prisutan/na.'})
+
+
 class GuideReportView(ApiView):
     """F20 - izvještaj sa ture: {"text": "..."}; tura postaje ODRŽANA."""
     permission_classes = [IsGuide]

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 
 import { displayName, useLogout, useMe, type User } from '../api/auth';
 import { useSelection } from '../api/hiker';
+import { AvatarArt } from './AvatarArt';
 import { BadgeNotifier } from './Badges';
 import { SessionIndicator } from './SessionIndicator';
 import { Bell } from './Bell';
@@ -16,10 +17,6 @@ export function Logo() {
       <path className="logo-snow" d="M10.2 13 L12 10 L13.8 13" />
     </svg>
   );
-}
-
-function initialsOf(user: User): string {
-  return ((user.firstName[0] ?? '') + (user.lastName[0] ?? '')).toUpperCase() || (user.email[0] ?? '?').toUpperCase();
 }
 
 /** Meni korisnika: profil, prijave, članstva, odjava. Zatvara se klikom van, Escape-om i promjenom stranice. */
@@ -50,12 +47,13 @@ function UserMenu({ user, onLogout, pending }: { user: User; onLogout: () => voi
     <div className="user-menu" ref={ref}>
       <button type="button" className="user-btn" aria-expanded={open} aria-haspopup="true" aria-controls="user-menu-list"
         onClick={() => setOpen((o) => !o)}>
-        <span className="avatar sticker mono" aria-hidden="true">{initialsOf(user)}</span>
+        <AvatarArt code={user.avatar} size={30} />
         <span className="nav-user">{displayName(user)}</span>
         <span className="caret" aria-hidden="true">▾</span>
       </button>
       <div id="user-menu-list" className={`user-dropdown${open ? ' is-open' : ''}`}>
-        <NavLink to="/profil" className="menu-item">Profil</NavLink>
+        <NavLink to="/profil" className="menu-item">Moj profil</NavLink>
+        <NavLink to="/postavke" className="menu-item">Postavke</NavLink>
         {hiker && <NavLink to="/moje-prijave" className="menu-item">Moje prijave</NavLink>}
         {hiker && <NavLink to="/moja-clanstva" className="menu-item">Moja članstva</NavLink>}
         <button type="button" className="menu-item menu-logout" onClick={onLogout} disabled={pending}>Odjava</button>

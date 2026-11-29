@@ -39,7 +39,7 @@ def _base_context(user, category):
     cat = BY_CODE[category]
     return {
         'first_name': user.first_name,
-        'settings_url': link('/profil#obavjestenja'),
+        'settings_url': link('/postavke/obavjestenja'),
         'unsubscribe_url': None if cat.security else link(f'/obavjestenja/odjava?t={unsubscribe_token(user, category)}'),
         'note': settings.FROSTBITE_EMAIL_NOTE,
     }

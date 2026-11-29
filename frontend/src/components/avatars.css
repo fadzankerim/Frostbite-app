@@ -1,0 +1,47 @@
+/* Avatari planinara (AvatarArt) - pune boje iz tokena */
+.avatar-art { display: block; flex: none; overflow: visible; }
+.av-bg { stroke: none; }
+.av-bg-sky { fill: var(--fun-sky); }
+.av-bg-mint { fill: var(--fun-mint); }
+.av-bg-sun { fill: var(--fun-sun); }
+.av-bg-lilac { fill: var(--fun-lilac); }
+.av-bg-peach { fill: var(--fun-peach); }
+.av-bg-anon { fill: var(--paper-2); }
+.av-ring-outline { fill: none; stroke: var(--fun-ink); stroke-width: 2.5; }
+.av-stroke { stroke: var(--fun-ink); stroke-width: 2; stroke-linejoin: round; }
+.av-line { fill: none; stroke: var(--fun-ink); stroke-width: 1.8; stroke-linecap: round; }
+.av-ink { fill: var(--fun-ink); }
+.av-glint { fill: var(--av-white); }
+.av-white { fill: var(--av-white); }
+.av-cream { fill: var(--av-cream); }
+.av-blush { fill: var(--frosti-blush); opacity: 0.8; }
+.av-frosti-fur { fill: var(--frosti-fur); }
+.av-frosti-face { fill: var(--frosti-face); }
+.av-cap { fill: var(--frosti-hat); }
+.av-cap-ski { fill: var(--fun-lilac); }
+.av-goggle { fill: var(--fun-sky); }
+.av-gold { fill: var(--av-gold); }
+.av-gold-dark { fill: var(--av-gold-dark); }
+.av-gem { fill: var(--fun-coral); stroke: var(--fun-ink); stroke-width: 1.2; }
+.av-fox { fill: var(--av-fox); }
+.av-owl { fill: var(--av-owl); }
+.av-owl-light { fill: var(--av-owl-light); }
+.av-beak { fill: var(--av-beak); }
+.av-hedgehog { fill: var(--av-hedgehog); }
+.av-skin { fill: var(--av-skin); }
+.av-bear { fill: var(--av-bear); }
+.av-bear-light { fill: var(--av-bear-light); }
+.av-wolf { fill: var(--av-wolf); }
+.av-wolf-light { fill: var(--av-wolf-light); }
+.av-chamois { fill: var(--av-chamois); }
+.av-chamois-dark { fill: var(--av-chamois-dark); }
+.av-horn { fill: none; stroke: var(--av-chamois-dark); stroke-width: 3; stroke-linecap: round; }
+.av-lynx { fill: var(--av-lynx); }
+.av-tuft { stroke: var(--fun-ink); stroke-width: 2.4; stroke-linecap: round; }
+.av-spot { fill: var(--av-spot); }
+.av-snow { fill: var(--av-snow); }
+.av-ring circle { fill: none; stroke: var(--av-spot); stroke-width: 1.6; }
+.av-nose-pink { fill: var(--fun-coral); }
+.av-eagle { fill: var(--av-eagle); }
+.av-anon { fill: var(--ink-3); }
+.avatar-art.is-locked { filter: grayscale(1); opacity: 0.45; }

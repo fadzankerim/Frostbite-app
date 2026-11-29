@@ -74,7 +74,7 @@ test('promjena lozinke odjavljuje ostale sesije', async ({ page }) => {
   expect((await other.get('/api/me/profile/')).status()).toBe(200);
 
   await loginOk(page, USERS.password);
-  await page.goto('/profil');
+  await page.goto('/postavke/sigurnost');
   await page.getByLabel('Trenutna lozinka').fill(PASSWORD);
   await page.getByLabel('Nova lozinka', { exact: true }).fill('Nova-Planinska-Lozinka-9');
   await page.getByLabel('Ponovite novu lozinku').fill('Nova-Planinska-Lozinka-9');

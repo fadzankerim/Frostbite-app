@@ -35,8 +35,8 @@ test.describe('planinar2', () => {
     expect((await r.json() as Json).detail).toContain('samo za članove');
   });
 
-  test('profil: izmjena telefona', async ({ page }) => {
-    await page.goto('/profil');
+  test('postavke: izmjena telefona', async ({ page }) => {
+    await page.goto('/postavke/licni-podaci');
     await page.getByLabel('Telefon', { exact: true }).fill('061 555 444');
     await page.getByRole('button', { name: 'Sačuvaj profil' }).click();
     await expect(page.getByText('Profil je sačuvan.')).toBeVisible();

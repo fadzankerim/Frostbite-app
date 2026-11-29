@@ -21,6 +21,7 @@ from rest_framework.response import Response
 from audit.log import audit
 from frostbite.api import ApiView, form_errors
 from notifications import events as notifications
+from profiles import avatars
 
 from .forms import BosnianPasswordChangeForm, LoginForm, ProfileForm, RegistrationForm
 from .permissions import is_club_admin, is_guide
@@ -41,6 +42,7 @@ def user_payload(user):
             'email': user.email,
             'firstName': user.first_name,
             'lastName': user.last_name,
+            'avatar': avatars.shown(user.avatar, avatars.HIKER_BY_CODE, avatars.DEFAULT_HIKER),
             'roles': {
                 'systemAdmin': user.is_system_admin,
                 'clubAdmin': is_club_admin(user),

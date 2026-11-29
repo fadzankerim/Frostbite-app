@@ -30,6 +30,7 @@ def export_data(user):
             'zdravstveneNapomene': user.health_notes,
             'saglasnostZaZdravstveneNapomene': _dt(user.health_consent_at), 'registrovan': _dt(user.date_joined),
             'zadnjaPrijava': _dt(user.last_login),
+            'avatar': user.avatar, 'profilVidljivSuucesnicima': user.profile_public,
         },
         'prijaveNaTure': [{
             'tura': r.tour.name, 'drustvo': r.tour.club.name, 'polazak': _dt(r.tour.start_at),

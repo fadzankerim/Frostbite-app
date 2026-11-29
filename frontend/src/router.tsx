@@ -16,6 +16,10 @@ import { SystemAuditTab, SystemClubsTab, SystemDashboardTab, SystemLayout, Syste
 import { MyMembershipsPage, MyRegistrationsPage, SelectionPage } from './pages/HikerPages';
 import { HomePage } from './pages/HomePage';
 import { ProfilePage } from './pages/ProfilePage';
+import {
+  SettingsDataTab, SettingsIndex, SettingsLayout, SettingsNotificationsTab, SettingsPersonalTab, SettingsProfileTab,
+  SettingsSecurityTab,
+} from './pages/SettingsPages';
 import { UnsubscribePage } from './pages/UnsubscribePage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ErrorPage, ForbiddenPage, NotFoundPage } from './pages/StatusPages';
@@ -39,6 +43,18 @@ export const router = createBrowserRouter(
         { path: 'registracija', element: <GuestOnly><RegisterPage /></GuestOnly> },
         { path: 'lozinka/zaboravljena', element: <GuestOnly><PasswordResetPage /></GuestOnly> },
         { path: 'profil', element: <RequireAuth><ProfilePage /></RequireAuth> },
+        {
+          path: 'postavke',
+          element: <RequireAuth><SettingsLayout /></RequireAuth>,
+          children: [
+            { index: true, element: <SettingsIndex /> },
+            { path: 'profil', element: <SettingsProfileTab /> },
+            { path: 'licni-podaci', element: <SettingsPersonalTab /> },
+            { path: 'sigurnost', element: <SettingsSecurityTab /> },
+            { path: 'obavjestenja', element: <SettingsNotificationsTab /> },
+            { path: 'podaci', element: <SettingsDataTab /> },
+          ],
+        },
         { path: 'obavjestenja/odjava', element: <UnsubscribePage /> },
         { path: 'odabir', element: <SelectionPage /> },
         { path: 'moje-prijave', element: <RequireHiker><MyRegistrationsPage /></RequireHiker> },

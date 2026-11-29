@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'notifications',
     'social',
     'weather',
+    'profiles',
 ]
 
 MIDDLEWARE = [

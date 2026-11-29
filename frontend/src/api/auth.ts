@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { api, setCsrfToken } from './client';
 
 export type Roles = { systemAdmin: boolean; clubAdmin: boolean; guide: boolean };
-export type User = { id: number; email: string; firstName: string; lastName: string; roles: Roles };
+export type User = { id: number; email: string; firstName: string; lastName: string; avatar: string; roles: Roles };
 export type Me = { authenticated: true; user: User } | { authenticated: false; user: null };
 
 export type LoginInput = { email: string; password: string };

@@ -32,6 +32,28 @@
   --fun-peach: #ff9e7a;
   --fun-ink: #1d2330;     /* obrisi crtanih elemenata */
   --fun-paper: #fffdf7;   /* papir naljepnica */
+  /* avatari (AvatarArt): crtane boje životinja, iste u obje teme */
+  --av-fox: #f28b3a;
+  --av-cream: #fff3e2;
+  --av-bear: #8b5e3c;
+  --av-bear-light: #d9b38c;
+  --av-wolf: #8f9aa8;
+  --av-wolf-light: #e8ecf1;
+  --av-owl: #b98a4f;
+  --av-owl-light: #f3dfbf;
+  --av-hedgehog: #6f5240;
+  --av-skin: #f2d0a9;
+  --av-chamois: #a8743f;
+  --av-chamois-dark: #3b2a1e;
+  --av-lynx: #d6a866;
+  --av-snow: #e3e8ed;
+  --av-spot: #5b6470;
+  --av-eagle: #6e4b2e;
+  --av-beak: #f6c343;
+  --av-gold: #f4c542;
+  --av-gold-dark: #c4921c;
+  --av-white: #ffffff;
+  --av-nose: #2a2f3a;
   /* QR kod: isti u obje teme (čitač treba taman kod na svijetloj podlozi) */
   --qr-dark: #111418;
   --qr-light: #ffffff;

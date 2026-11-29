@@ -16,7 +16,7 @@ export function UnsubscribePage() {
   const token = params.get('t') ?? '';
   const unsub = useUnsubscribe();
   const { data: me } = useMe();
-  const settingsLink = me?.authenticated ? '/profil#obavjestenja' : `/prijava?next=${encodeURIComponent('/profil#obavjestenja')}`;
+  const settingsLink = me?.authenticated ? '/postavke/obavjestenja' : `/prijava?next=${encodeURIComponent('/postavke/obavjestenja')}`;
   const valid = token.length > 0 && token.length < 500;
 
   return (

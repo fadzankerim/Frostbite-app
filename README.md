@@ -201,6 +201,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/clubs/<id>/membership/` | zahtjev za članstvo · planinar |
 | GET | `/api/me/memberships/` | vlastita članstva i zahtjevi · planinar |
 | GET, POST | `/api/clubs/request/` | zahtjev za registraciju društva (najviše jedan na čekanju) · planinar |
+| GET, PUT | `/api/me/avatar/` | nivo i iskustvo (`profiles/levels.py`, samo iz potvrđenih podataka) i katalog avatara; PUT `{"avatar"}` samo za otključan avatar |
 | GET, PUT | `/api/me/profile/` | vlastiti profil (email, uloge i status se ne mogu mijenjati) |
 | POST | `/api/me/password/` | promjena lozinke uz staru; ostale sesije se odjavljuju |
 | POST | `/api/me/export/` | `{"password"}` → svi vlastiti podaci kao JSON (uključuje zdravstvene napomene); bilježi se |

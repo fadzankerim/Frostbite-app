@@ -47,6 +47,9 @@ class User(AbstractBaseUser):
     locked_until = models.DateTimeField(null=True, blank=True)
     # nalog obrisan na zahtjev korisnika (accounts/deletion.py): lični podaci su anonimizovani
     deleted_at = models.DateTimeField(null=True, blank=True)
+    # profil planinara (profiles/): crtani avatar iz kataloga i vidljivost suučesnicima
+    avatar = models.CharField('avatar', max_length=30, default='frosti')
+    profile_public = models.BooleanField('profil vidljiv suučesnicima', default=True)
 
     objects = UserManager()
 

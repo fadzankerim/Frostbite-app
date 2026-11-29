@@ -55,7 +55,7 @@ export function PrivacyPage() {
             <li><strong>Opciono, ako ih unesete:</strong> telefon, hitni kontakt (ime i telefon).</li>
             <li>
               <strong>Zdravstvene napomene</strong> (npr. alergije): posebno osjetljiv podatak. Čuvamo ih <strong>samo uz vašu
-              izričitu saglasnost</strong>, koju dajete i povlačite na <Link className="link" to="/profil">profilu</Link>.
+              izričitu saglasnost</strong>, koju dajete i povlačite na <Link className="link" to="/postavke/licni-podaci">Postavke → Lični podaci</Link>.
               Povlačenjem saglasnosti napomene se brišu.
             </li>
             <li><strong>Aktivnost u aplikaciji:</strong> prijave na ture i prisustvo, članstva u društvima, uloge (vodič, admin društva), bedževi, postavke obavještenja.</li>
@@ -113,7 +113,7 @@ export function PrivacyPage() {
         <section>
           <h2>7. Vaša prava</h2>
           <ul>
-            <li><strong>Pristup i prenosivost:</strong> preuzmite sve svoje podatke na <Link className="link" to="/profil#moji-podaci">profilu → Moji podaci</Link>.</li>
+            <li><strong>Pristup i prenosivost:</strong> preuzmite sve svoje podatke na <Link className="link" to="/postavke/podaci">Postavke → Moji podaci</Link>.</li>
             <li><strong>Ispravka:</strong> lične podatke mijenjate na profilu.</li>
             <li><strong>Brisanje:</strong> nalog trajno brišete na profilu → Moji podaci.</li>
             <li><strong>Povlačenje saglasnosti</strong> za zdravstvene napomene, bilo kada, na profilu.</li>

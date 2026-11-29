@@ -10,7 +10,8 @@ test.describe('planinar', () => {
   test('postavke obavještenja: promjena se čuva, sigurnosna je zaključana', async ({ page }) => {
     // admin test je planinaru2 odobrio članstvo (novi bedž): modal bi se otvorio usred klika
     await (await apiAs('hiker2')).post('/api/me/badges/seen/');
-    await page.goto('/profil#obavjestenja');
+    await page.goto('/profil#obavjestenja');                 // stari link iz emailova vodi na postavke
+    await expect(page).toHaveURL(/\/postavke\/obavjestenja$/);
     const section = page.locator('#obavjestenja');
     await expect(section.getByRole('heading', { name: 'Obavještenja na email' })).toBeVisible();
     await expect(section.getByText('Uvijek uključeno')).toBeVisible();

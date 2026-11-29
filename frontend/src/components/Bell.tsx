@@ -109,7 +109,7 @@ export function Bell() {
         )}
         {items.length > 0 && <ul className="bell-list">{items.map((n) => <Item key={n.id} n={n} onOpen={onOpen} />)}</ul>}
         <footer className="bell-foot">
-          <Link to="/profil#obavjestenja" className="link" onClick={() => setOpen(false)}>Postavke obavještenja</Link>
+          <Link to="/postavke/obavjestenja" className="link" onClick={() => setOpen(false)}>Postavke obavještenja</Link>
         </footer>
       </section>
     </div>

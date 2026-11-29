@@ -20,7 +20,7 @@ test('zdravstvene napomene samo uz saglasnost; povlačenje ih briše', async ({ 
   expect((await anon.post('/api/auth/register/', {
     email, firstName: 'Amila', lastName: 'Saglasnost', phone: '', password: pw, passwordConfirm: pw,
   })).status()).toBe(201);
-  await loginOk(page, email, pw, '/profil');
+  await loginOk(page, email, pw, '/postavke/licni-podaci');
 
   const notes = page.getByLabel('Zdravstvene napomene', { exact: true });
   const consent = page.getByLabel(/Dajem izričitu saglasnost/);

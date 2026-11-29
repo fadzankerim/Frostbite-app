@@ -4,6 +4,7 @@ from django.urls import path
 from badges import api as badges_api
 from clubs import api as clubs_api
 from notifications import api as notifications_api
+from profiles import api as profiles_api
 from tours import api_hiker
 
 from . import api
@@ -15,6 +16,7 @@ urlpatterns = [
     path('password/', api.PasswordChangeView.as_view(), name='password'),
     path('export/', api.ExportView.as_view(), name='export'),
     path('delete/', api.DeleteAccountView.as_view(), name='delete'),
+    path('avatar/', profiles_api.MyAvatarView.as_view(), name='avatar'),
     path('registrations/', api_hiker.MyRegistrationsView.as_view(), name='registrations'),
     path('registrations/<int:pk>/cancel/', api_hiker.CancelRegistrationView.as_view(), name='cancel'),
     path('registrations/<int:pk>/feedback/', api_hiker.FeedbackView.as_view(), name='feedback'),

@@ -15,6 +15,7 @@ import { Loading } from '../components/guards';
 import { SceneArt } from '../components/SceneArt';
 import { DifficultyBadge, TourCard } from '../components/TourCard';
 import { formatDateTime, formatLong, formatPrice } from '../lib/format';
+import { calendarHref } from '../lib/share';
 import './pages.css';
 
 function Empty({ text, cta }: { text: string; cta?: { to: string; label: string } }) {
@@ -48,6 +49,9 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
       <div className="reg-side">
         <StatusChip status={r.status} label={r.attendance ?? r.label} />
         {r.tour.cancelled && <span className="status-chip status-err">Tura otkazana</span>}
+        {onCancel && r.tour.public && r.status === 'PRIJAVLJEN' && (
+          <a className="btn btn-sm btn-ghost" href={calendarHref(r.tour.id)} download>Kalendar</a>
+        )}
         {onCancel && r.canCancel && (confirming ? (
           <span className="confirm-inline">
             <span className="label-mono">Sigurno?</span>

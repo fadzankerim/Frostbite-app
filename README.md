@@ -186,6 +186,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET | `/api/tours/` | javne ture (`?q, difficulty, club, date_from, date_to`; neispravan filter → 400) |
 | GET | `/api/tours/<id>/` | detalji javne ture (ruta, vodiči samo imenom, vlastita prijava) |
 | GET | `/api/tours/<id>/gpx/` | ruta javne ture kao GPX datoteka |
+| GET | `/api/tours/<id>/calendar.ics` | javna tura kao događaj za kalendar (iCalendar, podsjetnik 12 h prije) |
 | GET | `/api/tours/filters/` | težine i odobrena društva za filtere |
 | GET | `/api/tours/stats/` | zbirne brojke za početnu |
 | GET | `/api/clubs/`, `/api/clubs/<id>/` | odobrena društva, javni profil i njihove ture |

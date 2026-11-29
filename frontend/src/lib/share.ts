@@ -27,6 +27,9 @@ export function shareHref(network: ShareNetwork, text: string, link: string, sub
   }
 }
 
+/** „Dodaj u kalendar“: iCalendar datoteka javne ture (server je pravi; samo GET, bez prijave). */
+export const calendarHref = (tourId: number) => `/api/tours/${tourId}/calendar.ics`;
+
 /** Broj znakova (kodne tačke, kao Pythonov len() na serveru): 📅 je jedan znak, a ne dvije UTF-16 jedinice. */
 export const charCount = (text: string) => [...text].length;
 

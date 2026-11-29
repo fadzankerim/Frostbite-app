@@ -601,7 +601,7 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
 | Ideja | Korist | Trud |
 |---|---|---|
 | ~~**Obavještenja u aplikaciji** (zvono u zaglavlju)~~ | urađeno, korak P8 | |
-| **Kalendar (.ics)** uz potvrdu prijave i link „Dodaj u kalendar“ | planinar ne zaboravi turu | mali |
+| ~~**Kalendar (.ics)**~~ | urađeno, korak P13: `tours/ics.py`; „Dodaj u kalendar“ nakon prijave, na turi, u „Moje prijave“ i u emailu potvrde | |
 | **QR kod za prisustvo**: planinar pokaže QR, vodič skenira | brža evidencija na terenu | srednji (kamera, CSP) |
 | **Vremenska prognoza** za dan i mjesto ture | sigurnost; vodič lakše odluči o otkazivanju | srednji (vanjski API, cache na serveru) |
 | ~~**Analitika izvora prijava**~~ (`?izvor=facebook`) | urađeno, korak P10: `TourRegistration.source` (samo poznate vrijednosti, `tours/sources.py`), zbirno na pregledu društva (90 dana) i u detaljima ture; `?izvor=` preživljava prijavu na nalog preko `next=` | |

@@ -15,6 +15,7 @@ import { ShareTour } from '../components/ShareTour';
 import { MapView } from '../components/MapView';
 import { DifficultyBadge, SpotsBar } from '../components/TourCard';
 import { countdown, formatLong, formatNumber, formatPrice, toDms } from '../lib/format';
+import { calendarHref } from '../lib/share';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
 
@@ -57,6 +58,7 @@ function RegisterPanel({ t }: { t: TourDetail }) {
         {!waiting && <Confetti seed={t.id} />}
         <Frosti mood={waiting ? 'think' : 'happy'} size={96} />
         <strong>{waiting ? 'Upisani ste na listu čekanja.' : 'Prijavljeni ste! Vidimo se na stazi.'}</strong>
+        {!waiting && <a className="btn btn-accent btn-block" href={calendarHref(t.id)} download>Dodaj u kalendar</a>}
         <Link className="btn btn-ghost btn-block" to="/moje-prijave">Moje prijave</Link>
       </div>
     );
@@ -65,6 +67,7 @@ function RegisterPanel({ t }: { t: TourDetail }) {
     return (
       <>
         <Notice kind="ok">{t.myRegistration.status === 'PRIJAVLJEN' ? 'Prijavljeni ste na ovu turu.' : 'Na listi ste čekanja.'}</Notice>
+        {t.myRegistration.status === 'PRIJAVLJEN' && <a className="btn btn-ghost btn-block" href={calendarHref(t.id)} download>Dodaj u kalendar</a>}
         <Link className="btn btn-ghost btn-block" to="/moje-prijave">Moje prijave</Link>
       </>
     );

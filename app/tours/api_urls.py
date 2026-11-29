@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import api, api_hiker
 from .gpx import tour_gpx
+from .ics import tour_calendar
 
 app_name = 'api_tours'
 
@@ -11,5 +12,6 @@ urlpatterns = [
     path('stats/', api.TourStatsView.as_view(), name='stats'),
     path('<int:pk>/', api.TourDetailView.as_view(), name='detail'),
     path('<int:pk>/gpx/', tour_gpx, name='gpx'),
+    path('<int:pk>/calendar.ics', tour_calendar, name='calendar'),
     path('<int:pk>/register/', api_hiker.TourRegisterView.as_view(), name='register'),
 ]

@@ -41,8 +41,21 @@ test.describe('prijava s izvorom', () => {
 
     await page.goto(`/ture/${id}?izvor=viber`);
     await page.getByRole('button', { name: /Prijavi se|Upiši me na listu čekanja/ }).click();
-    await expect(page.getByRole('status').filter({ hasText: /Prijavljeni ste|listu čekanja/ })).toBeVisible();
+    const done = page.getByRole('status').filter({ hasText: /Prijavljeni ste|listu čekanja/ });
+    await expect(done).toBeVisible();
     expect(await viber()).toBe(before + 1);
+
+    // "Dodaj u kalendar" (samo za potvrđenu prijavu, ne za listu čekanja)
+    if (await done.getByText('Prijavljeni ste').isVisible()) {
+      const cal = page.getByRole('link', { name: 'Dodaj u kalendar' });
+      await expect(cal).toHaveAttribute('href', `/api/tours/${id}/calendar.ics`);
+      const ics = await (await apiAs(null)).get(`/api/tours/${id}/calendar.ics`);
+      expect(ics.headers()['content-type']).toBe('text/calendar; charset=utf-8');
+      const text = await ics.text();
+      expect(text).toMatch(/^BEGIN:VCALENDAR\r\n/);
+      expect(text).toContain(`URL:https://localhost:8443/ture/${id}`);
+      expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    }
 
     // detalji ture: uvijek iste kategorije (nepoznat izvor je "direktno"); planinar ne vidi analitiku
     const hiker2 = await apiAs('hiker2');

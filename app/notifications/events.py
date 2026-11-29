@@ -74,7 +74,8 @@ def _participants_change(reg, action, urgent=False):
 def registration_created(reg):
     tour = reg.tour
     notify([reg.user], 'moje_ture', 'prijava_potvrda',
-           tour_context(tour, waitlist=reg.status == R.WAITLIST, url=link(f'/ture/{tour.pk}')))
+           tour_context(tour, waitlist=reg.status == R.WAITLIST, url=link(f'/ture/{tour.pk}'),
+                        calendar_url=link(f'/api/tours/{tour.pk}/calendar.ics')))
     if reg.status == R.REGISTERED:
         _participants_change(reg, 'Prijava')
         if _registered(tour) >= tour.max_participants:

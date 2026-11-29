@@ -64,7 +64,10 @@ export function GuideDashboardPage() {
   return (
     <section className="container page">
       <span className="label-mono">Vodič · Panel</span>
-      <h1 className="page-title">Vođenje tura</h1>
+      <div className="section-head">
+        <h1 className="page-title">Vođenje tura</h1>
+        <Link className="btn btn-sm btn-ghost" to="/vodic/kalendar">Kalendar sezone <span className="arrow" aria-hidden="true">→</span></Link>
+      </div>
 
       <h2 className="section-title">Ture koje vodim</h2>
       {myTours.length ? (

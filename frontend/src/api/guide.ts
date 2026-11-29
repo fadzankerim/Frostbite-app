@@ -1,6 +1,6 @@
 // Panel vodiča (F15-F20). Lični podaci učesnika se ne zadržavaju u kešu nakon napuštanja
 // stranice (gcTime: 0) i uvijek se ponovo dohvataju sa servera (koji bilježi svaki pristup).
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from './client';
 import type { DifficultyCode, LatLng } from './public';
@@ -29,6 +29,21 @@ export function useGuideDashboard() {
   return useQuery({ queryKey: DASH, queryFn: () => api.get<GuideDashboard>('/api/guide/') });
 }
 
+export type CalendarRole = 'led' | 'applied' | 'open';
+export type CalendarTour = GuideTourBrief & {
+  role: CalendarRole; durationH: number; lengthKm: number; elevationGainM: number; canOpen: boolean; canApply: boolean;
+};
+export type GuideCalendar = { month: string; tours: CalendarTour[]; summary: { led: number; km: number; elevation: number } };
+
+/** Kalendar vodiča za mjesec "YYYY-MM": ture koje vodi, prijave za vođenje i ture bez vodiča. */
+export function useGuideCalendar(month: string) {
+  return useQuery({
+    queryKey: ['guide', 'calendar', month],
+    queryFn: () => api.get<GuideCalendar>(`/api/guide/calendar/?month=${encodeURIComponent(month)}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useGuideTour(id: number | null) {
   return useQuery({
     queryKey: tourKey(id ?? 0),
@@ -46,6 +61,7 @@ function useGuideAction<V>(id: number, path: string) {
     onSettled: () => Promise.all([
       qc.invalidateQueries({ queryKey: tourKey(id) }),
       qc.invalidateQueries({ queryKey: DASH }),
+      qc.invalidateQueries({ queryKey: ['guide', 'calendar'] }),
     ]),
   });
 }

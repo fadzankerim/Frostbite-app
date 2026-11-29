@@ -5,6 +5,7 @@ import { Layout } from './components/Layout';
 import { LoginPage, PasswordResetPage, RegisterPage } from './pages/AuthPages';
 import { ClubDetailPage, ClubsPage } from './pages/ClubPages';
 import { ClubRequestPage } from './pages/ClubRequestPage';
+import { GuideCalendarPage } from './pages/GuideCalendarPage';
 import { GuideDashboardPage, GuideTourPage } from './pages/GuidePages';
 import {
   ManageDashboardTab, ManageGuidesTab, ManageIndexPage, ManageLayout, ManageMembersTab, ManageProfileTab,
@@ -43,6 +44,7 @@ export const router = createBrowserRouter(
         { path: 'moje-prijave', element: <RequireHiker><MyRegistrationsPage /></RequireHiker> },
         { path: 'moja-clanstva', element: <RequireHiker><MyMembershipsPage /></RequireHiker> },
         { path: 'vodic', element: <RequireRole role="guide"><GuideDashboardPage /></RequireRole> },
+        { path: 'vodic/kalendar', element: <RequireRole role="guide"><GuideCalendarPage /></RequireRole> },
         { path: 'vodic/ture/:id', element: <RequireRole role="guide"><GuideTourPage /></RequireRole> },
         { path: 'upravljanje', element: <RequireRole role="clubAdmin"><ManageIndexPage /></RequireRole> },
         {

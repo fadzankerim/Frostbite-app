@@ -6,6 +6,7 @@ app_name = 'api_guide'
 
 urlpatterns = [
     path('', api.GuideDashboardView.as_view(), name='dashboard'),
+    path('calendar/', api.GuideCalendarView.as_view(), name='calendar'),
     path('tours/<int:pk>/', api.GuideTourView.as_view(), name='tour'),
     path('tours/<int:pk>/apply/', api.GuideApplyView.as_view(), name='apply'),
     path('tours/<int:pk>/close/', api.GuideCloseView.as_view(), name='close'),

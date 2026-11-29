@@ -3,7 +3,7 @@
 Jedno mjesto za pravila, transakcije i audit; koristi ga JSON API (api_guide). Funkcije bacaju Http404 za ture koje korisnik ne smije vidjeti
 (isto kao nepostojeće) i GuideError za radnje koje nisu dozvoljene u trenutnom stanju.
 """
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.db import IntegrityError, transaction
 from django.db.models import Exists, OuterRef
@@ -70,6 +70,36 @@ def my_tours(user):
     """Ture koje korisnik vodi, dok traje pristup ličnim podacima."""
     since = timezone.now() - timedelta(days=PERSONAL_DATA_DAYS_AFTER)
     return led_tours(user).filter(start_at__gte=since).order_by('start_at')
+
+
+def month_range(year, month):
+    """Početak i kraj mjeseca u vremenskoj zoni aplikacije (Europe/Sarajevo)."""
+    start = timezone.make_aware(datetime(year, month, 1))
+    end = timezone.make_aware(datetime(year + (month == 12), month % 12 + 1, 1))
+    return start, end
+
+
+def calendar(user, year, month):
+    """Kalendar vodiča za jedan mjesec: ture koje vodi (`led`), ture za koje se prijavio za vođenje
+    (`applied`) i buduće ture vlastitih društava bez vodiča (`open`). Lista (tura, uloga)."""
+    start, end = month_range(year, month)
+    in_month = {'start_at__gte': start, 'start_at__lt': end}
+    led = list(led_tours(user).filter(**in_month))
+    seen = {t.pk for t in led}
+    applied = [tg.tour for tg in TourGuide.objects.filter(
+        user=user, status=TourGuide.Status.APPLIED, tour__club__in=guide_clubs(user),
+        tour__status__in=OPEN_STATUSES, **{f'tour__{k}': v for k, v in in_month.items()})
+        .select_related('tour', 'tour__club') if tg.tour_id not in seen]
+    seen |= {t.pk for t in applied}
+    opened = [t for t in open_tours(user).filter(**in_month) if t.pk not in seen]
+    rows = [(t, 'led') for t in led] + [(t, 'applied') for t in applied] + [(t, 'open') for t in opened]
+    return sorted(rows, key=lambda r: r[0].start_at)
+
+
+def can_open(tour, now=None):
+    """Da li vodič može otvoriti učesnike ture (isti uslovi kao get_led_tour)."""
+    now = now or timezone.now()
+    return tour.status != Tour.Status.CANCELLED and now <= tour.start_at + timedelta(days=PERSONAL_DATA_DAYS_AFTER)
 
 
 def apply(request, pk):

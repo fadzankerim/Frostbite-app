@@ -44,6 +44,12 @@ export function formatDate(iso: string): string {
 
 export const formatDay = (iso: string) => parts(iso).d;
 
+/** "2026-12-02" (dan u Sarajevu) */
+export function dayKey(iso: string): string {
+  const p = parts(iso);
+  return `${p.y}-${pad2(p.m)}-${p.d}`;
+}
+
 /** "08:00" */
 export function formatTime(iso: string): string {
   const p = parts(iso);

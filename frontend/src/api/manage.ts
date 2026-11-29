@@ -6,6 +6,7 @@ import type { ShareNetwork } from '../lib/share';
 import type { SocialNetwork } from '../lib/social';
 
 import { api } from './client';
+import type { PerceivedDifficulty } from './hiker';
 import type { DifficultyCode, LatLng } from './public';
 
 type Coded<T extends string = string> = { code: T; label: string };
@@ -25,7 +26,7 @@ export type Dashboard = {
   unguided: TourRow[]; upcoming: TourRow[];
   months: { label: string; people: number; money: number }[];
   sources: SourceCount[];
-  rating: { days: number; count: number; tours: number; average: number | null };
+  rating: { days: number; count: number; tours: number; average: number | null; difficulty: PerceivedCount[] };
 };
 /** Zbirni broj prijava po izvoru (?izvor=); bez ličnih podataka. */
 export type SourceCount = { code: 'facebook' | 'instagram' | 'whatsapp' | 'viber' | 'email' | 'direktno'; label: string; count: number };
@@ -46,9 +47,12 @@ export type ManageTour = TourRow & {
   feedback: TourFeedbackSummary;
 };
 /** Ocjene učesnika: samo zbirno i bez imena (server ne šalje ništa što vodi do osobe). */
+/** Koliko je učesnika turu doživjelo lakšom, kao navedeno ili težom (P24); samo zbirno. */
+export type PerceivedCount = { code: PerceivedDifficulty; label: string; count: number };
 export type TourFeedbackSummary = {
   count: number; average: number | null;
   distribution: { rating: number; count: number }[];
+  difficulty: PerceivedCount[];
   comments: { rating: number; text: string; date: string }[];
 };
 export type ClubAvatar = import('./profile').MyAvatar;
@@ -133,7 +137,11 @@ export type RouteStats = {
     gainM: number; lossM: number; maxM: number; minM: number; startM: number; steepestPct: number;
     profile: [number, number][]; attribution: string;
   };
-  suggested: { lengthKm: number; elevationGainM: number | null; durationH: number };
+  suggested: {
+    lengthKm: number; elevationGainM: number | null; durationH: number;
+    /** prijedlog težine po pravilima (terrain/difficulty.py) i razlozi za njega */
+    difficulty: DifficultyCode; difficultyReasons: string[];
+  };
 };
 
 /** POST jer ruta može imati 500 tačaka; ništa se ne čuva, pa se keš ne osvježava. */

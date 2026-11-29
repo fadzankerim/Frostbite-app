@@ -11,7 +11,7 @@ Rezultat je prijedlog za formu ture; admin uvijek može upisati svoje vrijednost
 """
 import math
 
-from . import dem
+from . import dem, difficulty
 
 STEP_M = 25
 SMOOTH_WINDOW = 5          # uzoraka (~125 m)
@@ -127,6 +127,7 @@ def route_stats(route):
             'attribution': dem.ATTRIBUTION,
         }
     walking = walking_time_h(length_km, gain, loss)
+    level, reasons = difficulty.suggest(walking, elevation)
     return {
         'lengthKm': round(length_km, 1),
         'walkingTimeH': round(walking, 1),
@@ -135,5 +136,7 @@ def route_stats(route):
             'lengthKm': round(length_km, 1),
             'elevationGainM': round(gain) if elevation else None,
             'durationH': round_half(walking),
+            'difficulty': level,
+            'difficultyReasons': reasons,
         },
     }

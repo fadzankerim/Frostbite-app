@@ -56,6 +56,7 @@ def state(reg, now=None):
         'until': window(reg.tour)[1].isoformat(),
         'rating': fb.rating if fb else None,
         'comment': fb.comment if fb else '',
+        'perceivedDifficulty': (fb.perceived_difficulty or None) if fb else None,
     }
 
 
@@ -70,11 +71,21 @@ def clean_comment(value):
     return text
 
 
-def save(request, reg_pk, rating, comment):
+def clean_perceived(value):
+    """Težina po osjećaju: jedna od šifri TourFeedback.Perceived ili prazno (pitanje nije obavezno)."""
+    if value in (None, ''):
+        return ''
+    if value not in TourFeedback.Perceived.values:
+        raise FeedbackError('Odgovor o težini nije ispravan.')
+    return value
+
+
+def save(request, reg_pk, rating, comment, perceived=None):
     """Upisuje ili mijenja ocjenu vlastite prijave. Tuđa ili nepostojeća prijava daje 404."""
     if not isinstance(rating, int) or isinstance(rating, bool) or not 1 <= rating <= 5:
         raise FeedbackError('Ocjena mora biti cijeli broj od 1 do 5.')
     comment = clean_comment(comment)
+    perceived = clean_perceived(perceived)
     with transaction.atomic():
         reg = (TourRegistration.objects.select_for_update().select_related('tour')
                .filter(user=request.user, pk=reg_pk).first())
@@ -84,7 +95,7 @@ def save(request, reg_pk, rating, comment):
             raise FeedbackError('Ovu turu ne možete ocijeniti: ocjenu daju samo prisutni učesnici, '
                                 f'nakon povratka i najkasnije {FEEDBACK_DAYS} dana nakon polaska.')
         fb, created = TourFeedback.objects.update_or_create(
-            registration=reg, defaults={'rating': rating, 'comment': comment})
+            registration=reg, defaults={'rating': rating, 'comment': comment, 'perceived_difficulty': perceived})
     audit(request, 'TURA_OCJENA' if created else 'TURA_OCJENA_IZMJENA', 'tour', reg.tour_id)
     return fb
 
@@ -92,6 +103,13 @@ def save(request, reg_pk, rating, comment):
 def _for_tours(tours):
     return TourFeedback.objects.filter(registration__tour__in=tours,
                                        registration__status=TourRegistration.Status.REGISTERED)
+
+
+def perceived_counts(qs):
+    """Koliko je učesnika turu doživjelo lakšom, kao navedeno ili težom (samo oni koji su odgovorili)."""
+    counts = dict(qs.exclude(perceived_difficulty='').values_list('perceived_difficulty')
+                  .annotate(c=Count('id')).values_list('perceived_difficulty', 'c'))
+    return [{'code': code, 'label': label, 'count': counts.get(code, 0)} for code, label in TourFeedback.Perceived.choices]
 
 
 def tour_summary(tour):
@@ -105,6 +123,7 @@ def tour_summary(tour):
         'count': agg['n'],
         'average': round(agg['avg'], 1) if agg['avg'] is not None else None,
         'distribution': [{'rating': i, 'count': dist.get(i, 0)} for i in range(1, 6)],
+        'difficulty': perceived_counts(qs),
         'comments': comments,
     }
 
@@ -115,4 +134,5 @@ def club_summary(club, days=90):
     tours = Tour.objects.filter(club=club, start_at__gte=since)
     agg = _for_tours(tours).aggregate(avg=Avg('rating'), n=Count('id'), t=Count('registration__tour', distinct=True))
     return {'days': days, 'count': agg['n'], 'tours': agg['t'],
-            'average': round(agg['avg'], 1) if agg['avg'] is not None else None}
+            'average': round(agg['avg'], 1) if agg['avg'] is not None else None,
+            'difficulty': perceived_counts(_for_tours(tours))}

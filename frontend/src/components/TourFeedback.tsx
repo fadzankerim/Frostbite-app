@@ -3,7 +3,8 @@
 import { useId, useState, type FormEvent } from 'react';
 
 import { ApiError } from '../api/client';
-import { useSaveFeedback, type FeedbackState } from '../api/hiker';
+import { useSaveFeedback, type FeedbackState, type PerceivedDifficulty } from '../api/hiker';
+import type { PerceivedCount } from '../api/manage';
 import { formatDate } from '../lib/format';
 
 import { Notice } from './forms';
@@ -49,18 +50,57 @@ function RatingInput({ value, onChange, name }: { value: number; onChange: (v: n
   );
 }
 
+const PERCEIVED: { code: PerceivedDifficulty; label: string }[] = [
+  { code: 'LAKSA', label: 'Lakša' }, { code: 'TACNA', label: 'Kao što je navedeno' }, { code: 'TEZA', label: 'Teža' },
+];
+
+/** „Koliko ti je tura bila teška?“ (P24): nije obavezno; drugi klik na isti odgovor ga poništava. */
+function PerceivedInput({ value, onChange, name }: { value: PerceivedDifficulty | null; onChange: (v: PerceivedDifficulty | null) => void; name: string }) {
+  return (
+    <fieldset className="perceived-input">
+      <legend className="field-label">Koliko vam je tura bila teška u odnosu na navedenu težinu? <span className="muted">(nije obavezno)</span></legend>
+      <div className="perceived-options">
+        {PERCEIVED.map((o) => (
+          <label key={o.code} className={`perceived-option${value === o.code ? ' is-on' : ''}`}>
+            <input type="radio" className="sr-only" name={name} value={o.code} checked={value === o.code}
+              onChange={() => onChange(o.code)} onClick={() => { if (value === o.code) onChange(null); }} />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Zbirno za admina društva: koliko je učesnika turu doživjelo lakšom, kao navedeno ili težom. */
+export function PerceivedSummary({ counts }: { counts: PerceivedCount[] }) {
+  const total = counts.reduce((n, c) => n + c.count, 0);
+  if (!total) return null;
+  return (
+    <p className="perceived-summary">
+      <span className="label-mono">Težina po osjećaju učesnika</span>
+      {counts.map((c) => (
+        <span key={c.code} className={`perceived-chip perceived-${c.code.toLowerCase()}`}>
+          {c.label} <span className="mono">{c.count}</span>
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /** Ocjena jedne prijave u historiji: poziv, forma, ili vlastita ocjena (kad je rok prošao). */
 export function TourFeedback({ registrationId, state }: { registrationId: number; state: FeedbackState }) {
   const save = useSaveFeedback();
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(state.rating ?? 0);
   const [comment, setComment] = useState(state.comment);
+  const [perceived, setPerceived] = useState<PerceivedDifficulty | null>(state.perceivedDifficulty);
   const id = useId();
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!rating) return;
-    save.mutate({ registrationId, rating, comment }, { onSuccess: () => setOpen(false) });
+    save.mutate({ registrationId, rating, comment, perceivedDifficulty: perceived }, { onSuccess: () => setOpen(false) });
   }
 
   if (!open) {
@@ -76,7 +116,7 @@ export function TourFeedback({ registrationId, state }: { registrationId: number
         )}
         {state.canRate && (
           <button type="button" className={`btn btn-sm ${state.rating ? 'btn-ghost' : 'btn-accent'}`}
-            onClick={() => { setRating(state.rating ?? 0); setComment(state.comment); save.reset(); setOpen(true); }}>
+            onClick={() => { setRating(state.rating ?? 0); setComment(state.comment); setPerceived(state.perceivedDifficulty); save.reset(); setOpen(true); }}>
             {state.rating ? 'Izmijeni' : 'Ocijeni turu'}
           </button>
         )}
@@ -88,6 +128,7 @@ export function TourFeedback({ registrationId, state }: { registrationId: number
   return (
     <form className="feedback-form" onSubmit={submit} aria-label="Ocjena ture">
       <RatingInput value={rating} onChange={setRating} name={`${id}-rating`} />
+      <PerceivedInput value={perceived} onChange={setPerceived} name={`${id}-perceived`} />
       <div className="field">
         <label className="field-label" htmlFor={`${id}-comment`}>Komentar (nije obavezan)</label>
         <textarea id={`${id}-comment`} className="input textarea" rows={3} maxLength={COMMENT_MAX} value={comment}

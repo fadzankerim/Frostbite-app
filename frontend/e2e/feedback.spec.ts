@@ -41,6 +41,8 @@ test.describe('planinar ocjenjuje turu', () => {
     await form.locator('label').filter({ hasText: '5 – Odlično' }).click();   // klik na zvjezdicu
     await expect(five).toBeChecked();
     await form.getByLabel('Komentar (nije obavezan)').fill('Odličan vodič i pogled s vrha!');
+    await form.locator('label').filter({ hasText: 'Teža' }).click();          // težina po osjećaju (P24)
+    await expect(form.getByRole('radio', { name: 'Teža' })).toBeChecked();
     await form.getByRole('button', { name: 'Pošalji ocjenu' }).click();
     await expect(row.getByText('Hvala! Ocjenu vidi samo vaše društvo, bez vašeg imena.')).toBeVisible();
     await expect(row.getByRole('img', { name: 'Ocjena 5 od 5' })).toBeVisible();
@@ -50,6 +52,7 @@ test.describe('planinar ocjenjuje turu', () => {
     const fb = ((await (await api.get(apiPath)).json()) as Json).feedback;
     expect(fb.count).toBeGreaterThanOrEqual(2);
     expect(JSON.stringify(fb)).not.toMatch(/Dževad|planinar1|planinar2|Planinar/);
+    expect((fb.difficulty as { code: string; count: number }[]).find((d) => d.code === 'TEZA')!.count).toBeGreaterThanOrEqual(1);
 
     const admin = await page.context().browser()!.newContext({ storageState: statePath('admin'), ignoreHTTPSErrors: true });
     const adminPage = await admin.newPage();
@@ -57,6 +60,7 @@ test.describe('planinar ocjenjuje turu', () => {
     const section = adminPage.getByRole('region', { name: 'Ocjene učesnika ture' });
     await expect(section.getByText('Odličan vodič i pogled s vrha!')).toBeVisible();
     await expect(section.getByText('Spust je bio predug za početnike.')).toBeVisible();
+    await expect(section.getByText('Težina po osjećaju učesnika')).toBeVisible();
     await expect(section).not.toContainText('Dževad');
     await admin.close();
   });

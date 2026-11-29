@@ -39,6 +39,7 @@ def export_data(user):
         } for r in regs],
         'ocjeneTura': [{
             'tura': f.registration.tour.name, 'ocjena': f.rating, 'komentar': f.comment,
+            'tezina': f.get_perceived_difficulty_display() or None,
             'ocijenjeno': _dt(f.created_at), 'izmijenjeno': _dt(f.updated_at),
         } for f in TourFeedback.objects.filter(registration__user=user).select_related('registration__tour')
             .order_by('-created_at')],

@@ -10,6 +10,7 @@ from django.urls import reverse
 from panel.test_api_club import ClubApiBase
 
 from . import dem
+from .difficulty import suggest
 from .stats import haversine_m, route_stats, walking_time_h
 
 SIDE = 1201   # 3" pločica (manja od 1", brža za testove)
@@ -108,6 +109,40 @@ class StatsTests(DemCase):
 
     def test_empty(self):
         self.assertIsNone(route_stats([]))
+
+
+def elev(gain, steep=10, top=1500):
+    return {'gainM': gain, 'lossM': gain, 'maxM': top, 'minM': top - gain, 'startM': top - gain,
+            'steepestPct': steep, 'profile': [], 'attribution': ''}
+
+
+class DifficultyTests(SimpleTestCase):
+    def test_levels(self):
+        self.assertEqual(suggest(2.3, elev(200))[0], 'LAKA')            # šetnja
+        self.assertEqual(suggest(4.0, elev(600))[0], 'SREDNJA')          # 12 km, 600 m
+        self.assertEqual(suggest(5.2, elev(800, top=2067))[0], 'SREDNJA')  # Bjelašnica iz Babinog dola
+        self.assertEqual(suggest(5.1, elev(1147, steep=82, top=1952))[0], 'TESKA')   # Treskavica
+        self.assertEqual(suggest(8.0, elev(1500))[0], 'TESKA')
+        self.assertEqual(suggest(9.5, elev(1700))[0], 'VRLO_TESKA')
+        self.assertEqual(suggest(7.5, elev(1400, steep=60))[0], 'VRLO_TESKA')
+
+    def test_without_elevation_uses_time_only(self):
+        self.assertEqual(suggest(2.0, None), ('LAKA', ['~2 h hoda bez pauza']))
+        self.assertEqual(suggest(7.5, None)[0], 'TESKA')
+
+    def test_reasons(self):
+        code, reasons = suggest(5.1, elev(1147, steep=82, top=1952))
+        self.assertEqual(reasons, ['1 147 m uspona', '~5,1 h hoda bez pauza', 'vrlo strmi dijelovi (do 82 %)',
+                                   'najviša tačka 1 952 m'])
+        self.assertEqual(suggest(8.0, elev(300))[1][0], '~8 h hoda bez pauza')   # odlučuje vrijeme
+
+    def test_in_route_stats(self):
+        with override_settings(DEM_DIR=tempfile.gettempdir() + '/nema-dem'):
+            dem.reset_cache()
+            s = route_stats([[42.5, 18.5], [42.6, 18.5]])
+        dem.reset_cache()
+        self.assertEqual(s['suggested']['difficulty'], 'LAKA')
+        self.assertTrue(s['suggested']['difficultyReasons'])
 
 
 class FormulaTests(SimpleTestCase):

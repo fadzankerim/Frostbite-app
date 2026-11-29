@@ -101,6 +101,38 @@ class HikerFeedbackTests(FeedbackBase):
         self.assertFalse(TourFeedback.objects.exists())
 
 
+class PerceivedDifficultyTests(FeedbackBase):
+    def test_optional_answer_saved_changed_and_cleared(self):
+        self.login(self.hiker)
+        r = self.rate(self.reg.pk, {'rating': 4, 'perceivedDifficulty': 'TEZA'})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['perceivedDifficulty'], 'TEZA')
+        self.assertEqual(TourFeedback.objects.get(registration=self.reg).perceived_difficulty, 'TEZA')
+        self.assertEqual(self.history()[self.reg.pk]['feedback']['perceivedDifficulty'], 'TEZA')
+        self.assertEqual(self.rate(self.reg.pk, {'rating': 4, 'perceivedDifficulty': 'TACNA'}).status_code, 200)
+        self.assertEqual(TourFeedback.objects.get(registration=self.reg).perceived_difficulty, 'TACNA')
+        self.assertEqual(self.rate(self.reg.pk, {'rating': 4}).status_code, 200)            # bez odgovora
+        self.assertEqual(self.history()[self.reg.pk]['feedback']['perceivedDifficulty'], None)
+
+    def test_invalid_answer(self):
+        self.login(self.hiker)
+        for bad in ['teza', 'X', 3, ['TEZA'], {'a': 1}, True]:
+            self.assertEqual(self.rate(self.reg.pk, {'rating': 4, 'perceivedDifficulty': bad}).status_code, 400, bad)
+        self.assertFalse(TourFeedback.objects.exists())
+
+    def test_admin_sees_counts_only(self):
+        other = User.objects.create_user('o@p.ba', PW, first_name='Drugi', last_name='Planinar')
+        reg2 = TourRegistration.objects.create(tour=self.tA, user=other, attendance=PRESENT)
+        TourFeedback.objects.create(registration=self.reg, rating=5, perceived_difficulty='TEZA')
+        TourFeedback.objects.create(registration=reg2, rating=3, perceived_difficulty='TEZA')
+        self.login(self.adminA)
+        fb = self.c.get(reverse('api_manage:tour', args=[self.A.pk, self.tA.pk])).json()['feedback']
+        self.assertEqual({d['code']: d['count'] for d in fb['difficulty']}, {'LAKSA': 0, 'TACNA': 0, 'TEZA': 2})
+        d = self.c.get(reverse('api_manage:dashboard', args=[self.A.pk])).json()['rating']
+        self.assertEqual({x['code']: x['count'] for x in d['difficulty']}, {'LAKSA': 0, 'TACNA': 0, 'TEZA': 2})
+        self.assertNotIn('Drugi', json.dumps(fb))
+
+
 class ClubFeedbackTests(FeedbackBase):
     def setUp(self):
         super().setUp()
@@ -138,7 +170,7 @@ class ClubFeedbackTests(FeedbackBase):
         self.c.force_login(self.hiker)
         data = self.c.post(reverse('api_me:export'), json.dumps({'password': PW}),
                            content_type='application/json').json()
-        self.assertEqual([(o['ocjena'], o['komentar']) for o in data['ocjeneTura']], [(5, 'Super vodič')])
+        self.assertEqual([(o['ocjena'], o['komentar'], o['tezina']) for o in data['ocjeneTura']], [(5, 'Super vodič', None)])
         r = self.c.post(reverse('api_me:delete'), json.dumps({'password': PW, 'confirm': True}),
                         content_type='application/json')
         self.assertEqual(r.status_code, 200, r.content)

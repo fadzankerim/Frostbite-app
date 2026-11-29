@@ -194,7 +194,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/tours/<id>/register/` | prijava na turu (puna tura → lista čekanja) · planinar; opciono `{"source"}` iz `?izvor=` (facebook, instagram, whatsapp, viber, email; ostalo = direktno) |
 | GET | `/api/me/registrations/` | vlastite prijave (predstojeće sa `canCancel`, historija sa `feedback`: može li se ocijeniti, do kada, vlastita ocjena; `checkin`: QR kod za prisustvo sedmicu prije polaska do kraja ture) · planinar |
 | POST | `/api/me/registrations/<id>/cancel/` | odjava do roka; prvi sa liste čekanja dobija mjesto · planinar |
-| POST | `/api/me/registrations/<id>/feedback/` | `{"rating": 1-5, "comment"}`: ocjena ture nakon povratka; samo prisutni, do 30 dana od polaska, izmjena do roka · planinar |
+| POST | `/api/me/registrations/<id>/feedback/` | `{"rating": 1-5, "comment", "perceivedDifficulty": "LAKSA" \| "TACNA" \| "TEZA" \| null}`: ocjena ture nakon povratka (težina po osjećaju nije obavezna); samo prisutni, do 30 dana od polaska, izmjena do roka · planinar |
 | GET, POST | `/api/selection/` | odabir više tura (sesija, dijeli se sa starim stranicama); POST `{"tourId"}` |
 | DELETE | `/api/selection/<id>/` | ukloni turu iz odabira |
 | POST | `/api/selection/confirm/` | prijava na sve odabrane ture, rezultat po turi · planinar |
@@ -226,7 +226,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/guide/tours/<id>/checkin/` | `{"code"}`: QR kod planinara (potpisan, `tours/checkin.py`) → prisutan; samo vodič ture, na dan ture; kod tuđe ture 400 bez podataka o osobi |
 | GET | `/api/manage/` | društva kojima korisnik upravlja · admin društva |
 | GET | `/api/manage/<c>/` | analitika društva (faze, popunjenost, procjena prihoda, serije po mjesecu, prijave po izvoru i prosjek ocjena u 90 dana) |
-| POST | `/api/manage/<c>/route-stats/` | proračun iz rute za formu ture: dužina, uspon i spust, najviša i najniža tačka, najstrmiji dio, profil visine, prijedlog trajanja (DIN 33466); ništa se ne čuva; `elevation` je `null` bez pločica visina |
+| POST | `/api/manage/<c>/route-stats/` | proračun iz rute za formu ture: dužina, uspon i spust, najviša i najniža tačka, najstrmiji dio, profil visine, prijedlog trajanja (DIN 33466) i težine s razlozima (`terrain/difficulty.py`); ništa se ne čuva; `elevation` je `null` bez pločica visina |
 | GET, POST | `/api/manage/<c>/tours/` | ture društva; kreiranje (uvijek NACRT; ruta kao lista `[lat, lng]`, najviše 500 tačaka) |
 | GET, PUT | `/api/manage/<c>/tours/<id>/` | detalji (prijave samo imenom i statusom; ocjene učesnika zbirno i bez imena) i izmjena (samo nacrt/objavljena/zatvorena) |
 | GET | `/api/manage/<c>/tours/<id>/weather/` | prognoza za turu društva · admin društva |

@@ -53,6 +53,12 @@ test('uvoz GPX-a sam popuni dužinu i trajanje, a ručna vrijednost ostaje', asy
   await panel.getByRole('button', { name: 'Primijeni na parametre' }).click();
   await expect(page.getByLabel('Trajanje (h)')).not.toHaveValue('7');
   await expect(panel.getByRole('button', { name: 'Primijeni na parametre' })).toHaveCount(0);
+  // prijedlog težine (P24): 11 km po Igmanu nikad nije „vrlo teška“, pa dugme mora ponuditi drugu
+  await page.getByLabel('Težina').selectOption('VRLO_TESKA');
+  await expect(panel).toContainText('Prijedlog težine');
+  await panel.getByRole('button', { name: /Postavi težinu/ }).click();
+  await expect(page.getByLabel('Težina')).not.toHaveValue('VRLO_TESKA');
+  await expect(panel.getByRole('button', { name: /Postavi težinu/ })).toHaveCount(0);
 });
 
 test('ponovi turu: kopija je novi nacrt s budućim terminom, original ostaje', async ({ page }) => {

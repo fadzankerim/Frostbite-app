@@ -21,8 +21,12 @@ export type Registration = {
     difficulty: { code: DifficultyCode; label: string }; cancelled: boolean; public: boolean;
   };
 };
-export type FeedbackState = { canRate: boolean; until: string; rating: number | null; comment: string };
-export type FeedbackInput = { registrationId: number; rating: number; comment: string };
+/** Težina po osjećaju učesnika u odnosu na navedenu (P24); pitanje nije obavezno. */
+export type PerceivedDifficulty = 'LAKSA' | 'TACNA' | 'TEZA';
+export type FeedbackState = {
+  canRate: boolean; until: string; rating: number | null; comment: string; perceivedDifficulty: PerceivedDifficulty | null;
+};
+export type FeedbackInput = { registrationId: number; rating: number; comment: string; perceivedDifficulty: PerceivedDifficulty | null };
 export type Selection = { max: number; ids: number[]; tours: TourSummary[] };
 export type ConfirmResult = { tourId: number; name: string; ok: boolean; status?: RegStatus; label?: string; detail?: string };
 export type Membership = {
@@ -79,8 +83,9 @@ export function useCancelRegistration() {
 export function useSaveFeedback() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ registrationId, rating, comment }: FeedbackInput) =>
-      api.post<{ rating: number; comment: string; detail: string }>(`/api/me/registrations/${registrationId}/feedback/`, { rating, comment }),
+    mutationFn: ({ registrationId, rating, comment, perceivedDifficulty }: FeedbackInput) =>
+      api.post<{ rating: number; comment: string; detail: string }>(`/api/me/registrations/${registrationId}/feedback/`,
+        { rating, comment, perceivedDifficulty }),
     onSettled: () => qc.invalidateQueries({ queryKey: KEYS.registrations }),
   });
 }

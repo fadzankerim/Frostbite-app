@@ -141,8 +141,15 @@ class TourReport(models.Model):
 class TourFeedback(models.Model):
     """Ocjena ture nakon povratka (tours/feedback.py). Vezana je za prijavu, pa je može dati samo
     prisutni učesnik, i to jednom. Vidi je samo admin društva, uvijek bez imena."""
+    class Perceived(models.TextChoices):
+        EASIER = 'LAKSA', 'Lakša nego navedeno'
+        AS_STATED = 'TACNA', 'Kao što je navedeno'
+        HARDER = 'TEZA', 'Teža nego navedeno'
+
     registration = models.OneToOneField(TourRegistration, on_delete=models.CASCADE, related_name='feedback')
     rating = models.PositiveSmallIntegerField('ocjena', validators=[MinValueValidator(1), MaxValueValidator(5)])
+    # težina po osjećaju učesnika u odnosu na navedenu (P24); služi za kalibraciju prijedloga težine
+    perceived_difficulty = models.CharField('težina po osjećaju', max_length=5, choices=Perceived.choices, blank=True)
     comment = models.TextField('komentar', max_length=1000, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)

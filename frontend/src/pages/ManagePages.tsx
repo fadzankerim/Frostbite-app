@@ -21,7 +21,7 @@ import { RouteStatsPanel } from '../components/RouteStats';
 import { SceneArt } from '../components/SceneArt';
 import { SocialIcon } from '../components/SocialLinks';
 import { DifficultyBadge } from '../components/TourCard';
-import { RatingStars } from '../components/TourFeedback';
+import { PerceivedSummary, RatingStars } from '../components/TourFeedback';
 import { TourWeather } from '../components/TourWeather';
 import { formatDate, formatDateTime, formatLong, formatNumber, formatPrice, plural } from '../lib/format';
 import { SOCIAL_NETWORKS, type SocialNetwork } from '../lib/social';
@@ -193,6 +193,7 @@ export function ManageDashboardTab() {
             <span className="muted"> · {x.rating.count} {plural(x.rating.count, ['ocjena', 'ocjene', 'ocjena'])} na {x.rating.tours} {plural(x.rating.tours, ['turi', 'ture', 'tura'])}</span>
           </p>
         ) : <p className="muted">Još nema ocjena u ovom periodu.</p>}
+        <PerceivedSummary counts={x.rating.difficulty} />
         <p className="field-hint">Ocjene daju samo prisutni učesnici, nakon povratka. Vidi ih samo društvo, uvijek bez imena.</p>
       </section>
       <section className="source-section">
@@ -387,7 +388,8 @@ function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel, dead
       <div className="card-form form">
         <h2>Ruta</h2>
         <RouteEditor value={f.route} onChange={set('route')} error={errors.route} />
-        <RouteStatsPanel stats={route.stats} pending={route.pending} error={route.error} differs={route.differs} onApply={route.apply} />
+        <RouteStatsPanel stats={route.stats} pending={route.pending} error={route.error} differs={route.differs} onApply={route.apply}
+          difficulty={f.difficulty} onDifficulty={set('difficulty')} />
       </div>
 
       <div className="card-form form">
@@ -644,6 +646,7 @@ function FeedbackSummary({ f }: { f: TourFeedbackSummary }) {
           ))}
         </ul>
       </div>
+      <PerceivedSummary counts={f.difficulty} />
       {f.comments.length > 0 && (
         <ul className="feedback-comments" aria-label="Komentari učesnika">
           {f.comments.map((c, i) => (

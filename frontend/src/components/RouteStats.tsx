@@ -1,7 +1,9 @@
 // Podaci izračunati iz rute (dužina, uspon, spust, najviša tačka, najstrmiji dio) uz mali profil
 // visine. Vrijednosti su prijedlog za formu ture; admin ih može primijeniti ili zadržati svoje.
 import type { RouteStats } from '../api/manage';
+import type { DifficultyCode } from '../api/public';
 import { formatNumber } from '../lib/format';
+import { DifficultyBadge } from './TourCard';
 import './route-stats.css';
 
 const W = 320;
@@ -29,8 +31,12 @@ export function ElevationSpark({ profile, label }: { profile: [number, number][]
   );
 }
 
-export function RouteStatsPanel({ stats, pending, error, differs, onApply }: {
+const DIFFICULTY_LABEL: Record<DifficultyCode, string> = { LAKA: 'Laka', SREDNJA: 'Srednja', TESKA: 'Teška', VRLO_TESKA: 'Vrlo teška' };
+
+export function RouteStatsPanel({ stats, pending, error, differs, onApply, difficulty, onDifficulty }: {
   stats: RouteStats | undefined; pending: boolean; error: boolean; differs: boolean; onApply: () => void;
+  /** trenutno izabrana težina u formi i postavljanje predložene (P24: samo prijedlog, admin odlučuje) */
+  difficulty: DifficultyCode; onDifficulty: (d: DifficultyCode) => void;
 }) {
   if (error) return <p className="muted field-hint">Podatke o ruti trenutno nije moguće izračunati.</p>;
   if (!stats) return pending ? <p className="muted field-hint" aria-live="polite">Računam podatke o ruti…</p> : null;
@@ -55,6 +61,17 @@ export function RouteStatsPanel({ stats, pending, error, differs, onApply }: {
         )}
         <li><strong className="mono">{formatNumber(s.durationH)} h</strong><span className="label-mono">Hodanje bez pauza</span></li>
       </ul>
+      <div className="route-difficulty">
+        <span>
+          Prijedlog težine: <DifficultyBadge code={s.difficulty} label={DIFFICULTY_LABEL[s.difficulty]} />
+          <span className="muted"> · {s.difficultyReasons.join(' · ')}</span>
+        </span>
+        {s.difficulty !== difficulty && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onDifficulty(s.difficulty)}>
+            Postavi težinu: {DIFFICULTY_LABEL[s.difficulty]}
+          </button>
+        )}
+      </div>
       {e && <ElevationSpark profile={e.profile} label={`Profil visine: od ${formatNumber(e.minM)} do ${formatNumber(e.maxM)} m`} />}
       <p className="muted route-stats-note">
         {e ? `Trajanje po normi DIN 33466 (4 km/h, 300 m/h uspona, 500 m/h spusta), bez pauza. ${e.attribution}.`

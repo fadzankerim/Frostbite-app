@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { DifficultyCode, LatLng, TourSummary } from '../api/public';
 import { formatDateTime, formatDay, formatMonth, formatNumber, spotsText } from '../lib/format';
 import { clearDash } from '../lib/svg';
+import { FitTag } from './FitTag';
 import { SceneArt } from './SceneArt';
 import './tours.css';
 
@@ -94,6 +95,7 @@ export function TourCard({ tour, onHover, index = 0 }: Props) {
           <div className="tour-card-top">
             <DifficultyBadge code={tour.difficulty.code} label={tour.difficulty.label} />
             {tour.membersOnly && <span className="label-mono tag">Samo članovi</span>}
+            <FitTag tourId={tour.id} />
           </div>
           <h3 className="tour-card-title">{tour.name}</h3>
           <p className="tour-card-meta muted">

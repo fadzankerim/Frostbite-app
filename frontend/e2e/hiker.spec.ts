@@ -70,3 +70,29 @@ plainTest('novi bedž: modal nakon prve prijave na turu, pa se više ne pojavlju
   await page.reload();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test.describe('planinar1: prikladno za mene', () => {
+  test.use({ storageState: statePath('hiker') });
+
+  test('prikladno za mene: oznake iz potvrđenog iskustva, razlozi na stranici ture', async ({ page, browser }) => {
+  await page.goto('/ture');
+  await expect(page.locator('.fit-tag').first()).toBeVisible();
+  const card = page.locator('article.tour-card').filter({ hasText: 'Treskavica: Pakleni zub' });
+  await expect(card.locator('.fit-tag')).toHaveText(/Izazov/);       // 1300 m uspona, najveći dosad 800 m
+  await card.getByRole('link').click();
+  const note = page.getByRole('region', { name: 'Prikladno za mene' });
+  await expect(note).toContainText('Izazov za vas');
+  await expect(note).toContainText('veći uspon nego dosad (1 300 m; vaš najveći 800 m)');
+
+  // anonimno (prazna sesija; inače kontekst naslijedi sesiju iz test.use): bez oznaka i bez zahtjeva
+  const anon = await browser.newContext({ ignoreHTTPSErrors: true, storageState: { cookies: [], origins: [] } });
+  const anonPage = await anon.newPage();
+  const fitCalls: string[] = [];
+  anonPage.on('request', (r) => { if (r.url().includes('/api/me/tour-fit/')) fitCalls.push(r.url()); });
+  await anonPage.goto('/ture');
+  await expect(anonPage.locator('article.tour-card').first()).toBeVisible();
+  await expect(anonPage.locator('.fit-tag')).toHaveCount(0);
+  expect(fitCalls).toEqual([]);
+  await anon.close();
+});
+});

@@ -13,6 +13,7 @@ import { Loading } from '../components/guards';
 import { SceneArt } from '../components/SceneArt';
 import { ShareTour } from '../components/ShareTour';
 import { ElevationProfile } from '../components/ElevationProfile';
+import { FitNote, FitTag } from '../components/FitTag';
 import { MapView } from '../components/Map';
 import { ParticipantsStrip } from '../components/Participants';
 import { TourWeather } from '../components/TourWeather';
@@ -141,6 +142,7 @@ export function TourDetailPage() {
           <DifficultyBadge code={t.difficulty.code} label={t.difficulty.label} />
           {t.membersOnly && <span className="label-mono tag">Samo za članove</span>}
           {left && <span className="label-mono tag tag-accent">Polazak za {left}</span>}
+          <FitTag tourId={t.id} />
         </div>
         <h1 className="detail-title">{t.name}</h1>
         <p className="muted">
@@ -185,6 +187,8 @@ export function TourDetailPage() {
             <li><span className="mono altitude">{formatNumber(t.durationH)}<span className="altitude-unit"> h</span></span><span className="label-mono">Trajanje</span></li>
             <li><span className="mono altitude price">{formatPrice(t.price)}</span><span className="label-mono">Cijena</span></li>
           </ul>
+
+          <FitNote tourId={t.id} />
 
           {t.elevation && <ElevationProfile data={t.elevation} />}
 

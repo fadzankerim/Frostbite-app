@@ -8,10 +8,11 @@ from rest_framework.response import Response
 
 from accounts.models import User
 from audit.log import audit
-from frostbite.api import ApiView
+from frostbite.api import ApiView, IsHiker
 from tours.models import Tour
+from tours.queries import public_tours
 
-from . import avatars, levels, people
+from . import avatars, fit, levels, people
 
 
 def _avatar_payload(user):
@@ -80,3 +81,16 @@ class HikerProfileView(ApiView):
 
     def get(self, request, pk):
         return Response(people.profile(request.user, people.visible_profile(request.user, pk)))
+
+
+class MyTourFitView(ApiView):
+    """„Prikladno za mene“ (profiles/fit.py): za svaku javnu turu oznaka u zoni / izazov iz vlastitog
+    iskustva. Samo za prijavljenog planinara i samo za njega; javni API tura ostaje isti za sve."""
+    permission_classes = [IsHiker]
+
+    def get(self, request):
+        exp = fit.experience(request.user)
+        tours = {} if exp is None else {
+            str(t.pk): fit.assess(t, exp)
+            for t in public_tours().select_related(None).only('pk', 'difficulty', 'elevation_gain_m', 'length_km', 'duration_h')}
+        return Response({'experience': exp, 'tours': tours})

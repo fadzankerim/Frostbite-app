@@ -1,0 +1,9 @@
+/* „Prikladno za mene“ (P26): pune boje iz zabavne palete, tekst uvijek tamnom bojom obrisa. */
+.fit-tag { border-color: var(--fun-ink); color: var(--fun-ink); }
+.fit-tag.fit-zona { background: var(--fun-mint); }
+.fit-tag.fit-izazov { background: var(--fun-sun); }
+.fit-note { display: grid; gap: 6px; padding: 12px 14px; border: 1.5px solid var(--fun-ink); border-radius: var(--radius); box-shadow: 3px 3px 0 var(--fun-ink); color: var(--fun-ink); }
+.fit-note.fit-zona { background: var(--fun-mint); }
+.fit-note.fit-izazov { background: var(--fun-sun); }
+.fit-note ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 0.92rem; }
+.fit-note .fit-hint { color: var(--fun-ink); opacity: 0.8; font-size: 0.82rem; margin: 0; }

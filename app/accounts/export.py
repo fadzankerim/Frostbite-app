@@ -27,7 +27,8 @@ def export_data(user):
         'nalog': {
             'email': user.email, 'ime': user.first_name, 'prezime': user.last_name, 'telefon': user.phone,
             'hitniKontaktIme': user.emergency_contact_name, 'hitniKontaktTelefon': user.emergency_contact_phone,
-            'zdravstveneNapomene': user.health_notes, 'registrovan': _dt(user.date_joined),
+            'zdravstveneNapomene': user.health_notes,
+            'saglasnostZaZdravstveneNapomene': _dt(user.health_consent_at), 'registrovan': _dt(user.date_joined),
             'zadnjaPrijava': _dt(user.last_login),
         },
         'prijaveNaTure': [{

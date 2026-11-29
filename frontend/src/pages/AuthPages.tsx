@@ -156,6 +156,10 @@ export function RegisterPage() {
         <Field label="Ponovite lozinku" errors={errors.passwordConfirm}>
           {(p) => <PasswordInput {...p} value={form.passwordConfirm} onChange={set('passwordConfirm')} autoComplete="new-password" />}
         </Field>
+        <p className="auth-aside">
+          Registracijom potvrđujete da ste pročitali <Link className="link" to="/privatnost">politiku privatnosti</Link>.
+          Zdravstvene napomene unosite tek na profilu, uz posebnu saglasnost.
+        </p>
         <SubmitButton pending={register.isPending}>Kreiraj nalog</SubmitButton>
       </form>
     </AuthShell>

@@ -1,8 +1,11 @@
 """Django služi samo JSON API (/api/). Interfejs je React aplikacija (frontend/), koju servira Nginx."""
 from django.urls import include, path
 
+from accounts.api import LegalView
+
 urlpatterns = [
     path('api/auth/', include('accounts.api_urls')),
+    path('api/legal/', LegalView.as_view(), name='api_legal'),
     path('api/tours/', include('tours.api_urls')),
     path('api/clubs/', include('clubs.api_urls')),
     path('api/selection/', include('tours.api_selection_urls')),

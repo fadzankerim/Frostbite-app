@@ -202,6 +202,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/me/password/` | promjena lozinke uz staru; ostale sesije se odjavljuju |
 | POST | `/api/me/export/` | `{"password"}` → svi vlastiti podaci kao JSON (uključuje zdravstvene napomene); bilježi se |
 | GET, POST | `/api/me/delete/` | GET: šta sprečava brisanje; POST `{"password", "confirm": true}`: nepovratna anonimizacija naloga i odjava |
+| GET | `/api/legal/` | verzija politike privatnosti i rukovalac podacima (iz okruženja) |
 | GET, PUT | `/api/me/notifications/` | postavke obavještenja za kategorije vlastitih uloga (`odmah`, `pregled`, `iskljuceno`); sigurnosna se ne može isključiti |
 | GET | `/api/me/inbox/` | zvono: broj nepročitanih i posljednjih 30 obavještenja u aplikaciji |
 | POST | `/api/me/inbox/read/` | `{"ids": [..]}` ili `{"all": true}`; samo vlastita obavještenja |
@@ -329,6 +330,7 @@ Podešavanje (env varijable u `.env`, vidi `.env.example`):
 | `DEFAULT_FROM_EMAIL` | pošiljalac, npr. `Frostbite <obavjestenja@domen.ba>` |
 | `FROSTBITE_PUBLIC_URL` | javna adresa aplikacije za linkove u emailovima i objavama, npr. `https://frostbite.ba` |
 | `FROSTBITE_EMAIL_NOTE` | opciona napomena na dnu svakog emaila |
+| `FROSTBITE_OPERATOR_NAME`, `FROSTBITE_OPERATOR_EMAIL`, `FROSTBITE_OPERATOR_ADDRESS` | rukovalac podacima za politiku privatnosti (`/privatnost`) |
 
 **Bez `EMAIL_HOST` u produkciji slanje je isključeno:** redovi ostaju u outboxu i ističu po roku
 (3 dana, pregled 8 dana), pa uključivanje SMTP-a kasnije ne pošalje stara obavještenja. U razvoju
@@ -414,7 +416,7 @@ Sažetak mjera; potpuna pravila su u sigurnosnoj politici.
 
 - **Pristup:** svaki objekat se dohvata kroz ograničen upit (vlastito društvo, ture koje vodič vodi), pa tuđi objekat daje 404, isto kao nepostojeći. Django admin panel nije uključen.
 - **Nalozi:** lozinke od najmanje 10 znakova uz provjeru čestih lozinki. Zaključavanje nakon 5 neuspjeha na 15 minuta, vezano za nalog, ne za IP adresu (napadač mijenja adrese, a mnogi korisnici dijele jednu javnu adresu). Obnavljanje lozinke kodom iz emaila, bez tokena u URL-u. Ista poruka za svaki neuspjeh prijave i isti odgovor pri registraciji postojećeg emaila. Sesija ističe nakon 30 minuta, a kolačići su `Secure`, `HttpOnly` i s prefiksom `__Host-`.
-- **Lični podaci:** telefon, hitni kontakt i zdravstvene napomene vidi samo odobreni vodič ture, najkasnije 7 dana nakon nje. Svaki pristup se bilježi. Korisnik može preuzeti sve svoje podatke (JSON) i trajno obrisati nalog (anonimizacija: istorija tura ostaje bez veze s osobom); obje radnje traže lozinku.
+- **Lični podaci:** telefon, hitni kontakt i zdravstvene napomene vidi samo odobreni vodič ture, najkasnije 7 dana nakon nje. Svaki pristup se bilježi. Zdravstvene napomene se čuvaju samo uz izričitu saglasnost (povlačenje ih briše; vodič ih bez saglasnosti ne vidi). Politika privatnosti je na `/privatnost`. Korisnik može preuzeti sve svoje podatke (JSON) i trajno obrisati nalog (anonimizacija: istorija tura ostaje bez veze s osobom); obje radnje traže lozinku.
 - **Evidencija aktivnosti:** samo dodavanje; izmjenu i brisanje blokiraju i aplikacija i PostgreSQL trigger.
 - **Web:** samo HTTPS, stroga CSP (`default-src 'self'`, bez umetnutog JavaScript-a), HSTS i zaštita od clickjackinga. Ograničenje broja zahtjeva na prijavi, registraciji i promjeni lozinke.
 - **Frontend:** sesija samo u `HttpOnly` kolačiću (bez tokena u pregledaču), CSRF token samo u memoriji, jedan API klijent (same-origin), ESLint zabranjuje `innerHTML`, `eval` i pohranu u pregledaču (osim izbora teme), produkcijski build bez source mapa, ovisnosti u tačnim verzijama bez install skripti.

@@ -9,6 +9,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
 from accounts.permissions import is_guide
+from accounts.privacy import shared_health_notes
 from frostbite.api import ApiView
 from tours.models import Tour
 
@@ -88,7 +89,7 @@ class GuideTourView(ApiView):
                 'phone': r.user.phone,
                 'emergencyContactName': r.user.emergency_contact_name,
                 'emergencyContactPhone': r.user.emergency_contact_phone,
-                'healthNotes': r.user.health_notes,
+                'healthNotes': shared_health_notes(r.user),      # samo uz saglasnost
                 'status': {'code': r.status, 'label': r.get_status_display()},
                 'attendance': r.attendance or None,
             } for r in regs],

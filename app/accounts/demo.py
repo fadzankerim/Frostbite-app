@@ -45,7 +45,7 @@ def create_demo_data(password=DEMO_PASSWORD):
     g2 = user('vodic@pd-prenj.ba', 'Lejla', 'Vodič', phone='062 222 222')
     h1 = user('planinar1@primjer.ba', 'Dževad', 'Planinar', phone='063 333 333',
               emergency_contact_name='Mika Planinar', emergency_contact_phone='063 444 444',
-              health_notes='Alergija na ubode pčela.')
+              health_notes='Alergija na ubode pčela.', health_consent_at=timezone.now())
     h2 = user('planinar2@primjer.ba', 'Kerim', 'Planinar')
 
     c1 = Club.objects.create(name='PD Bjelašnica', city='Sarajevo', status=Club.Status.APPROVED, created_by=a1,

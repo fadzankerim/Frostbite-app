@@ -36,6 +36,8 @@ class User(AbstractBaseUser):
     emergency_contact_name = models.CharField('hitni kontakt (ime)', max_length=120, blank=True)
     emergency_contact_phone = models.CharField('hitni kontakt (telefon)', max_length=30, blank=True)
     health_notes = models.TextField('zdravstvene napomene', max_length=1000, blank=True)
+    # izričita saglasnost za zdravstvene napomene (posebna kategorija podataka); bez nje napomena ne postoji
+    health_consent_at = models.DateTimeField(null=True, blank=True)
 
     is_system_admin = models.BooleanField(default=False)
     is_active = models.BooleanField('aktivan', default=True)   # False = BLOKIRAN

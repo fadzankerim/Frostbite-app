@@ -138,3 +138,13 @@ export function useClub(clubId: number | null) {
     staleTime: 30_000,
   });
 }
+
+// --- politika privatnosti ---------------------------------------------------------------
+export type Legal = {
+  policyVersion: string;
+  operator: { configured: boolean; name: string; email: string; address: string };
+};
+
+/** Verzija politike i rukovalac podacima (iz okruženja servera). */
+export const useLegal = () =>
+  useQuery({ queryKey: ['legal'], queryFn: () => api.get<Legal>('/api/legal/'), staleTime: Infinity });

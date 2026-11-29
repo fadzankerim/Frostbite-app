@@ -24,7 +24,7 @@ from notifications import events as notifications
 
 from .forms import BosnianPasswordChangeForm, LoginForm, ProfileForm, RegistrationForm
 from .permissions import is_club_admin, is_guide
-from . import deletion, password_reset as reset
+from . import deletion, password_reset as reset, privacy
 from .export import export_data
 from .services import REGISTER_DONE_MSG, register_hiker
 
@@ -130,7 +130,9 @@ _PROFILE_FIELDS = {  # API ime -> polje modela (ProfileForm određuje šta se sm
 
 
 def _profile_payload(user):
-    return {'email': user.email, **{api: getattr(user, field) for api, field in _PROFILE_FIELDS.items()}}
+    return {'email': user.email, **{api: getattr(user, field) for api, field in _PROFILE_FIELDS.items()},
+            'healthConsent': user.health_consent_at is not None,
+            'healthConsentAt': user.health_consent_at.isoformat() if user.health_consent_at else None}
 
 
 class ProfileView(ApiView):
@@ -148,7 +150,14 @@ class ProfileView(ApiView):
             inv = {v: k for k, v in _PROFILE_FIELDS.items()}
             return Response({'errors': {inv.get(k, k): v for k, v in form_errors(form).items()}},
                             status=status.HTTP_400_BAD_REQUEST)
-        form.save()
+        user = form.save(commit=False)
+        try:
+            privacy.apply_health_consent(request._request, user, form.cleaned_data['health_notes'],
+                                         d.get('healthConsent') is True)
+        except privacy.ConsentError as e:
+            request.user.refresh_from_db()
+            return Response({'errors': {'healthConsent': [str(e)]}}, status=status.HTTP_400_BAD_REQUEST)
+        user.save()
         audit(request._request, 'PROFIL_IZMJENA', 'user', request.user.pk)
         return Response({**_profile_payload(request.user), 'detail': 'Profil je sačuvan.'})
 
@@ -195,6 +204,14 @@ class DeleteAccountView(ApiView):
             return Response({'detail': str(e)}, status=status.HTTP_409_CONFLICT)
         logout(request._request)
         return Response({'detail': 'Nalog je obrisan. Hvala što ste planinarili s nama.'})
+
+
+class LegalView(ApiView):
+    """GET /api/legal/: verzija politike privatnosti i podaci o rukovaocu (iz okruženja)."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response({'policyVersion': privacy.POLICY_VERSION, 'operator': privacy.operator()})
 
 
 class PasswordResetRequestView(ApiView):

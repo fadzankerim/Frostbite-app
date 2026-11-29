@@ -26,6 +26,8 @@ export type Membership = {
 export type Profile = {
   email: string; firstName: string; lastName: string; phone: string;
   emergencyContactName: string; emergencyContactPhone: string; healthNotes: string;
+  /** izričita saglasnost za zdravstvene napomene (bez nje server ne čuva napomene) */
+  healthConsent: boolean; healthConsentAt: string | null;
 };
 export type PasswordInput = { oldPassword: string; newPassword: string; newPasswordConfirm: string };
 
@@ -125,7 +127,7 @@ export function useProfile() {
 export function useUpdateProfile() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (p: Omit<Profile, 'email'>) => api.put<Profile & { detail: string }>('/api/me/profile/', p),
+    mutationFn: (p: Omit<Profile, 'email' | 'healthConsentAt'>) => api.put<Profile & { detail: string }>('/api/me/profile/', p),
     onSuccess: (p) => Promise.all([
       qc.setQueryData(KEYS.profile, p),
       qc.invalidateQueries({ queryKey: ['auth', 'me'] }),    // ime u zaglavlju

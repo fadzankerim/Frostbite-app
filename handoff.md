@@ -48,8 +48,12 @@ projekat/react-migracija`). Ništa iz ovog repoa ne ide tamo bez izričite odluk
    P11): izvoz vlastitih podataka i brisanje naloga (`accounts/export.py`, `accounts/deletion.py`):
    anonimizacija umjesto fizičkog brisanja jer su FK-ovi `PROTECT` i audit je samo za dodavanje;
    sistemski admin, admin društva i odobreni vodič predstojeće ture ne mogu obrisati nalog dok to
-   ne riješe. Ostaje: politika privatnosti i izričit pristanak za zdravstvene napomene (traži i Meta
-   za fazu C).
+   ne riješe. Urađeno (korak P12): politika privatnosti na `/privatnost` (tekst u
+   `frontend/src/pages/PrivacyPage.tsx`, verzija `POLICY_VERSION` u `app/accounts/privacy.py`,
+   rukovalac iz `FROSTBITE_OPERATOR_*`) i izričita saglasnost za zdravstvene napomene
+   (`User.health_consent_at`; bez nje server odbija napomenu, povlačenje je briše, vodič je ne vidi;
+   davanje i povlačenje u auditu). **Prije javne objave:** pravni pregled teksta politike (propisi o
+   zaštiti ličnih podataka u BiH) i upis rukovaoca u `.env`.
 6. **`seed_review`** (testni nalozi iz fakultetskog projekta) ukloniti ili zadržati samo za testnu
    instancu.
 

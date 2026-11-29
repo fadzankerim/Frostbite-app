@@ -181,6 +181,11 @@ NOTIFICATIONS_ENABLED = bool(EMAIL_HOST) or not PRODUCTION
 FROSTBITE_PUBLIC_URL = env('FROSTBITE_PUBLIC_URL', 'https://localhost')
 FROSTBITE_EMAIL_NOTE = env('FROSTBITE_EMAIL_NOTE', '')
 
+# Rukovalac podacima za politiku privatnosti (/privatnost). Bez imena i emaila stranica to jasno navodi.
+FROSTBITE_OPERATOR_NAME = env('FROSTBITE_OPERATOR_NAME', '')
+FROSTBITE_OPERATOR_EMAIL = env('FROSTBITE_OPERATOR_EMAIL', '')
+FROSTBITE_OPERATOR_ADDRESS = env('FROSTBITE_OPERATOR_ADDRESS', '')
+
 # --- Logovanje -------------------------------------------------------------
 LOG_DIR = env('DJANGO_LOG_DIR')
 LOGGING = {

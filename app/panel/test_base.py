@@ -16,7 +16,7 @@ class Base(TestCase):
         mk = lambda e, f, **kw: User.objects.create_user(e, PW, first_name=f, last_name='Test', **kw)  # noqa: E731
         self.adminA, self.adminB = mk('a@a.ba', 'AdminA'), mk('b@b.ba', 'AdminB')
         self.guideA, self.guideA2 = mk('g@a.ba', 'VodicA'), mk('g2@a.ba', 'VodicA2')
-        self.hiker = mk('h@p.ba', 'Planinar', phone='061 999 888', health_notes='TAJNA-DIJAGNOZA',
+        self.hiker = mk('h@p.ba', 'Planinar', phone='061 999 888', health_notes='TAJNA-DIJAGNOZA', health_consent_at=timezone.now(),
                         emergency_contact_name='Mama', emergency_contact_phone='062 777 666')
         self.sys = User.objects.create_system_admin('s@f.ba', PW, first_name='Sys', last_name='Admin')
         self.A = Club.objects.create(name='PD A', city='X', status=Club.Status.APPROVED, created_by=self.adminA)

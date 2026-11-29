@@ -165,7 +165,7 @@ export function Layout() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <span className="label-mono">Frostbite · 43.8563° N 18.4131° E · Sarajevo</span>
-          <span className="label-mono">Planinarske ture · Bosna i Hercegovina</span>
+          <span className="label-mono">Planinarske ture · Bosna i Hercegovina · <Link className="footer-link" to="/privatnost">Privatnost</Link></span>
         </div>
       </footer>
     </>

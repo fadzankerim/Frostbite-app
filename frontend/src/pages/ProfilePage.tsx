@@ -1,6 +1,6 @@
 // Profil (F07) i promjena lozinke (F08).
 import { useEffect, useState, type FormEvent } from 'react';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { displayName, useMe } from '../api/auth';
 import { ApiError } from '../api/client';
@@ -14,18 +14,28 @@ import { Loading } from '../components/guards';
 import './pages.css';
 
 const ROLE_LABELS = { systemAdmin: 'Sistemski admin', clubAdmin: 'Admin društva', guide: 'Vodič' } as const;
-type EditableProfile = Omit<Profile, 'email'>;
+type EditableProfile = Omit<Profile, 'email' | 'healthConsentAt'>;
+type TextField = Exclude<keyof EditableProfile, 'healthConsent'>;
+
+const editable = (p: Profile): EditableProfile => ({
+  firstName: p.firstName, lastName: p.lastName, phone: p.phone, emergencyContactName: p.emergencyContactName,
+  emergencyContactPhone: p.emergencyContactPhone, healthNotes: p.healthNotes, healthConsent: p.healthConsent,
+});
 
 function ProfileForm({ initial }: { initial: Profile }) {
   const update = useUpdateProfile();
-  const { email, ...rest } = initial;
-  const [form, setForm] = useState<EditableProfile>(rest);
-  const set = (k: keyof EditableProfile) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const { email } = initial;
+  const [form, setForm] = useState<EditableProfile>(() => editable(initial));
+  const set = (k: TextField) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
   const errors = update.error instanceof ApiError ? update.error.fieldErrors : {};
+  const withdrawing = initial.healthConsent && !form.healthConsent;
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!update.isPending) update.mutate(form);
+    // server briše napomene pri povlačenju saglasnosti; forma preuzima ono što je stvarno sačuvano
+    // bez saglasnosti se napomene ne šalju (povlačenje saglasnosti ih briše)
+    const data = form.healthConsent ? form : { ...form, healthNotes: '' };
+    if (!update.isPending) update.mutate(data, { onSuccess: (p) => setForm(editable(p)) });
   }
 
   return (
@@ -55,10 +65,27 @@ function ProfileForm({ initial }: { initial: Profile }) {
           {(p) => <input {...p} className="input" type="tel" value={form.emergencyContactPhone} onChange={(e) => set('emergencyContactPhone')(e.target.value)} maxLength={30} />}
         </Field>
       </div>
-      <Field label="Zdravstvene napomene" errors={errors.healthNotes}
-        hint="Vidljivo samo vama i vodiču ture na koju ste prijavljeni (npr. alergije, dijabetes).">
-        {(p) => <textarea {...p} className="input textarea" rows={4} value={form.healthNotes} onChange={(e) => set('healthNotes')(e.target.value)} maxLength={1000} />}
-      </Field>
+      <fieldset className="consent-box">
+        <legend className="sr-only">Zdravstvene napomene i saglasnost</legend>
+        <label className="check-row">
+          <input type="checkbox" checked={form.healthConsent} aria-describedby="health-consent-hint"
+            onChange={(e) => setForm((f) => ({ ...f, healthConsent: e.target.checked }))} />
+          <span>
+            Dajem izričitu saglasnost da Frostbite čuva moje zdravstvene napomene i da ih vidi samo vodič ture
+            na koju sam prijavljen/a. Saglasnost mogu povući u svakom trenutku.
+          </span>
+        </label>
+        <p className="field-hint" id="health-consent-hint">
+          Zdravstveni podaci su posebno osjetljivi. Detalji su u <Link className="link" to="/privatnost">politici privatnosti</Link>.
+        </p>
+        {errors.healthConsent && <ul className="field-error">{errors.healthConsent.map((m) => <li key={m}>{m}</li>)}</ul>}
+        {withdrawing && <Notice>Povlačenjem saglasnosti napomene će biti obrisane kada sačuvate profil.</Notice>}
+        <Field label="Zdravstvene napomene" errors={errors.healthNotes}
+          hint={form.healthConsent ? 'Npr. alergije, dijabetes, astma. Vidljivo samo vama i vodiču ture.' : 'Za unos napomena prvo označite saglasnost.'}>
+          {(p) => <textarea {...p} className="input textarea" rows={4} value={form.healthConsent ? form.healthNotes : ''}
+            onChange={(e) => set('healthNotes')(e.target.value)} maxLength={1000} disabled={!form.healthConsent} />}
+        </Field>
+      </fieldset>
       <SubmitButton pending={update.isPending}>Sačuvaj profil</SubmitButton>
     </form>
   );

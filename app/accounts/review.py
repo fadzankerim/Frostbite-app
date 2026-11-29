@@ -63,6 +63,8 @@ def create_review_data():
     """Kreira naloge i podatke. Vraća listu (email, uloga, lozinka) za predaju recenzentima."""
     users, out = {}, []
     for key, first, last, role, extra in ACCOUNTS:
+        if extra.get('health_notes'):           # testni podatak: saglasnost je "data" pri kreiranju
+            extra = {**extra, 'health_consent_at': timezone.now()}
         u = User(email=email_for(key), first_name=first, last_name=last, **extra)
         pw = new_password(u)
         create = User.objects.create_system_admin if key == 'sistem' else User.objects.create_user

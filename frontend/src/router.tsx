@@ -16,6 +16,7 @@ import { MyMembershipsPage, MyRegistrationsPage, SelectionPage } from './pages/H
 import { HomePage } from './pages/HomePage';
 import { ProfilePage } from './pages/ProfilePage';
 import { UnsubscribePage } from './pages/UnsubscribePage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { ErrorPage, ForbiddenPage, NotFoundPage } from './pages/StatusPages';
 import { TourDetailPage } from './pages/TourDetailPage';
 import { ToursPage } from './pages/ToursPage';
@@ -70,6 +71,7 @@ export const router = createBrowserRouter(
           ],
         },
         { path: 'zabranjeno', element: <ForbiddenPage /> },
+        { path: 'privatnost', element: <PrivacyPage /> },
         { path: '*', element: <NotFoundPage /> },
       ],
     },

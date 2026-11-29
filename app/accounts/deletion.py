@@ -95,6 +95,7 @@ def delete_account(request, user):
         user.email = f'obrisan-{user.pk}@obrisani.invalid'
         user.first_name, user.last_name = DELETED_NAME
         user.phone = user.emergency_contact_name = user.emergency_contact_phone = user.health_notes = ''
+        user.health_consent_at = None
         user.set_unusable_password()          # mijenja i session hash: sve sesije postaju nevažeće
         user.is_active = False
         user.failed_login_count, user.locked_until = 0, None

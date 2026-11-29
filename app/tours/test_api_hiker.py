@@ -216,7 +216,7 @@ class ProfileApiTests(Api):
         a = self.client_for(self.ana)
         r = self.call(a, 'put', 'api_me:profile', data={
             'firstName': 'Ana', 'lastName': 'Anić', 'phone': '061', 'emergencyContactName': 'Mama',
-            'emergencyContactPhone': '062', 'healthNotes': 'nema', 'email': 'hacker@zlo.example',
+            'emergencyContactPhone': '062', 'healthNotes': 'nema', 'healthConsent': True, 'email': 'hacker@zlo.example',
             'isSystemAdmin': True, 'is_system_admin': True, 'is_active': False})
         self.assertEqual(r.status_code, 200)
         self.ana.refresh_from_db()

@@ -59,6 +59,7 @@ export function PrivacyPage() {
               Povlačenjem saglasnosti napomene se brišu.
             </li>
             <li><strong>Aktivnost u aplikaciji:</strong> prijave na ture i prisustvo, članstva u društvima, uloge (vodič, admin društva), bedževi, postavke obavještenja.</li>
+            <li><strong>Profil planinara:</strong> izabrani avatar, nivo i iskustvo (računaju se iz potvrđenog prisustva i bedževa) i izbor da li je profil vidljiv suučesnicima.</li>
             <li><strong>Izvor prijave:</strong> ako ste na turu došli preko linka iz objave na mreži (npr. Facebook), bilježimo samo naziv mreže, za zbirnu statistiku društva.</li>
             <li><strong>Sigurnost:</strong> evidencija važnih radnji (prijava, izmjene, pristup ličnim podacima) s vremenom i IP adresom.</li>
           </ul>
@@ -80,6 +81,12 @@ export function PrivacyPage() {
           <ul>
             <li><strong>Vodič ture</strong> na koju ste prijavljeni: ime, telefon, hitni kontakt i zdravstvene napomene (samo uz saglasnost), najkasnije do 7 dana nakon ture. Svaki takav pristup se bilježi.</li>
             <li><strong>Admin društva:</strong> vaše ime i status prijave ili članstva, ali ne kontakt ni zdravstvene podatke.</li>
+            <li>
+              <strong>Suučesnici na turi</strong> (planinari prijavljeni na istu turu): vaše ime s inicijalom prezimena, avatar, nivo,
+              bedževe i održane ture na kojima ste bili (naziv, regija, mjesec i godina, polazna tačka). Nikad kontakt, zdravstvene
+              napomene, članstva ni buduće prijave. Profil možete sakriti u <Link className="link" to="/postavke/privatnost">Postavke →
+              Privatnost</Link>; tada ste na spisku učesnika anonimni „Planinar“.
+            </li>
             <li><strong>Sistemski admin:</strong> podaci naloga i evidencija aktivnosti, radi sigurnosti platforme.</li>
             <li>
               <strong>Tehnički pružaoci usluga:</strong> server (hosting u EU) i servis za slanje emailova. Podloge mape učitavaju se

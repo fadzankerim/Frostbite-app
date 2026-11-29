@@ -3,10 +3,12 @@
 import { Link, Navigate, useLocation } from 'react-router';
 
 import { displayName, useMe } from '../api/auth';
+import { useHikerProfile } from '../api/people';
 import { useMyAvatar } from '../api/profile';
 import { AvatarArt } from '../components/AvatarArt';
 import { MyBadgesSection } from '../components/Badges';
 import { Notice } from '../components/forms';
+import { HikerProfileBody } from './HikerProfilePage';
 import { LEGACY_HASH, LevelBar } from './SettingsPages';
 import './pages.css';
 import './settings.css';
@@ -17,6 +19,8 @@ export function ProfilePage() {
   const { data } = useMe();
   const { hash } = useLocation();
   const avatar = useMyAvatar();
+  const hiker = data?.authenticated && !data.user.roles.systemAdmin;
+  const mine = useHikerProfile(hiker ? data.user.id : null);
   if (hash && LEGACY_HASH[hash] && LEGACY_HASH[hash] !== '/profil') return <Navigate to={LEGACY_HASH[hash]} replace />;
   if (!data?.authenticated) return null;     // RequireAuth je već preusmjerio
   const { user } = data;
@@ -39,8 +43,12 @@ export function ProfilePage() {
           {avatar.data && <LevelBar {...avatar.data.level} />}
           {avatar.isError && <Notice kind="error">Nivo nije moguće učitati.</Notice>}
         </div>
-        <Link className="btn btn-ghost btn-sm profile-hero-settings" to="/postavke">Postavke</Link>
+        <div className="profile-hero-actions">
+          <Link className="btn btn-ghost btn-sm" to="/postavke">Postavke</Link>
+          {hiker && <Link className="btn btn-ghost btn-sm" to={`/planinari/${user.id}`}>Kako me drugi vide</Link>}
+        </div>
       </div>
+      {mine.data && <HikerProfileBody p={mine.data} showBadges={false} />}
       <MyBadgesSection />
     </section>
   );

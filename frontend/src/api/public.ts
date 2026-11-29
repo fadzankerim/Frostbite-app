@@ -39,6 +39,8 @@ export type TourDetail = TourSummary & {
   canRegister: boolean;
   /** tura samo za članove, a prijavljeni korisnik nema važeće članstvo */
   membersOnlyBlocked: boolean;
+  /** spisak učesnika vide samo suučesnici i vodič ture */
+  canSeeParticipants: boolean;
 };
 
 export type TourFilters = { q?: string; difficulty?: string; club?: string; date_from?: string; date_to?: string };

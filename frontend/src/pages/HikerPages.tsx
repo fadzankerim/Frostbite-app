@@ -12,6 +12,7 @@ import { Confetti } from '../components/Confetti';
 import { Notice } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
+import { ParticipantsButton } from '../components/Participants';
 import { QrCode } from '../components/QrCode';
 import { SceneArt } from '../components/SceneArt';
 import { TourFeedback } from '../components/TourFeedback';
@@ -58,6 +59,7 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
             <button type="button" className={`btn btn-sm ${showQr ? 'btn-ghost' : 'btn-accent'}`} aria-expanded={showQr}
               onClick={() => setShowQr((v) => !v)}>{showQr ? 'Sakrij QR' : 'QR za prisustvo'}</button>
           ))}
+        {r.status !== 'ODJAVLJEN' && !r.tour.cancelled && <ParticipantsButton tourId={r.tour.id} tourName={r.tour.name} />}
         {onCancel && r.tour.public && r.status === 'PRIJAVLJEN' && (
           <a className="btn btn-sm btn-ghost" href={calendarHref(r.tour.id)} download>Kalendar</a>
         )}

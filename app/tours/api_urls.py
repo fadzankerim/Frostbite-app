@@ -1,5 +1,7 @@
 from django.urls import path
 
+from profiles.api import TourParticipantsView
+
 from . import api, api_hiker
 from .gpx import tour_gpx
 from .ics import tour_calendar
@@ -14,5 +16,6 @@ urlpatterns = [
     path('<int:pk>/gpx/', tour_gpx, name='gpx'),
     path('<int:pk>/weather/', api.TourWeatherView.as_view(), name='weather'),
     path('<int:pk>/calendar.ics', tour_calendar, name='calendar'),
+    path('<int:pk>/participants/', TourParticipantsView.as_view(), name='participants'),
     path('<int:pk>/register/', api_hiker.TourRegisterView.as_view(), name='register'),
 ]

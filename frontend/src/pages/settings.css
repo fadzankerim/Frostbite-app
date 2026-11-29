@@ -74,3 +74,22 @@
   .profile-hero { grid-template-columns: 1fr; justify-items: start; }
   .profile-hero-settings { justify-self: start; }
 }
+.profile-hero-actions { display: flex; flex-direction: column; gap: 8px; align-self: start; }
+@media (max-width: 640px) { .profile-hero-actions { flex-direction: row; flex-wrap: wrap; } }
+
+/* privatnost: prekidač */
+.switch-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer; }
+.switch-text { display: grid; gap: 4px; }
+.switch {
+  appearance: none; flex: none; width: 52px; height: 30px; border-radius: 999px; position: relative; cursor: pointer;
+  background: var(--paper-2); border: 2px solid var(--fun-ink); transition: background var(--dur) var(--ease);
+}
+.switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--fun-ink); transition: transform 240ms var(--ease-bounce);
+}
+.switch:checked { background: var(--fun-mint); }
+.switch:checked::after { transform: translateX(22px); }
+.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.switch:disabled { opacity: 0.6; }
+.privacy-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); font-size: 0.92rem; }

@@ -5,6 +5,8 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router';
 
 import { ApiError } from '../api/client';
 import { useChangePassword, useProfile, useUpdateProfile, type Profile } from '../api/hiker';
+import { useMe } from '../api/auth';
+import { usePrivacy, useSetPrivacy } from '../api/people';
 import { levelProgress, useMyAvatar, useSetAvatar, type AvatarItem } from '../api/profile';
 import { AvatarArt } from '../components/AvatarArt';
 import { MyDataSection } from '../components/MyData';
@@ -134,6 +136,7 @@ const SECTIONS = [
   { to: 'licni-podaci', label: 'Lični podaci', hint: 'Ime, kontakt, zdravlje' },
   { to: 'sigurnost', label: 'Lozinka i sigurnost', hint: 'Promjena lozinke' },
   { to: 'obavjestenja', label: 'Obavještenja', hint: 'Email i zvono' },
+  { to: 'privatnost', label: 'Privatnost', hint: 'Ko vidi moj profil' },
   { to: 'podaci', label: 'Moji podaci', hint: 'Izvoz i brisanje naloga' },
 ] as const;
 
@@ -257,4 +260,40 @@ export function SettingsSecurityTab() {
 }
 
 export const SettingsNotificationsTab = () => <NotificationSettings />;
+
+export function SettingsPrivacyTab() {
+  const q = usePrivacy();
+  const set = useSetPrivacy();
+  const { data: me } = useMe();
+  if (q.isPending) return <Loading label="Učitavanje" />;
+  if (q.isError) return <Notice kind="error">Postavke privatnosti nije moguće učitati.</Notice>;
+  const on = q.data.profilePublic;
+  return (
+    <div className="settings-section">
+      <div className="card-form settings-card">
+        <h2>Ko vidi moj profil</h2>
+        <label className="switch-row">
+          <span className="switch-text">
+            <strong>Profil vidljiv suučesnicima</strong>
+            <span className="muted">Planinari prijavljeni na istu turu vide tvoje ime s inicijalom prezimena, avatar, nivo,
+              bedževe i održane ture (naziv, regija, mjesec, polazna tačka).</span>
+          </span>
+          <input type="checkbox" role="switch" className="switch" checked={on} disabled={set.isPending}
+            onChange={(e) => set.mutate(e.target.checked)} />
+        </label>
+        {set.isSuccess && <Notice kind="ok">{set.data.detail}</Notice>}
+        {set.error instanceof ApiError && <Notice kind="error">{set.error.detail}</Notice>}
+        <ul className="privacy-facts">
+          <li><strong>Nikad se ne prikazuju:</strong> email, telefon, hitni kontakt, zdravstvene napomene, članstva i buduće prijave.</li>
+          <li><strong>Skriven profil:</strong> na spisku učesnika si anonimni „Planinar“, bez linka na profil.</li>
+          <li><strong>Ostali posjetioci</strong> ture vide samo broj prijavljenih, ne i ko je to.</li>
+        </ul>
+        {me?.authenticated && !me.user.roles.systemAdmin && (
+          <p><Link className="link" to={`/planinari/${me.user.id}`}>Pogledaj kako te drugi vide →</Link></p>
+        )}
+        <p className="field-hint">Detalji su u <Link className="link" to="/privatnost">politici privatnosti</Link>.</p>
+      </div>
+    </div>
+  );
+}
 export const SettingsDataTab = () => <MyDataSection />;

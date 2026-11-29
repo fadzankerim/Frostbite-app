@@ -7,6 +7,7 @@ import { ClubDetailPage, ClubsPage } from './pages/ClubPages';
 import { ClubRequestPage } from './pages/ClubRequestPage';
 import { GuideCalendarPage } from './pages/GuideCalendarPage';
 import { GuideDashboardPage, GuideTourPage } from './pages/GuidePages';
+import { HikerProfilePage } from './pages/HikerProfilePage';
 import {
   ManageDashboardTab, ManageGuidesTab, ManageIndexPage, ManageLayout, ManageMembersTab, ManageProfileTab,
   ManageTourCreate, ManageTourDetail, ManageTourEdit, ManageToursTab,
@@ -17,8 +18,8 @@ import { MyMembershipsPage, MyRegistrationsPage, SelectionPage } from './pages/H
 import { HomePage } from './pages/HomePage';
 import { ProfilePage } from './pages/ProfilePage';
 import {
-  SettingsDataTab, SettingsIndex, SettingsLayout, SettingsNotificationsTab, SettingsPersonalTab, SettingsProfileTab,
-  SettingsSecurityTab,
+  SettingsDataTab, SettingsIndex, SettingsLayout, SettingsNotificationsTab, SettingsPersonalTab, SettingsPrivacyTab,
+  SettingsProfileTab, SettingsSecurityTab,
 } from './pages/SettingsPages';
 import { UnsubscribePage } from './pages/UnsubscribePage';
 import { PrivacyPage } from './pages/PrivacyPage';
@@ -52,9 +53,11 @@ export const router = createBrowserRouter(
             { path: 'licni-podaci', element: <SettingsPersonalTab /> },
             { path: 'sigurnost', element: <SettingsSecurityTab /> },
             { path: 'obavjestenja', element: <SettingsNotificationsTab /> },
+            { path: 'privatnost', element: <SettingsPrivacyTab /> },
             { path: 'podaci', element: <SettingsDataTab /> },
           ],
         },
+        { path: 'planinari/:id', element: <RequireAuth><HikerProfilePage /></RequireAuth> },
         { path: 'obavjestenja/odjava', element: <UnsubscribePage /> },
         { path: 'odabir', element: <SelectionPage /> },
         { path: 'moje-prijave', element: <RequireHiker><MyRegistrationsPage /></RequireHiker> },

@@ -2,6 +2,7 @@
 from django.urls import include, path
 
 from accounts.api import LegalView
+from profiles.api import HikerProfileView
 
 urlpatterns = [
     path('api/auth/', include('accounts.api_urls')),
@@ -12,6 +13,7 @@ urlpatterns = [
     path('api/notifications/', include('notifications.api_urls')),
     path('api/badges/', include('badges.api_urls')),
     path('api/me/', include('accounts.api_me_urls')),
+    path('api/hikers/<int:pk>/', HikerProfileView.as_view(), name='api_hiker_profile'),
     path('api/guide/', include('panel.api_guide_urls')),
     path('api/manage/', include('panel.api_club_urls')),
     path('api/system/', include('panel.api_system_urls')),

@@ -13,6 +13,7 @@ import { Loading } from '../components/guards';
 import { SceneArt } from '../components/SceneArt';
 import { ShareTour } from '../components/ShareTour';
 import { MapView } from '../components/MapView';
+import { ParticipantsStrip } from '../components/Participants';
 import { TourWeather } from '../components/TourWeather';
 import { DifficultyBadge, SpotsBar } from '../components/TourCard';
 import { countdown, formatLong, formatNumber, formatPrice, toDms } from '../lib/format';
@@ -192,6 +193,11 @@ export function TourDetailPage() {
           {t.requiredEquipment && (
             <section className="prose-block"><h2>Potrebna oprema</h2><p className="prose">{t.requiredEquipment}</p></section>
           )}
+
+          <section className="prose-block" aria-label="Ko ide na turu">
+            <h2>Ko ide</h2>
+            <ParticipantsStrip tourId={t.id} tourName={t.name} count={t.maxParticipants - t.freeSpots} canSee={t.canSeeParticipants} />
+          </section>
         </div>
 
         <aside className="detail-side">

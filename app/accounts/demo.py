@@ -33,6 +33,11 @@ DEMO_EMAILS = ['sysadmin@frostbite.ba', 'admin@pd-bjelasnica.ba', 'admin@pd-pren
                'vodic@pd-prenj.ba', 'planinar1@primjer.ba', 'planinar2@primjer.ba']
 
 
+# polazne tačke tura iz historije (za mapu na profilu planinara)
+HISTORY_POINTS = {'Jahorina': (43.7383, 18.5647), 'Visočica': (43.5717, 18.2342), 'Trebević': (43.8375, 18.4489),
+                  'Bjelašnica': (43.7155, 18.2565), 'Igman': (43.7525, 18.2706), 'Prenj': (43.5536, 17.8786)}
+
+
 @transaction.atomic
 def create_demo_data(password=DEMO_PASSWORD):
     def user(email, first, last, **kw):
@@ -113,7 +118,10 @@ def create_demo_data(password=DEMO_PASSWORD):
                (c2, 'Prenj: Otiš', 40, 25, 5, Tour.Difficulty.VERY_HARD)]
     for club, name, ago, price, n, diff in history:
         start = (now - timedelta(days=ago)).replace(hour=7)
+        region = name.split(':')[0]
+        lat, lng = HISTORY_POINTS[region]
         t = Tour.objects.create(club=club, name=name, start_at=start, registration_deadline=start - timedelta(days=1),
+                                region=region, route=[[lat, lng], [round(lat + 0.01, 4), round(lng + 0.012, 4)]],
                                 meeting_point='Parking', difficulty=diff, length_km=12, elevation_gain_m=800,
                                 duration_h=6, max_participants=12, price=price, status=Tour.Status.DONE,
                                 created_by=club.admins.first().user)

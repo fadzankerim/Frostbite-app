@@ -91,9 +91,9 @@ projekat/react-migracija`). Ništa iz ovog repoa ne ide tamo bez izričite odluk
 
 **Testovi:**
 
-- `cd app && .venv/bin/python manage.py test`: 265 testova API-ja.
+- `cd app && .venv/bin/python manage.py test`: 274 testa API-ja.
 - `cd frontend && npm run check && npm test`: TypeScript, ESLint, provjera dizajna i 92 unit testa.
-- `./docker/e2e.sh`: 83 E2E testa u pregledaču (Playwright) nad Docker stackom s Mailpitom
+- `./docker/e2e.sh`: 87 E2E testova u pregledaču (Playwright) nad Docker stackom s Mailpitom
   (poglavlje 8).
 
 **Demo podaci:**
@@ -606,6 +606,7 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
 | ~~**Vremenska prognoza**~~ | urađeno, korak P15: aplikacija `weather/` (MET Norway Locationforecast, besplatno i komercijalno, CC BY 4.0, atribucija uz prognozu). Lokacija = prva tačka rute zaokružena na ~1 km; keš u tabeli `weather_forecasts` (dijele ga svi workeri), poštuje `Expires` i `If-Modified-Since`, nakon greške pauza 10 min i prikaz zadnje prognoze. Pregledač zove samo `/api/` (CSP bez izmjene). Prikaz na javnoj turi, kod vodiča i admina, s upozorenjima (grmljavina, vjetar ≥ 12 m/s, padavine ≥ 10 mm, ≤ −10 °C, ≥ 30 °C, magla). **Pri deployu:** `WEATHER_USER_AGENT` s kontaktom; bez njega nema vanjskih poziva. Ture bez rute nemaju prognozu (geokodiranje mjesta polaska nije urađeno). | |
 | ~~**Analitika izvora prijava**~~ (`?izvor=facebook`) | urađeno, korak P10: `TourRegistration.source` (samo poznate vrijednosti, `tours/sources.py`), zbirno na pregledu društva (90 dana) i u detaljima ture; `?izvor=` preživljava prijavu na nalog preko `next=` | |
 | ~~**Postavke, iskustvo i avatari**~~ | urađeno, korak P18: `/postavke/<kategorija>` (profil i avatar, lični podaci, lozinka i sigurnost, obavještenja, moji podaci), `/profil` je moj profil (nivo, bedževi); stari `/profil#...` linkovi preusmjeravaju. Iskustvo (`profiles/levels.py`): prisustvo koje je potvrdio vodič (težina, km, uspon), bedževi, održane ture koje je vodio; 10 nivoa. 12 crtanih avatara (`AvatarArt`, katalog `profiles/avatars.py`), 3 odmah, ostali po nivou; server odbija zaključan avatar | |
+| ~~**Suučesnici i profili planinara**~~ | urađeno, korak P19 (odluke vlasnika 29.11.2026.): spisak „Ko ide“ i profile vide samo suučesnici (aktivna prijava na istu turu) i vodič ture; profil zadano vidljiv, skriva se u Postavke → Privatnost (tada anoniman „Planinar“, profil 404); ime „Ime I.“; historija = održane ture s prisustvom (naziv, regija, mjesec, polazna tačka, mapa), bez tačnih datuma, kontakta, zdravlja, članstava i budućih prijava. Postojeći korisnici dobili obavještenje u zvonu (migracija `profiles/0001`), politika privatnosti verzija 2026-11-29 | |
 | ~~**Kalendarski prikaz tura za vodiča**~~ | urađeno, korak P17: `/vodic/kalendar?mjesec=YYYY-MM` i `GET /api/guide/calendar/` (`guide_service.calendar`): ture koje vodi (i prošle, učesnici samo do 7 dana nakon ture), prijave za vođenje i ture društava bez vodiča; mreža od ponedjeljka po sarajevskom vremenu, na mobilnom tačke i lista odabranog dana; zbir tura, km i uspona za mjesec | |
 | ~~**Evaluacija ture**~~ | urađeno, korak P14: `tours/feedback.py`, `TourFeedback` vezan za prijavu (samo prisutni, od povratka do 30 dana od polaska, izmjena do roka); poziv u zvonu i emailu kad vodič preda izvještaj; admin društva vidi samo zbir i komentare bez imena (detalji ture, prosjek 90 dana na pregledu); u izvozu podataka; brisanje naloga briše komentar, broj ostaje | |
 
@@ -614,7 +615,7 @@ class SocialPost(models.Model):         # outbox za objave (isti obrazac kao ema
 ## 8. Preporuke za sljedećeg razvijaoca
 
 - **E2E testovi** (urađeno): `./docker/e2e.sh` podiže izolovan stack (`frostbite-app-e2e`, baza
-  `frostbite_e2e`), puni ga komandom `seed_e2e` i pokreće 83 Playwright testa. Detalji u README.
+  `frostbite_e2e`), puni ga komandom `seed_e2e` i pokreće 87 Playwright testova. Detalji u README.
   - `seed_e2e` radi samo uz `FROSTBITE_E2E=1` (zadaje se samo pri `docker compose exec`, nikad u
     okruženju servera) i nad bazom čije ime završava na `_e2e`.
   - Testovi rade s produkcijskim postavkama, pa nalaze i greške u Nginx konfiguraciji.

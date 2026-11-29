@@ -17,6 +17,7 @@ urlpatterns = [
     path('export/', api.ExportView.as_view(), name='export'),
     path('delete/', api.DeleteAccountView.as_view(), name='delete'),
     path('avatar/', profiles_api.MyAvatarView.as_view(), name='avatar'),
+    path('privacy/', profiles_api.MyPrivacyView.as_view(), name='privacy'),
     path('registrations/', api_hiker.MyRegistrationsView.as_view(), name='registrations'),
     path('registrations/<int:pk>/cancel/', api_hiker.CancelRegistrationView.as_view(), name='cancel'),
     path('registrations/<int:pk>/feedback/', api_hiker.FeedbackView.as_view(), name='feedback'),

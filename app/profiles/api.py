@@ -1,5 +1,7 @@
-"""API profila: vlastiti avatar i nivo (/api/me/avatar/)."""
+"""API profila: vlastiti avatar i nivo, privatnost, suučesnici na turi i profili planinara (people.py)."""
 from django.db import transaction
+from django.http import Http404
+from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -7,8 +9,9 @@ from rest_framework.response import Response
 from accounts.models import User
 from audit.log import audit
 from frostbite.api import ApiView
+from tours.models import Tour
 
-from . import avatars, levels
+from . import avatars, levels, people
 
 
 def _avatar_payload(user):
@@ -41,3 +44,39 @@ class MyAvatarView(ApiView):
         request.user.avatar = item.code
         audit(request._request, 'PROFIL_AVATAR', 'user', request.user.pk, details=item.code)
         return Response({**_avatar_payload(request.user), 'detail': f'Avatar je promijenjen: {item.name}.'})
+
+
+class MyPrivacyView(ApiView):
+    """GET/PUT {"profilePublic": bool}: da li suučesnici vide moj profil."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({'profilePublic': request.user.profile_public})
+
+    def put(self, request):
+        value = request.data.get('profilePublic') if isinstance(request.data, dict) else None
+        if not isinstance(value, bool):
+            return Response({'detail': 'Neispravna vrijednost.'}, status=status.HTTP_400_BAD_REQUEST)
+        User.objects.filter(pk=request.user.pk).update(profile_public=value)
+        audit(request._request, 'PROFIL_VIDLJIV' if value else 'PROFIL_SKRIVEN', 'user', request.user.pk)
+        return Response({'profilePublic': value,
+                         'detail': 'Profil je vidljiv suučesnicima.' if value else 'Profil je skriven: na spiskovima ste anonimni.'})
+
+
+class TourParticipantsView(ApiView):
+    """Ko ide na turu: samo za suučesnike (aktivna prijava na istu turu) i vodiča ture; ostali 404."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        tour = get_object_or_404(Tour.objects.exclude(status=Tour.Status.DRAFT), pk=pk)
+        if not people.can_see_participants(request.user, tour):
+            raise Http404
+        return Response(people.participants(request.user, tour))
+
+
+class HikerProfileView(ApiView):
+    """Profil planinara: sam sebi, ili suučesniku ako profil nije skriven. Inače 404."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        return Response(people.profile(request.user, people.visible_profile(request.user, pk)))

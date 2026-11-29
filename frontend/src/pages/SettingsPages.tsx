@@ -7,13 +7,13 @@ import { ApiError } from '../api/client';
 import { useChangePassword, useProfile, useUpdateProfile, type Profile } from '../api/hiker';
 import { useMe } from '../api/auth';
 import { usePrivacy, useSetPrivacy } from '../api/people';
-import { levelProgress, useMyAvatar, useSetAvatar, type AvatarItem } from '../api/profile';
+import { useMyAvatar, useSetAvatar, type AvatarItem } from '../api/profile';
 import { AvatarArt } from '../components/AvatarArt';
 import { MyDataSection } from '../components/MyData';
 import { NotificationSettings } from '../components/NotificationSettings';
 import { Field, Notice, PasswordInput, SubmitButton } from '../components/forms';
 import { Loading } from '../components/guards';
-import { formatNumber } from '../lib/format';
+import { LevelBar } from '../components/LevelBar';
 import './pages.css';
 import './settings.css';
 
@@ -171,27 +171,6 @@ export function SettingsLayout() {
 export const SettingsIndex = () => <Navigate to="profil" replace />;
 
 // --- profil i avatar --------------------------------------------------------------------
-export function LevelBar({ xp, floor, next, level, name }: { xp: number; floor: number; next: number | null; level: number; name: string }) {
-  const pct = Math.round(levelProgress({ xp, floor, next, level, name }) * 100);
-  return (
-    <div className="level-bar">
-      <div className="level-bar-head">
-        <span className="level-badge mono" aria-hidden="true">{level}</span>
-        <div>
-          <strong>Nivo {level} · {name}</strong>
-          <span className="muted mono level-xp">
-            {formatNumber(xp)} XP{next !== null ? ` · još ${formatNumber(next - xp)} do nivoa ${level + 1}` : ' · najviši nivo'}
-          </span>
-        </div>
-      </div>
-      <div className="level-track" role="progressbar" aria-label={`Napredak do nivoa ${level + 1}`}
-        aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-        <span style={{ transform: `scaleX(${pct / 100})` }} />
-      </div>
-    </div>
-  );
-}
-
 function AvatarChoice({ a, current, pending, onPick }: { a: AvatarItem; current: boolean; pending: boolean; onPick: () => void }) {
   return (
     <li>

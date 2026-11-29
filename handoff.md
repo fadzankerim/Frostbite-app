@@ -113,8 +113,10 @@ projekat/react-migracija`). Ništa iz ovog repoa ne ide tamo bez izričite odluk
 4. ~~Email obavještenja~~ (urađeno, P1; zvono P8; obnavljanje lozinke P6).
 5. ~~Linkovi društvenih mreža na profilu društva~~ (urađeno, P3, faza A).
 6. ~~Priprema objave za mreže~~ (urađeno, P4, P5 i P7, faza B).
-7. **Produkcijska infrastruktura i objava** (poglavlje 0, „Ostaje do javne objave“).
-8. **Automatska objava preko API-ja mreža** (6.6, faza C): tek kad aplikacija bude javno dostupna
+7. **Brzina, rute i nove funkcionalnosti** (poglavlje 10, koraci P21–P31; odluka vlasnika
+   29.11.2026.). Rade se prije infrastrukture.
+8. **Produkcijska infrastruktura i objava** (poglavlje 0, „Ostaje do javne objave“).
+9. **Automatska objava preko API-ja mreža** (6.6, faza C): tek kad aplikacija bude javno dostupna
    na domenu i Meta aplikacija bude odobrena.
 
 Svaki dio se radi kao zaseban korak s vlastitim commitom: backend s testovima, zatim frontend, pa
@@ -655,3 +657,24 @@ Odgovori mijenjaju obim i redoslijed poglavlja 5 i 6.
 
 **Još otvoreno:** pitanja 1 (javni domen; hosting je odlučen, ali domen nije izabran) i 6 (email
 servis). Oba se odnose na infrastrukturu i ne blokiraju pisanje koda.
+
+---
+
+## 10. Plan: brzina, rute i nove funkcionalnosti (odluka vlasnika 29.11.2026.)
+
+Redoslijed koraka. Svaki je zaseban commit (backend s testovima, frontend, E2E), kao do sada.
+Infrastruktura (poglavlje 0) dolazi nakon ovih koraka.
+
+| Korak | Šta | Napomene |
+|---|---|---|
+| **P21** | **Gzip i code splitting** (urađeno) | Nginx ranije nije komprimovao ništa; glavni bundle je bio 765 KB i išao je nekomprimovan. Sada: build pravi `.gz` kopije (`docker/nginx/Dockerfile`), Nginx ih servira (`gzip_static`) samo za `/assets/` i `/`. **`/api/` se namjerno ne komprimuje** (BREACH: tajna i ubačen tekst u istom odgovoru); API odgovori su mali. Javne stranice (početna, ture, društva, prijava) su u glavnom dijelu, ostale se učitavaju lijeno (`src/lib/lazyPage.ts`, `router.tsx`); Leaflet tek kad je mapa na stranici (`components/Map.tsx`; pinovi u `lib/mapPins.ts`). Suspense je oko `<main>` u `Layout`, pa tokom prelaza ostaje prethodna stranica. `LevelBar` je izdvojen u `components/LevelBar.tsx`, da javna stranica društva ne vuče postavke. Prvo učitavanje: ~480 KB JS (~150 KB gzip) umjesto 765 KB bez kompresije. |
+| **P22** | **Proračun rute iz DEM-a i automatsko popunjavanje forme** | Copernicus DEM GLO-30 (30 m, besplatan i komercijalno dozvoljen uz atribuciju; provjeriti licencu prije preuzimanja), pločice za BiH s rubom na serveru (bez vanjskih poziva, backend je na internoj mreži). Ruta se uzorkuje na ~25 m, visine se izglade, uspon i spust s pragom ~5 m (inače je uspon naduvan 30–50 %). Dužina haversine; trajanje po DIN 33466 (4 km/h, 300 m/h uspon, 500 m/h spust; veće + pola manjeg). Izračunato: dužina, uspon, spust, najviša i najniža tačka, najstrmiji segment, profil visine. Forma popunjava polja kao prijedlog („izračunato, možeš izmijeniti“). Ruta ostaje `[lat, lng]` (najviše 500 tačaka); visine se ne čitaju iz GPX-a (šumne ili ih nema). |
+| **P23** | **„Ponovi turu“** | Kopija ture (sve osim datuma, statusa, prijava, vodiča i izvještaja) kao nacrt; predložen datum i rok prijave. Samo admin tog društva (404 za tuđe). Uz to pametne zadane vrijednosti: rok prijave = polazak − 2 dana, oprema iz šablona po težini i sezoni. |
+| **P24** | **Prijedlog težine po pravilima + pitanje o težini u evaluaciji** | Bodovanje iz trajanja, uspona, najviše tačke i najstrmijeg segmenta → postojeće 4 težine, s obrazloženjem. Samo prijedlog, admin odlučuje. Evaluacija (P14) dobija pitanje „Koliko ti je tura bila teška?“ (lakša / kako je navedeno / teža); zbir vidi admin, podaci kasnije služe za kalibraciju pragova. Bez mašinskog učenja dok nema nekoliko stotina ocijenjenih tura. |
+| **P25** | **Profil visine na stranici ture** | Graf visine po km (SVG iz koda, bez gradijenata), najviša tačka, najstrmiji dio, uspon/spust. Podaci iz P22. |
+| **P26** | **„Prikladno za mene“** | Iz iskustva planinara (P18: prisustva, km, uspon, težine) oznaka na turi: „u tvojoj zoni“ ili „izazov“. Računa se na serveru, vidi samo prijavljeni korisnik; bez iskustva nema oznake. |
+| **P27** | **Katalog staza iz OSM-a** | Planinarske relacije (`route=hiking`) za BiH iz OpenStreetMap izvoza, ne skrejpanje sajtova (uslovi korištenja, autorska prava, zaštita baza). Licenca ODbL: atribucija, a izvedena baza staza ostaje otvorena; naše ture i korisnički podaci se drže odvojeno. Admin pri kreiranju ture bira stazu → ruta i proračun (P22) se popune. Kasnije javne stranice staza s narednim turama (SEO). Uvoz je management komanda (ručno, periodično), ne poziv u zahtjevu. |
+| **P28** | **Offline paket ture (PWA)** | Service worker: ruta, mjesto polaska, oprema i QR kod prijavljene ture rade bez signala. Bez ličnih podataka drugih u kešu; keš se briše pri odjavi s naloga. |
+| **P29** | **Dijeljenje prevoza** | „Imam N slobodnih mjesta iz <grad>“ / „trebam prevoz“, vidljivo samo suučesnicima i vodiču (kao „Ko ide“, P19). Kontakt ide kroz aplikaciju, bez otkrivanja telefona. Briše se nakon ture. |
+| **P30** | **Sezonski izazovi** | Nadogradnja „Izazova mjeseca“: stvaran napredak iz potvrđenih prisustava (uspon, broj tura, regije), bedž za završen izazov. |
+| **P31** | **Praćenje lokacije uživo i SOS** (zadnje, osjetljivo) | Samo uz izričito uključivanje učesnika, samo za trajanje ture, vidi samo vodič te ture; lokacije se brišu nakon ture. Dugmad „zaostao sam“ i „SOS“. Prije početka: procjena uticaja na privatnost i dopuna politike privatnosti. |

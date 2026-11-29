@@ -9,7 +9,8 @@ import { AvatarArt } from '../components/AvatarArt';
 import { MyBadgesSection } from '../components/Badges';
 import { Notice } from '../components/forms';
 import { HikerProfileBody } from './HikerProfilePage';
-import { LEGACY_HASH, LevelBar } from './SettingsPages';
+import { LevelBar } from '../components/LevelBar';
+import { LEGACY_HASH } from './SettingsPages';
 import './pages.css';
 import './settings.css';
 

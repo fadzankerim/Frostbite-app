@@ -24,7 +24,7 @@ import { RatingStars } from '../components/TourFeedback';
 import { TourWeather } from '../components/TourWeather';
 import { formatDate, formatDateTime, formatLong, formatNumber, formatPrice, plural } from '../lib/format';
 import { SOCIAL_NETWORKS, type SocialNetwork } from '../lib/social';
-import { LevelBar } from './SettingsPages';
+import { LevelBar } from '../components/LevelBar';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
 import './settings.css';

@@ -10,6 +10,10 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY frontend/ ./
 # build uključuje tsc, eslint (sigurnosna pravila) i provjeru dizajna; pada ako nešto nije u redu
 RUN npm run build
+# unaprijed komprimovane kopije (.gz) za Nginx gzip_static: bez trošenja CPU-a po zahtjevu.
+# woff2 i slike su već komprimovani, pa se preskaču.
+RUN find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name '*.json' \) \
+      -size +1k -exec sh -c 'gzip -9 -n -c "$1" > "$1.gz"' _ {} \;
 
 # --- 2. Nginx ------------------------------------------------------------------
 FROM nginx:1.29-alpine

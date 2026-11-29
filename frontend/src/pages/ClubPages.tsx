@@ -13,7 +13,7 @@ import { SocialLinks } from '../components/SocialLinks';
 import { TourCard } from '../components/TourCard';
 import { mailtoHref, plural, telHref } from '../lib/format';
 import { safeExternalHref } from '../lib/social';
-import { LevelBar } from './SettingsPages';
+import { LevelBar } from '../components/LevelBar';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
 import './settings.css';

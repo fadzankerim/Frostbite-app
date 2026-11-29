@@ -4,28 +4,61 @@ import { GuestOnly, RequireAuth, RequireHiker, RequireRole } from './components/
 import { Layout } from './components/Layout';
 import { LoginPage, PasswordResetPage, RegisterPage } from './pages/AuthPages';
 import { ClubDetailPage, ClubsPage } from './pages/ClubPages';
-import { ClubRequestPage } from './pages/ClubRequestPage';
-import { GuideCalendarPage } from './pages/GuideCalendarPage';
-import { GuideDashboardPage, GuideTourPage } from './pages/GuidePages';
-import { HikerProfilePage } from './pages/HikerProfilePage';
-import {
-  ManageDashboardTab, ManageGuidesTab, ManageIndexPage, ManageLayout, ManageMembersTab, ManageProfileTab,
-  ManageTourCreate, ManageTourDetail, ManageTourEdit, ManageToursTab,
-} from './pages/ManagePages';
-import { ManageTourShare } from './pages/ManageSharePage';
-import { SystemAuditTab, SystemClubsTab, SystemDashboardTab, SystemLayout, SystemUsersTab } from './pages/SystemPages';
-import { MyMembershipsPage, MyRegistrationsPage, SelectionPage } from './pages/HikerPages';
 import { HomePage } from './pages/HomePage';
-import { ProfilePage } from './pages/ProfilePage';
-import {
-  SettingsDataTab, SettingsIndex, SettingsLayout, SettingsNotificationsTab, SettingsPersonalTab, SettingsPrivacyTab,
-  SettingsProfileTab, SettingsSecurityTab,
-} from './pages/SettingsPages';
-import { UnsubscribePage } from './pages/UnsubscribePage';
-import { PrivacyPage } from './pages/PrivacyPage';
 import { ErrorPage, ForbiddenPage, NotFoundPage } from './pages/StatusPages';
 import { TourDetailPage } from './pages/TourDetailPage';
 import { ToursPage } from './pages/ToursPage';
+import { page } from './lib/lazyPage';
+
+// Javne stranice (početna, ture, društva, prijava) su u glavnom dijelu builda. Ostale se
+// učitavaju tek kad se otvore: posjetilac ne preuzima panele vodiča, društva i sistema.
+const clubRequest = () => import('./pages/ClubRequestPage');
+const guideCalendar = () => import('./pages/GuideCalendarPage');
+const guide = () => import('./pages/GuidePages');
+const hikerProfile = () => import('./pages/HikerProfilePage');
+const manage = () => import('./pages/ManagePages');
+const manageShare = () => import('./pages/ManageSharePage');
+const system = () => import('./pages/SystemPages');
+const hiker = () => import('./pages/HikerPages');
+const profile = () => import('./pages/ProfilePage');
+const settings = () => import('./pages/SettingsPages');
+const unsubscribe = () => import('./pages/UnsubscribePage');
+const privacy = () => import('./pages/PrivacyPage');
+const ClubRequestPage = page(clubRequest, 'ClubRequestPage');
+const GuideCalendarPage = page(guideCalendar, 'GuideCalendarPage');
+const GuideDashboardPage = page(guide, 'GuideDashboardPage');
+const GuideTourPage = page(guide, 'GuideTourPage');
+const HikerProfilePage = page(hikerProfile, 'HikerProfilePage');
+const ManageDashboardTab = page(manage, 'ManageDashboardTab');
+const ManageGuidesTab = page(manage, 'ManageGuidesTab');
+const ManageIndexPage = page(manage, 'ManageIndexPage');
+const ManageLayout = page(manage, 'ManageLayout');
+const ManageMembersTab = page(manage, 'ManageMembersTab');
+const ManageProfileTab = page(manage, 'ManageProfileTab');
+const ManageTourCreate = page(manage, 'ManageTourCreate');
+const ManageTourDetail = page(manage, 'ManageTourDetail');
+const ManageTourEdit = page(manage, 'ManageTourEdit');
+const ManageToursTab = page(manage, 'ManageToursTab');
+const ManageTourShare = page(manageShare, 'ManageTourShare');
+const SystemAuditTab = page(system, 'SystemAuditTab');
+const SystemClubsTab = page(system, 'SystemClubsTab');
+const SystemDashboardTab = page(system, 'SystemDashboardTab');
+const SystemLayout = page(system, 'SystemLayout');
+const SystemUsersTab = page(system, 'SystemUsersTab');
+const MyMembershipsPage = page(hiker, 'MyMembershipsPage');
+const MyRegistrationsPage = page(hiker, 'MyRegistrationsPage');
+const SelectionPage = page(hiker, 'SelectionPage');
+const ProfilePage = page(profile, 'ProfilePage');
+const SettingsDataTab = page(settings, 'SettingsDataTab');
+const SettingsIndex = page(settings, 'SettingsIndex');
+const SettingsLayout = page(settings, 'SettingsLayout');
+const SettingsNotificationsTab = page(settings, 'SettingsNotificationsTab');
+const SettingsPersonalTab = page(settings, 'SettingsPersonalTab');
+const SettingsPrivacyTab = page(settings, 'SettingsPrivacyTab');
+const SettingsProfileTab = page(settings, 'SettingsProfileTab');
+const SettingsSecurityTab = page(settings, 'SettingsSecurityTab');
+const UnsubscribePage = page(unsubscribe, 'UnsubscribePage');
+const PrivacyPage = page(privacy, 'PrivacyPage');
 
 export const router = createBrowserRouter(
   [

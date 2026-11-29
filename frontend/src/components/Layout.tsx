@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 
 import { displayName, useLogout, useMe, type User } from '../api/auth';
@@ -7,6 +7,7 @@ import { AvatarArt } from './AvatarArt';
 import { BadgeNotifier } from './Badges';
 import { SessionIndicator } from './SessionIndicator';
 import { Bell } from './Bell';
+import { Loading } from './guards';
 import { ThemeToggle } from './ThemeToggle';
 import './layout.css';
 
@@ -157,9 +158,13 @@ export function Layout() {
       <a className="skip-link" href="#main">Preskoči na sadržaj</a>
       <Header />
       {me?.authenticated && <BadgeNotifier key={me.user.id} />}
-      <main id="main" key={location.pathname} className="site-main page-enter">
-        <Outlet />
-      </main>
+      {/* Granica je oko <main>, ne unutar njega: prelaz na lijeno učitanu stranicu ide kroz
+          tranziciju, pa ostaje prikazana prethodna stranica dok se novi dio builda ne preuzme. */}
+      <Suspense fallback={<main id="main" className="site-main"><Loading /></main>}>
+        <main id="main" key={location.pathname} className="site-main page-enter">
+          <Outlet />
+        </main>
+      </Suspense>
       <footer className="site-footer">
         <div className="container footer-inner">
           <span className="label-mono">Frostbite · 43.8563° N 18.4131° E · Sarajevo</span>

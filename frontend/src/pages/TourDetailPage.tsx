@@ -12,7 +12,7 @@ import { Notice } from '../components/forms';
 import { Loading } from '../components/guards';
 import { SceneArt } from '../components/SceneArt';
 import { ShareTour } from '../components/ShareTour';
-import { MapView } from '../components/MapView';
+import { MapView } from '../components/Map';
 import { ParticipantsStrip } from '../components/Participants';
 import { TourWeather } from '../components/TourWeather';
 import { DifficultyBadge, SpotsBar } from '../components/TourCard';

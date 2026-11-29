@@ -9,32 +9,11 @@ import './map.css';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
 
-import type { DifficultyCode, LatLng, TourSummary } from '../api/public';
-import { formatDateTime, spotsText } from '../lib/format';
+import type { LatLng } from '../api/public';
+import type { Pin } from '../lib/mapPins';
 import { clearDash } from '../lib/svg';
 
-export type Pin = {
-  id: number;
-  lat: number;
-  lng: number;
-  title: string;
-  club: string;
-  when: string;
-  difficulty: DifficultyCode;
-  difficultyLabel: string;
-  spots: string;
-};
-
-/** Pinovi za ture koje imaju početnu tačku rute. */
-export function tourPins(list: TourSummary[]): Pin[] {
-  return list.filter((t) => t.start).map((t) => ({
-    id: t.id, lat: t.start![0], lng: t.start![1], title: t.name, club: t.club.name,
-    when: formatDateTime(t.startAt), difficulty: t.difficulty.code, difficultyLabel: t.difficulty.label,
-    spots: spotsText(t.freeSpots, t.maxParticipants),
-  }));
-}
-
-type Props = {
+export type MapViewProps = {
   label: string;
   pins?: Pin[];
   route?: LatLng[];
@@ -95,7 +74,7 @@ function popupContent(pin: Pin, onOpen?: (id: number) => void): HTMLElement {
   return box;
 }
 
-export function MapView({ label, pins, route, activeId, onOpen, className }: Props) {
+export default function MapView({ label, pins, route, activeId, onOpen, className }: MapViewProps) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);

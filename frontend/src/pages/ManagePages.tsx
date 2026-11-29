@@ -1,7 +1,7 @@
 // Panel admina društva: pregled (analitika), ture (kreiranje, izmjena, status, vodiči), vodiči društva,
 // članstva i profil društva (F18, F21-F28). Prava provjerava server; ovdje je samo prikaz.
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router';
 
 import { ApiError } from '../api/client';
 import {
@@ -25,6 +25,9 @@ import { RatingStars } from '../components/TourFeedback';
 import { TourWeather } from '../components/TourWeather';
 import { formatDate, formatDateTime, formatLong, formatNumber, formatPrice, plural } from '../lib/format';
 import { SOCIAL_NETWORKS, type SocialNetwork } from '../lib/social';
+import {
+  deadlineOffset, DEFAULT_DEADLINE_MS, mergeEquipment, nextOccurrence, suggestDeadline, suggestEquipment,
+} from '../lib/tourDefaults';
 import { LevelBar } from '../components/LevelBar';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
@@ -314,13 +317,30 @@ function useRouteSuggestions(clubId: number, f: TourFormData, setF: (fn: (s: Tou
   return { stats: f.route.length >= 2 ? stats.data : undefined, pending: stats.isPending, error: stats.isError, differs, apply };
 }
 
-function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel }: {
+function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel, deadlineOffsetMs = DEFAULT_DEADLINE_MS, autoDeadline = false }: {
   clubId: number; initial: TourFormData; onSubmit: (d: TourFormData) => void; pending: boolean; error: unknown; submitLabel: string;
+  /** razmak polazak - rok prijave za prijedlog roka (kopija ture zadržava razmak originala) */
+  deadlineOffsetMs?: number;
+  /** početni rok prijave je prijedlog (kopija), pa ga promjena polaska smije pomjeriti */
+  autoDeadline?: boolean;
 }) {
   const [f, setF] = useState<TourFormData>(initial);
   const route = useRouteSuggestions(clubId, f, setF);
+  // posljednji predloženi rok prijave: dok ga admin ne promijeni, prati polazak
+  const [lastDeadline, setLastDeadline] = useState<string | null>(autoDeadline ? initial.registrationDeadline : null);
   const errors = error instanceof ApiError ? error.fieldErrors : {};
-  const set = <K extends keyof TourFormData>(key: K) => (v: TourFormData[K]) => setF((s) => ({ ...s, [key]: v }));
+  const set = <K extends keyof TourFormData>(key: K) => (v: TourFormData[K]) => {
+    if (key === 'startAt' && typeof v === 'string') {
+      const cur = f.registrationDeadline;
+      const d = cur === '' || cur === lastDeadline ? suggestDeadline(v, new Date(), deadlineOffsetMs) : null;
+      if (d) setLastDeadline(d);
+      setF((s) => ({ ...s, startAt: v, ...(d ? { registrationDeadline: d } : {}) }));
+      return;
+    }
+    setF((s) => ({ ...s, [key]: v }));
+  };
+  const equipment = useMemo(() => suggestEquipment(f.difficulty, f.startAt, f.durationH), [f.difficulty, f.startAt, f.durationH]);
+  const equipmentMissing = mergeEquipment(f.requiredEquipment, equipment) !== f.requiredEquipment.trimEnd();
   const text = (key: keyof TourFormData, label: string, opts: { type?: string; max?: number; hint?: string; step?: string; min?: number } = {}) => (
     <Field label={label} errors={errors[key]} {...(opts.hint ? { hint: opts.hint } : {})}>
       {(p) => <input {...p} className="input" type={opts.type ?? 'text'} value={String(f[key])} maxLength={opts.max}
@@ -359,7 +379,7 @@ function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel }: {
         <h2>Termin i okupljanje</h2>
         <div className="form-row">
           {text('startAt', 'Polazak', { type: 'datetime-local' })}
-          {text('registrationDeadline', 'Rok prijave', { type: 'datetime-local', hint: 'Mora biti prije polaska.' })}
+          {text('registrationDeadline', 'Rok prijave', { type: 'datetime-local', hint: 'Mora biti prije polaska. Predlaže se sam kad izaberete polazak.' })}
         </div>
         {text('meetingPoint', 'Mjesto okupljanja', { max: 200 })}
       </div>
@@ -386,8 +406,17 @@ function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel }: {
           </label>
         </div>
         <Field label="Potrebna oprema" errors={errors.requiredEquipment}>
-          {(p) => <textarea {...p} className="input textarea" rows={2} maxLength={1000} value={f.requiredEquipment} onChange={(e) => set('requiredEquipment')(e.target.value)} />}
+          {(p) => <textarea {...p} className="input textarea" rows={f.requiredEquipment.includes('\n') ? 6 : 2} maxLength={1000} value={f.requiredEquipment} onChange={(e) => set('requiredEquipment')(e.target.value)} />}
         </Field>
+        {equipmentMissing && (
+          <div className="equipment-suggest">
+            <button type="button" className="btn btn-ghost btn-sm"
+              onClick={() => setF((s) => ({ ...s, requiredEquipment: mergeEquipment(s.requiredEquipment, equipment) }))}>
+              {f.requiredEquipment.trim() ? 'Dopuni prijedlogom opreme' : 'Predloži opremu'}
+            </button>
+            <span className="muted field-hint">Po težini, sezoni polaska i trajanju. Postojeći tekst ostaje.</span>
+          </div>
+        )}
       </div>
 
       <SubmitButton pending={pending}>{submitLabel}</SubmitButton>
@@ -395,17 +424,50 @@ function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel }: {
   );
 }
 
+/** Kopija ture za „Ponovi turu“ (P23): svi podaci osim termina; polazak je isti dan u sedmici i
+ *  sat, najmanje sedmicu od danas, a rok prijave zadržava razmak originala. Status, prijave,
+ *  vodiči i izvještaj se ne kopiraju: nova tura je običan nacrt koji server provjerava pri čuvanju. */
+function copyOf(form: TourFormData, now: Date): { initial: TourFormData; offset: number } {
+  const offset = deadlineOffset(form.startAt, form.registrationDeadline);
+  const startAt = nextOccurrence(form.startAt, now) ?? '';
+  const registrationDeadline = (startAt && suggestDeadline(startAt, now, offset)) || '';
+  return { initial: { ...form, startAt, registrationDeadline }, offset };
+}
+
 export function ManageTourCreate() {
   const club = useClub();
   const create = useCreateTour(club.id);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const fromId = parseId(params.get('od') ?? undefined);
+  const source = useManageTour(club.id, fromId);
+  const copy = useMemo(() => (source.data ? copyOf(source.data.form, new Date()) : null), [source.data]);
+
+  let body;
+  if (fromId !== null && source.isPending) body = <Loading label="Učitavanje ture" />;
+  else if (fromId !== null && source.isError) body = <Notice kind="error">Turu za kopiranje nije moguće učitati.</Notice>;
+  else {
+    body = (
+      <>
+        {copy && source.data && (
+          <Notice>
+            Kopirani su podaci ture „{source.data.name}“: ruta, parametri, cijena, opis i oprema. Prijave i vodiči se ne kopiraju.
+            Provjerite polazak i rok prijave.
+          </Notice>
+        )}
+        <TourForm key={copy ? `copy-${fromId}` : 'new'} clubId={club.id} initial={copy?.initial ?? EMPTY_TOUR}
+          autoDeadline={!!copy} deadlineOffsetMs={copy?.offset ?? DEFAULT_DEADLINE_MS}
+          pending={create.isPending} error={create.error} submitLabel="Sačuvaj nacrt"
+          onSubmit={(d) => create.mutate(d, { onSuccess: (r) => navigate(`/upravljanje/${club.id}/ture/${r.id}`, { state: { notice: r.detail } }) })} />
+      </>
+    );
+  }
   return (
     <div className="manage-body">
       <Link to={`/upravljanje/${club.id}/ture`} className="back label-mono">← Ture</Link>
-      <h2 className="section-title">Nova tura</h2>
+      <h2 className="section-title">{fromId !== null ? 'Ponovi turu' : 'Nova tura'}</h2>
       <p className="muted field-hint">Tura se čuva kao nacrt; objavljujete je kada bude spremna.</p>
-      <TourForm clubId={club.id} initial={EMPTY_TOUR} pending={create.isPending} error={create.error} submitLabel="Sačuvaj nacrt"
-        onSubmit={(d) => create.mutate(d, { onSuccess: (r) => navigate(`/upravljanje/${club.id}/ture/${r.id}`, { state: { notice: r.detail } }) })} />
+      {body}
     </div>
   );
 }
@@ -473,6 +535,7 @@ export function ManageTourDetail() {
 
       <div className="action-bar">
         {t.editable && <Link className="btn btn-ghost btn-sm" to={`/upravljanje/${club.id}/ture/${t.id}/uredi`}>Uredi</Link>}
+        <Link className="btn btn-ghost btn-sm" to={`/upravljanje/${club.id}/ture/nova?od=${t.id}`}>Ponovi turu</Link>
         {t.transitions.map((a) => (
           confirm === a ? (
             <span key={a} className="confirm-inline">

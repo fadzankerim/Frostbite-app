@@ -55,6 +55,40 @@ test('uvoz GPX-a sam popuni dužinu i trajanje, a ručna vrijednost ostaje', asy
   await expect(panel.getByRole('button', { name: 'Primijeni na parametre' })).toHaveCount(0);
 });
 
+test('ponovi turu: kopija je novi nacrt s budućim terminom, original ostaje', async ({ page }) => {
+  await page.goto('/upravljanje');
+  await page.getByRole('navigation', { name: 'Panel društva' }).getByRole('link', { name: 'Ture', exact: true }).click();
+  await page.getByText('Igman zimska šetnja').first().click();
+  const originalUrl = page.url();
+  await page.getByRole('link', { name: 'Ponovi turu' }).click();
+  await expect(page.getByRole('heading', { name: 'Ponovi turu' })).toBeVisible();
+  await expect(page.getByText('Kopirani su podaci ture „Igman zimska šetnja“', { exact: false })).toBeVisible();
+  await expect(page.getByLabel('Naziv ture')).toHaveValue('Igman zimska šetnja');
+  const start = await page.getByLabel('Polazak').inputValue();
+  const deadline = await page.getByLabel('Rok prijave').inputValue();
+  expect(new Date(start).getTime()).toBeGreaterThan(Date.now() + 6 * 86_400_000);
+  expect(deadline < start).toBe(true);
+  await page.getByLabel('Naziv ture').fill('Ponovljena tura E2E');
+  await page.getByRole('button', { name: 'Sačuvaj nacrt' }).click();
+  await expect(page.getByText('Tura je sačuvana kao nacrt.', { exact: false })).toBeVisible();
+  expect(page.url()).not.toBe(originalUrl);
+  await expect(page.getByRole('heading', { name: 'Ponovljena tura E2E' })).toBeVisible();
+});
+
+test('rok prijave i oprema se predlože iz polaska i težine', async ({ page }) => {
+  await page.goto('/upravljanje');
+  await page.getByRole('navigation', { name: 'Panel društva' }).getByRole('link', { name: 'Ture', exact: true }).click();
+  await page.getByRole('link', { name: /Nova tura/ }).click();
+  await page.getByLabel('Polazak').fill(local(10));
+  await expect(page.getByLabel('Rok prijave')).toHaveValue(local(8));
+  await page.getByLabel('Rok prijave').fill(local(9));               // ručni rok ostaje
+  await page.getByLabel('Polazak').fill(local(12));
+  await expect(page.getByLabel('Rok prijave')).toHaveValue(local(9));
+  await page.getByRole('button', { name: 'Predloži opremu' }).click();
+  await expect(page.getByLabel('Potrebna oprema')).toHaveValue(/Planinarske cipele/);
+  await expect(page.getByRole('button', { name: /Predloži opremu|Dopuni prijedlogom/ })).toHaveCount(0);
+});
+
 test('odobravanje zahtjeva za članstvo', async ({ page }) => {
   await page.goto('/upravljanje');
   await page.getByRole('navigation', { name: 'Panel društva' }).getByRole('link', { name: 'Članovi', exact: true }).click();

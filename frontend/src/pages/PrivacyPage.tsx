@@ -100,8 +100,14 @@ export function PrivacyPage() {
           <h2>5. Kolačići i pohrana u pregledaču</h2>
           <p>
             Koristimo samo neophodne kolačiće: sesiju prijave (ističe nakon 30 minuta neaktivnosti) i zaštitu od lažnih
-            zahtjeva (CSRF). U pregledaču se pamti još samo izbor svijetle ili tamne teme. Nema analitičkih ni reklamnih
+            zahtjeva (CSRF). U pregledaču se pamti još izbor svijetle ili tamne teme. Nema analitičkih ni reklamnih
             kolačića, pa ni banera za pristanak.
+          </p>
+          <p>
+            Ako na turi na koju idete ili koju vodite izaberete „Sačuvaj za teren“, podaci o toj turi (ruta, mjesto polaska,
+            oprema, profil visine, imena vodiča i vremenska prognoza) se čuvaju u memoriji vašeg pregledača, da budu dostupni
+            bez signala. Tu nema podataka o drugim učesnicima, vašoj prijavi ni QR koda. Sačuvane ture se brišu pri odjavi,
+            dan nakon ture ili kad ih sami uklonite na stranici „Na terenu“.
           </p>
         </section>
 

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
 import { useMe } from '../api/auth';
@@ -17,29 +16,12 @@ import { FitNote, FitTag } from '../components/FitTag';
 import { MapView } from '../components/Map';
 import { ParticipantsStrip } from '../components/Participants';
 import { TourWeather } from '../components/TourWeather';
+import { CopyButton } from '../components/CopyButton';
 import { DifficultyBadge, SpotsBar } from '../components/TourCard';
 import { countdown, formatLong, formatNumber, formatPrice, toDms } from '../lib/format';
 import { calendarHref } from '../lib/share';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
-
-function CopyButton({ text }: { text: string }) {
-  const [state, setState] = useState<'idle' | 'ok' | 'err'>('idle');
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setState('ok');
-    } catch {
-      setState('err');
-    }
-    window.setTimeout(() => setState('idle'), 1600);
-  }
-  return (
-    <button type="button" className="btn btn-ghost btn-sm" onClick={copy} aria-live="polite">
-      {state === 'ok' ? 'Kopirano ✓' : state === 'err' ? 'Nije uspjelo' : 'Kopiraj'}
-    </button>
-  );
-}
 
 /** Prijava na turu i odabir. Šta je dozvoljeno odlučuje server; ovdje je samo prikaz stanja. */
 function RegisterPanel({ t }: { t: TourDetail }) {

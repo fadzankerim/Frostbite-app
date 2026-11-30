@@ -168,3 +168,8 @@
   .user-dropdown.is-open { display: grid; }
 }
 .avatar.sticker { background: var(--fun-lilac); color: var(--fun-ink); }
+
+/* traka „bez signala“ (P28) */
+.offline-banner { background: var(--fun-sun); color: var(--fun-ink); border-bottom: 1.5px solid var(--fun-ink); padding: 8px 0; font-size: 0.9rem; }
+.offline-banner .container { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.offline-banner a { color: var(--fun-ink); font-weight: 600; }

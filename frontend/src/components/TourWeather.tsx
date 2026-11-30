@@ -146,3 +146,16 @@ export function TourWeather({ path, hideWhenMissing = false }: { path: string; h
     </section>
   );
 }
+
+/** Prognoza sačuvana u offline paketu ture (P28): isti prikaz, uz napomenu kad je sačuvana. */
+export function SavedWeather({ w, savedAt }: { w: Weather; savedAt: string }) {
+  return (
+    <section className="wx-card" aria-label="Vremenska prognoza za turu (sačuvana)">
+      <div className="wx-head">
+        <h2>Vremenska prognoza</h2>
+        <span className="label-mono">Sačuvano {formatShortDay(savedAt)} u {formatTime(savedAt)}</span>
+      </div>
+      <Body w={w} />
+    </section>
+  );
+}

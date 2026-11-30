@@ -17,6 +17,7 @@ import { DifficultyBadge } from '../components/TourCard';
 import { TourWeather } from '../components/TourWeather';
 import { countdown, formatDateTime, formatLong, telHref } from '../lib/format';
 import type { ScanFeedback } from '../components/QrScanner';
+import { SaveOffline } from '../components/SaveOffline';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
 
@@ -239,6 +240,8 @@ export function GuideTourPage() {
       </div>
       <h1 className="page-title">{t.name}</h1>
       <p className="muted">{formatLong(t.startAt)} · {t.meetingPoint} · {t.club.name}</p>
+      {/* samo podaci o turi; spisak učesnika s ličnim podacima se NE čuva na uređaju (P28) */}
+      {(t.status.code === 'OBJAVLJENA' || t.status.code === 'PRIJAVE_ZATVORENE') && <SaveOffline tourId={t.id} />}
 
       <div className="privacy-note sticker" role="note">
         <svg className="lock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

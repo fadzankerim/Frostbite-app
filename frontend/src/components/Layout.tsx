@@ -150,6 +150,27 @@ function Header() {
   );
 }
 
+/** Bez signala (P28): kratka traka s linkom na ture sačuvane za teren. */
+function OfflineBanner() {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
+  if (online) return null;
+  return (
+    <div className="offline-banner" role="status">
+      <div className="container">
+        <span>Bez signala. Prikazuje se ono što je sačuvano na uređaju.</span>
+        <Link to="/teren">Ture sačuvane za teren →</Link>
+      </div>
+    </div>
+  );
+}
+
 export function Layout() {
   const location = useLocation();
   const { data: me } = useMe();
@@ -157,6 +178,7 @@ export function Layout() {
     <>
       <a className="skip-link" href="#main">Preskoči na sadržaj</a>
       <Header />
+      <OfflineBanner />
       {me?.authenticated && <BadgeNotifier key={me.user.id} />}
       {/* Granica je oko <main>, ne unutar njega: prelaz na lijeno učitanu stranicu ide kroz
           tranziciju, pa ostaje prikazana prethodna stranica dok se novi dio builda ne preuzme. */}

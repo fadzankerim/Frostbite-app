@@ -30,6 +30,7 @@ export default defineConfig(
         { name: 'sessionStorage', message: 'Ne čuvati podatke u pregledaču (sigurnost).' },
         { name: 'indexedDB', message: 'Ne čuvati podatke u pregledaču (sigurnost).' },
         { name: 'fetch', message: 'Koristite api() iz src/api/client.ts (CSRF, same-origin).' },
+        { name: 'caches', message: 'Keš pregledača samo kroz src/lib/offline.ts (P28, bez ličnih podataka).' },
       ],
       'no-restricted-properties': ['error',
         { object: 'window', property: 'localStorage' },
@@ -45,9 +46,15 @@ export default defineConfig(
     rules: { 'no-restricted-globals': ['error', 'sessionStorage', 'indexedDB', 'fetch'] },
   },
   {
-    // E2E testovi (Playwright): fixture funkcija `use` nije React hook
+    // E2E testovi (Playwright): fixture funkcija `use` nije React hook; provjere keša (P28) i
+    // ostalog stanja pregledača idu kroz page.evaluate, pa globalna ograničenja ovdje ne važe
     files: ['e2e/**/*.ts', 'playwright.config.ts'],
-    rules: { 'react-hooks/rules-of-hooks': 'off' },
+    rules: { 'react-hooks/rules-of-hooks': 'off', 'no-restricted-globals': 'off' },
+  },
+  {
+    // jedino mjesto koje smije koristiti Cache API (offline paket ture, P28)
+    files: ['src/lib/offline.ts'],
+    rules: { 'no-restricted-globals': ['error', 'localStorage', 'sessionStorage', 'indexedDB', 'fetch'] },
   },
   {
     // jedino mjesto koje smije zvati fetch

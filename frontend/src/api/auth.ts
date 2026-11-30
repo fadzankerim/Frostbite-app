@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
+import { clearOffline, claimOffline } from '../lib/offline';
 import { api, setCsrfToken } from './client';
 
 export type Roles = { systemAdmin: boolean; clubAdmin: boolean; guide: boolean };
@@ -40,6 +41,7 @@ export function useLogin() {
     onSuccess: ({ csrfToken, ...me }) => {
       setCsrfToken(csrfToken);    // server je promijenio token pri prijavi
       resetSession(qc, me);       // ništa iz prethodne (anonimne ili tuđe) sesije
+      if (me.authenticated) void claimOffline(me.user.id);   // ture za teren drugog naloga se brišu (P28)
     },
   });
 }
@@ -51,6 +53,7 @@ export function useLogout() {
     onSettled: () => {
       setCsrfToken(null);
       resetSession(qc, ANONYMOUS);
+      void clearOffline();          // sačuvane ture za teren pripadaju nalogu koji se odjavio (P28)
     },
   });
 }

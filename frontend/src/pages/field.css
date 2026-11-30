@@ -1,0 +1,23 @@
+/* Na terenu (P28): veliki, čitljivi podaci za telefon na suncu. */
+.field-page { display: grid; gap: 18px; max-width: 860px; }
+.field-intro { max-width: 70ch; }
+.field-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.field-item { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color var(--dur) var(--ease); }
+.field-item:hover { border-color: var(--ink); }
+.field-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field-item-stats { font-size: 0.85rem; color: var(--ink-2); }
+.field-card { display: grid; gap: 6px; justify-items: start; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.field-meeting { font-size: 1.15rem; }
+.field-coords { font-size: 1.2rem; margin: 0; }
+.field-remove { justify-self: start; }
+.route-sketch { width: 100%; height: auto; display: block; background: var(--paper-2); border-radius: var(--radius-sm); }
+.sketch-route { fill: none; stroke: var(--chart-1); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.sketch-route-halo { fill: none; stroke: var(--surface); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+.sketch-start { fill: var(--fun-mint); stroke: var(--fun-ink); stroke-width: 2; }
+.sketch-end { fill: var(--fun-coral); stroke: var(--fun-ink); stroke-width: 2; }
+.sketch-label { font-family: var(--font-mono); font-size: 12px; fill: var(--ink); paint-order: stroke; stroke: var(--paper-2); stroke-width: 3px; }
+.sketch-north path { fill: var(--ink); }
+.sketch-north text, .sketch-scale text { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-2); }
+.sketch-scale line { stroke: var(--ink-2); stroke-width: 1.5; }
+.save-offline { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .field-item { transition: none; } }

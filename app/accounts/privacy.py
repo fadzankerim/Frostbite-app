@@ -12,7 +12,7 @@ from django.utils import timezone
 from audit.log import audit
 
 # Datum posljednje izmjene teksta politike (frontend/src/pages/PrivacyPage.tsx). Mijenja se uz tekst.
-POLICY_VERSION = '2026-11-29'
+POLICY_VERSION = '2026-11-30'
 
 CONSENT_REQUIRED = ('Zdravstvene napomene čuvamo samo uz vašu izričitu saglasnost. '
                     'Označite saglasnost ili ostavite polje prazno.')

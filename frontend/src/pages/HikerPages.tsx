@@ -13,7 +13,8 @@ import { Notice } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { ParticipantsButton } from '../components/Participants';
-import { QrCode } from '../components/QrCode';
+import { downloadQrPng, QrCode } from '../components/QrCode';
+import { SaveOffline } from '../components/SaveOffline';
 import { SceneArt } from '../components/SceneArt';
 import { TourFeedback } from '../components/TourFeedback';
 import { DifficultyBadge, TourCard } from '../components/TourCard';
@@ -59,6 +60,7 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
             <button type="button" className={`btn btn-sm ${showQr ? 'btn-ghost' : 'btn-accent'}`} aria-expanded={showQr}
               onClick={() => setShowQr((v) => !v)}>{showQr ? 'Sakrij QR' : 'QR za prisustvo'}</button>
           ))}
+        {onCancel && r.status !== 'ODJAVLJEN' && !r.tour.cancelled && <SaveOffline tourId={r.tour.id} />}
         {r.status !== 'ODJAVLJEN' && !r.tour.cancelled && <ParticipantsButton tourId={r.tour.id} tourName={r.tour.name} />}
         {onCancel && r.tour.public && r.status === 'PRIJAVLJEN' && (
           <a className="btn btn-sm btn-ghost" href={calendarHref(r.tour.id)} download>Kalendar</a>
@@ -79,8 +81,12 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
           <div className="checkin-text">
             <strong>Pokažite kod vodiču na polasku.</strong>
             <p className="muted">Vodič ga skenira kamerom i odmah ste označeni kao prisutni. Na terenu često nema signala:
-              napravite snimak ekrana prije polaska, kod se ne mijenja.</p>
+              sačuvajte ga kao sliku ili napravite snimak ekrana prije polaska, kod se ne mijenja.</p>
             <p className="field-hint">Kod ne sadrži lične podatke i važi samo kod vodiča ove ture, na dan ture.</p>
+            <button type="button" className="btn btn-sm btn-ghost"
+              onClick={() => void downloadQrPng(r.checkin!.token, [r.tour.name, formatDateTime(r.tour.startAt)], `frostbite-qr-tura-${r.tour.id}.png`)}>
+              Sačuvaj QR kao sliku
+            </button>
           </div>
         </div>
       )}

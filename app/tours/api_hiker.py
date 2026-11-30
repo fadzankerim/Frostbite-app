@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from frostbite.api import ApiView, IsHiker
 
-from . import checkin, feedback, services
+from . import checkin, feedback, offline, services
 from .api import tour_summary
 from .models import Tour, TourRegistration
 from .queries import MAX_SELECTION, SELECTION_KEY, public_tours, selection as _selection
@@ -153,3 +153,11 @@ class SelectionConfirmView(ApiView):
                 results.append({'tourId': tour_id, 'name': name, 'ok': False, 'detail': str(e)})
         request._request.session[SELECTION_KEY] = []
         return Response({'results': results})
+
+
+class OfflinePackageView(ApiView):
+    """Offline paket ture (tours/offline.py): samo podaci o turi, za one koji idu na turu ili je vode."""
+    permission_classes = [IsHiker]
+
+    def get(self, request, pk):
+        return Response(offline.package(request.user, pk))

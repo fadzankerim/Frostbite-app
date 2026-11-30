@@ -193,6 +193,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET | `/api/clubs/`, `/api/clubs/<id>/` | odobrena društva, javni profil i njihove ture |
 | POST | `/api/tours/<id>/register/` | prijava na turu (puna tura → lista čekanja) · planinar; opciono `{"source"}` iz `?izvor=` (facebook, instagram, whatsapp, viber, email; ostalo = direktno) |
 | GET | `/api/me/tour-fit/` | „Prikladno za mene“: za svaku javnu turu `ZONA` ili `IZAZOV` s razlozima, iz vlastitih tura s potvrđenim prisustvom (`profiles/fit.py`); bez iskustva prazno · planinar |
+| GET | `/api/tours/<id>/offline/` | offline paket ture („Sačuvaj za teren“): samo podaci o turi (ruta, polazak, oprema, profil visine, vodiči, prognoza), bez ičega o učesnicima i bez QR koda; samo ko ide na turu (i lista čekanja) ili je odobren vodič, do dana nakon ture · planinar, vodič |
 | GET | `/api/me/registrations/` | vlastite prijave (predstojeće sa `canCancel`, historija sa `feedback`: može li se ocijeniti, do kada, vlastita ocjena; `checkin`: QR kod za prisustvo sedmicu prije polaska do kraja ture) · planinar |
 | POST | `/api/me/registrations/<id>/cancel/` | odjava do roka; prvi sa liste čekanja dobija mjesto · planinar |
 | POST | `/api/me/registrations/<id>/feedback/` | `{"rating": 1-5, "comment", "perceivedDifficulty": "LAKSA" \| "TACNA" \| "TEZA" \| null}`: ocjena ture nakon povratka (težina po osjećaju nije obavezna); samo prisutni, do 30 dana od polaska, izmjena do roka · planinar |

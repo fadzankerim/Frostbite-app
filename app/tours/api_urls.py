@@ -18,4 +18,5 @@ urlpatterns = [
     path('<int:pk>/calendar.ics', tour_calendar, name='calendar'),
     path('<int:pk>/participants/', TourParticipantsView.as_view(), name='participants'),
     path('<int:pk>/register/', api_hiker.TourRegisterView.as_view(), name='register'),
+    path('<int:pk>/offline/', api_hiker.OfflinePackageView.as_view(), name='offline'),
 ]

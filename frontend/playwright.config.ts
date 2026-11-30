@@ -17,6 +17,8 @@ export default defineConfig({
   use: {
     baseURL: BASE,
     ignoreHTTPSErrors: true,          // samopotpisani certifikat E2E stacka
+    // isto za service worker (P28): Chrome inače odbija registraciju uz samopotpisani certifikat
+    launchOptions: { args: ['--ignore-certificate-errors'] },
     locale: 'bs-BA',
     timezoneId: 'Europe/Sarajevo',
     actionTimeout: 10_000,

@@ -95,6 +95,24 @@ test('rok prijave i oprema se predlože iz polaska i težine', async ({ page }) 
   await expect(page.getByRole('button', { name: /Predloži opremu|Dopuni prijedlogom/ })).toHaveCount(0);
 });
 
+test('katalog staza: izbor staze postavi rutu i naziv, prethodna ruta se može vratiti', async ({ page }) => {
+  await page.goto('/upravljanje');
+  await page.getByRole('navigation', { name: 'Panel društva' }).getByRole('link', { name: 'Ture', exact: true }).click();
+  await page.getByRole('link', { name: /Nova tura/ }).click();
+  await page.getByRole('button', { name: 'Izaberi stazu iz kataloga' }).click();
+  const catalog = page.getByRole('region', { name: 'Katalog planinarskih staza' });
+  await catalog.getByLabel(/Pretraga staza/).fill('bjelasnica hranisava');        // bez dijakritika
+  await catalog.getByRole('button', { name: /E2E staza: Bjelašnica – Hranisava/ }).click();
+  await expect(page.getByText('Ruta je preuzeta sa staze „E2E staza: Bjelašnica – Hranisava“', { exact: false })).toBeVisible();
+  await expect(page.getByLabel('Naziv ture')).toHaveValue('E2E staza: Bjelašnica – Hranisava');
+  const panel = page.getByRole('region', { name: 'Izračunato iz rute' });
+  await expect(panel).toContainText('3,3 km');                                       // 6 × 0,005° ≈ 3,3 km
+  await expect(page.getByLabel('Dužina (km)')).toHaveValue('3.3');
+  await page.getByRole('button', { name: 'Vrati prethodnu rutu' }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'OpenStreetMap ↗' })).toHaveCount(0);
+});
+
 test('odobravanje zahtjeva za članstvo', async ({ page }) => {
   await page.goto('/upravljanje');
   await page.getByRole('navigation', { name: 'Panel društva' }).getByRole('link', { name: 'Članovi', exact: true }).click();

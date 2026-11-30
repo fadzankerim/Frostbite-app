@@ -24,6 +24,10 @@ export function RouteEditor({ value, onChange, error }: Props) {
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [gpxInfo, setGpxInfo] = useState<string | null>(null);
 
+  // ruta koju je editor sam postavio (klik, poništi, obriši); svaka druga promjena dolazi spolja
+  // (katalog staza, vraćanje prethodne rute) i mapa se tada pomjeri na nju
+  const ownChange = useRef<LatLng[] | null>(null);
+  const emit = (pts: LatLng[]) => { ownChange.current = pts; onChangeRef.current(pts); };
   useEffect(() => { valueRef.current = value; onChangeRef.current = onChange; }, [value, onChange]);
 
   useEffect(() => {
@@ -42,7 +46,7 @@ export function RouteEditor({ value, onChange, error }: Props) {
     map.on('click', (e: L.LeafletMouseEvent) => {
       const cur = valueRef.current;
       if (cur.length >= MAX_POINTS) return;
-      onChangeRef.current([...cur, [round6(e.latlng.lat), round6(e.latlng.lng)]]);
+      emit([...cur, [round6(e.latlng.lat), round6(e.latlng.lng)]]);
     });
     layer.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -62,6 +66,8 @@ export function RouteEditor({ value, onChange, error }: Props) {
       node.className = `edit-point${i === 0 ? ' is-start' : ''}${i === value.length - 1 && i > 0 ? ' is-end' : ''}`;
       L.marker(p, { icon: L.divIcon({ className: 'pin-host', html: node, iconSize: [14, 14], iconAnchor: [7, 7] }), keyboard: false, interactive: false }).addTo(g);
     });
+    if (ownChange.current !== value && value.length >= 2) mapRef.current?.fitBounds(value, { padding: [30, 30] });
+    ownChange.current = null;
   }, [value]);
 
   function onFile(e: ChangeEvent<HTMLInputElement>) {
@@ -84,8 +90,8 @@ export function RouteEditor({ value, onChange, error }: Props) {
       <div className="route-toolbar">
         <span className="label-mono">Ruta · {value.length}/{MAX_POINTS} tačaka</span>
         <div className="route-actions">
-          <button type="button" className="btn btn-ghost btn-sm" disabled={!value.length} onClick={() => onChange(value.slice(0, -1))}>Poništi tačku</button>
-          <button type="button" className="btn btn-ghost btn-sm" disabled={!value.length} onClick={() => onChange([])}>Obriši rutu</button>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={!value.length} onClick={() => emit(value.slice(0, -1))}>Poništi tačku</button>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={!value.length} onClick={() => emit([])}>Obriši rutu</button>
           <label className="btn btn-ghost btn-sm file-btn">
             Uvezi GPX
             <input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onChange={onFile} />

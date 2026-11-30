@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'weather',
     'profiles',
     'terrain',
+    'trails',
 ]
 
 MIDDLEWARE = [
@@ -198,6 +199,11 @@ WEATHER_API_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact'
 # Visine terena (terrain/dem.py): HGT pločice na disku, bez vanjskih poziva pri proračunu.
 # Puni ih `manage.py dem_download`. Bez pločica proračun rute daje dužinu i trajanje bez uspona.
 DEM_DIR = env('DEM_DIR', str(BASE_DIR.parent / 'data' / 'dem'))
+
+# Katalog planinarskih staza iz OpenStreetMapa (trails/, komanda trails_import). Overpass traži
+# prepoznatljiv User-Agent; uvoz se pokreće ručno, ne iz zahtjeva korisnika.
+TRAILS_OVERPASS_URL = env('TRAILS_OVERPASS_URL', 'https://overpass-api.de/api/interpreter')
+TRAILS_USER_AGENT = env('TRAILS_USER_AGENT', 'frostbite-trails/1.0')
 
 # --- Logovanje -------------------------------------------------------------
 LOG_DIR = env('DJANGO_LOG_DIR')

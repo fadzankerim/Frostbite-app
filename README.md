@@ -227,6 +227,8 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/guide/tours/<id>/checkin/` | `{"code"}`: QR kod planinara (potpisan, `tours/checkin.py`) → prisutan; samo vodič ture, na dan ture; kod tuđe ture 400 bez podataka o osobi |
 | GET | `/api/manage/` | društva kojima korisnik upravlja · admin društva |
 | GET | `/api/manage/<c>/` | analitika društva (faze, popunjenost, procjena prihoda, serije po mjesecu, prijave po izvoru i prosjek ocjena u 90 dana) |
+| GET | `/api/manage/<c>/trails/?q=` | katalog planinarskih staza iz OpenStreetMapa (pretraga bez dijakritika, najviše 20; bez rute) · admin društva |
+| GET | `/api/manage/<c>/trails/<id>/` | staza s rutom (do 500 tačaka) i linkom na OSM relaciju · admin društva |
 | POST | `/api/manage/<c>/route-stats/` | proračun iz rute za formu ture: dužina, uspon i spust, najviša i najniža tačka, najstrmiji dio, profil visine, prijedlog trajanja (DIN 33466) i težine s razlozima (`terrain/difficulty.py`); ništa se ne čuva; `elevation` je `null` bez pločica visina |
 | GET, POST | `/api/manage/<c>/tours/` | ture društva; kreiranje (uvijek NACRT; ruta kao lista `[lat, lng]`, najviše 500 tačaka) |
 | GET, PUT | `/api/manage/<c>/tours/<id>/` | detalji (prijave samo imenom i statusom; ocjene učesnika zbirno i bez imena) i izmjena (samo nacrt/objavljena/zatvorena) |
@@ -428,6 +430,21 @@ postavlja kao u [Pokretanje u Dockeru](#pokretanje-u-dockeru), uz produkcijski `
 - pravi certifikat u `./certs` (`fullchain.crt`, `privkey.key`) umjesto samopotpisanog.
 
 Prvi put nakon pokretanja: `docker compose exec backend python manage.py create_system_admin`.
+
+### Katalog staza (OpenStreetMap)
+
+Pri kreiranju ture admin može izabrati označenu planinarsku stazu iz kataloga (`app/trails/`).
+Staze se uvoze iz OpenStreetMapa (relacije `route=hiking` u BiH, Overpass API), ručno ili
+periodično (npr. jednom mjesečno), nikad iz zahtjeva korisnika:
+
+```bash
+docker compose exec backend python manage.py trails_import
+```
+
+U katalog ulaze staze s imenom, dužine 1–100 km, čiji se dijelovi mogu složiti u jednu liniju (rupe
+do 1 km ili 10 % dužine). Nepotpun odgovor Overpassa ne briše postojeće staze. Podaci su
+© OpenStreetMap saradnici pod licencom ODbL: atribucija se prikazuje uz katalog i izabranu stazu.
+`TRAILS_USER_AGENT` (npr. s kontaktom) i `TRAILS_OVERPASS_URL` se mogu postaviti u `.env`.
 
 ### Visine terena (proračun rute)
 

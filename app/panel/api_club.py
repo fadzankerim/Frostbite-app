@@ -22,6 +22,8 @@ from frostbite.api import ApiView, form_errors
 from profiles import avatars, levels
 from terrain.stats import route_stats
 from tours import feedback
+from trails import osm
+from trails.models import Trail
 from tours.models import validate_route
 from tours.sources import club_source_counts, source_counts
 from weather.services import tour_weather
@@ -273,6 +275,35 @@ class RouteStatsView(ClubAdminView):
             return Response({'errors': {'route': ['Ruta mora imati najmanje dvije tačke.']}},
                             status=status.HTTP_400_BAD_REQUEST)
         return Response(route_stats(route))
+
+
+def _trail_row(t):
+    e = (t.terrain or {}).get('elevation') or {}
+    return {
+        'id': t.pk, 'name': t.name, 'ref': t.ref, 'from': t.from_name, 'to': t.to_name, 'operator': t.operator,
+        'lengthKm': float(t.length_km), 'gainM': e.get('gainM'), 'maxM': e.get('maxM'),
+        'start': t.route[0] if t.route else None,
+        'osmUrl': f'https://www.openstreetmap.org/relation/{t.osm_id}',
+    }
+
+
+class TrailsView(ClubAdminView):
+    """Katalog staza iz OpenStreetMapa (trails/) za izbor rute ture: pretraga bez dijakritika."""
+    LIMIT = 20
+
+    def get(self, request, club_pk):
+        q = osm.fold(osm.clean_text(request.query_params.get('q', ''), 80))
+        qs = Trail.objects.all()
+        for word in q.split()[:5]:
+            qs = qs.filter(search_text__contains=word)
+        return Response({'results': [_trail_row(t) for t in qs[:self.LIMIT]], 'total': qs.count(),
+                         'attribution': osm.ATTRIBUTION})
+
+
+class TrailView(ClubAdminView):
+    def get(self, request, club_pk, pk):
+        t = get_object_or_404(Trail, pk=pk)
+        return Response({**_trail_row(t), 'route': t.route, 'attribution': osm.ATTRIBUTION})
 
 
 class TourWeatherView(ClubAdminView):

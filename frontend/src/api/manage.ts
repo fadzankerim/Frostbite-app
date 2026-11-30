@@ -148,6 +148,25 @@ export const useRouteStats = (clubId: number) =>
     meta: { skipBadgeRefresh: true },
   });
 
+/** Staza iz kataloga OpenStreetMapa (P27). Ruta dolazi tek u detalju (do 500 tačaka). */
+export type TrailRow = {
+  id: number; name: string; ref: string; from: string; to: string; operator: string;
+  lengthKm: number; gainM: number | null; maxM: number | null; start: LatLng | null; osmUrl: string;
+};
+export type TrailDetail = TrailRow & { route: LatLng[]; attribution: string };
+
+export const useTrails = (clubId: number, q: string, enabled: boolean) =>
+  useQuery({
+    queryKey: k(clubId, 'trails', q),
+    queryFn: () => api.get<{ results: TrailRow[]; total: number; attribution: string }>(
+      `${base(clubId)}/trails/?${new URLSearchParams({ q })}`),
+    enabled,
+    staleTime: 10 * 60_000,
+    placeholderData: (prev) => prev,
+  });
+
+export const fetchTrail = (clubId: number, id: number) => api.get<TrailDetail>(`${base(clubId)}/trails/${id}/`);
+
 export const useCreateTour = (clubId: number) =>
   useManageMutation(clubId, (d: TourFormData) => api.post<{ id: number; detail: string }>(`${base(clubId)}/tours/`, d));
 export const useUpdateTour = (clubId: number, tourId: number) =>

@@ -1,0 +1,19 @@
+/* Katalog staza (P27): lista dugmadi, brojke u mono fontu. */
+.trail-picker { display: grid; gap: 10px; justify-items: start; }
+.trail-search { display: grid; gap: 10px; width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper-2); }
+.trail-search-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.trail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 340px; overflow-y: auto; }
+.trail-list[aria-busy='true'] { opacity: 0.7; }
+.trail-item {
+  width: 100%; display: grid; gap: 2px; text-align: left; padding: 10px 12px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit;
+  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.trail-item:hover:not(:disabled) { border-color: var(--ink); transform: translateX(2px); }
+.trail-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.trail-item:disabled { cursor: progress; opacity: 0.7; }
+.trail-name { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.trail-ends { font-size: 0.85rem; }
+.trail-stats { display: flex; gap: 12px; font-size: 0.82rem; color: var(--ink-2); }
+.trail-attr { font-size: 0.78rem; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .trail-item, .trail-item:hover:not(:disabled) { transition: none; transform: none; } }

@@ -50,5 +50,14 @@ class Command(BaseCommand):
         create_demo_data()
         for email, first in E2E_USERS:
             User.objects.create_user(email, DEMO_PASSWORD, first_name=first, last_name='E2E')
+        # katalog staza (P27): jedna sintetička staza umjesto uvoza s Overpassa (E2E bez interneta)
+        from django.utils import timezone
+
+        from trails import osm
+        from trails.models import Trail
+        row, _ = osm.parse_relation({'type': 'relation', 'id': 900001, 'tags': {
+            'name': 'E2E staza: Bjelašnica – Hranisava', 'from': 'Babin do', 'to': 'Hranisava'},
+            'members': [{'type': 'way', 'role': '', 'geometry': [{'lat': 43.70 + i * 0.005, 'lon': 18.25} for i in range(7)]}]})
+        Trail.objects.create(**row, imported_at=timezone.now())
         call_command('badges_backfill', stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS('E2E podaci ubačeni.'))

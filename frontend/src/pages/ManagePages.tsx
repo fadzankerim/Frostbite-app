@@ -18,6 +18,7 @@ import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { RouteEditor } from '../components/RouteEditor';
 import { RouteStatsPanel } from '../components/RouteStats';
+import { TrailPicker } from '../components/TrailPicker';
 import { SceneArt } from '../components/SceneArt';
 import { SocialIcon } from '../components/SocialLinks';
 import { DifficultyBadge } from '../components/TourCard';
@@ -387,6 +388,9 @@ function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel, dead
 
       <div className="card-form form">
         <h2>Ruta</h2>
+        <TrailPicker clubId={clubId} route={f.route}
+          onPick={(t) => setF((s) => ({ ...s, route: t.route, name: s.name.trim() ? s.name : t.name.slice(0, 150) }))}
+          onUndo={(prev) => setF((s) => ({ ...s, route: prev }))} />
         <RouteEditor value={f.route} onChange={set('route')} error={errors.route} />
         <RouteStatsPanel stats={route.stats} pending={route.pending} error={route.error} differs={route.differs} onApply={route.apply}
           difficulty={f.difficulty} onDifficulty={set('difficulty')} />

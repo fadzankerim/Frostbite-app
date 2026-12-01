@@ -5,18 +5,19 @@ import { Link, NavLink, Outlet } from 'react-router';
 
 import { useMe } from '../api/auth';
 import { ApiError } from '../api/client';
-import { ORGANIZER } from '../api/manage';
+import { ORGANIZER, useEarnings } from '../api/manage';
 import {
   useDecideOrganizer, useEditOrganizer, useMyOrganizer, useOrganizerRequests, useSubmitOrganizer,
   type OrganizerAction, type OrganizerInput, type OrganizerProfile, type OrganizerRow,
 } from '../api/organizer';
 import { AvatarArt } from '../components/AvatarArt';
+import { ColumnChart } from '../components/ColumnChart';
 import { Field, Notice, SubmitButton } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { PersonLink } from '../components/PersonLink';
-import { formatLong } from '../lib/format';
-import type { Ctx } from './ManagePages';
+import { formatDateTime, formatLong, formatNumber, formatPrice } from '../lib/format';
+import { StatTile, type Ctx } from './ManagePages';
 import './pages.css';
 import './organizer.css';
 
@@ -188,6 +189,7 @@ export function SystemOrganizersTab() {
 
 // --- panel organizatora (P34): isti ekrani kao panel društva, opseg je samostalni vodič ---------
 const ORG_TABS: { to: string; label: string; end?: boolean }[] = [
+  { to: 'zarada', label: 'Zarada' },
   { to: 'ture', label: 'Ture' },
   { to: 'kalendar', label: 'Kalendar' },
 ];
@@ -214,5 +216,69 @@ export function OrganizerLayout() {
       </nav>
       <Outlet context={{ club, base: '/organizator' } satisfies Ctx} />
     </section>
+  );
+}
+
+// --- zarada (P35) -------------------------------------------------------------------------
+export function OrganizerEarningsTab() {
+  const q = useEarnings();
+  if (q.isPending) return <Loading label="Učitavanje zarade" />;
+  if (q.isError) return <Notice kind="error">Pregled zarade nije moguće učitati.</Notice>;
+  const e = q.data;
+  const hasMoney = e.series.some((s) => s.value > 0);
+  return (
+    <div className="manage-body">
+      <div className="stat-tiles">
+        <StatTile value={formatNumber(e.collected, 2)} unit="KM" label="Naplaćeno" accent="mint" />
+        <StatTile value={formatNumber(e.expected, 2)} unit="KM" label="Očekivano" accent="sky" />
+        <StatTile value={formatNumber(e.outstanding, 2)} unit="KM" label="Nenaplaćeno" accent="coral" />
+        <StatTile value={e.paidCount} label="Uplata" accent="lilac" />
+      </div>
+      <p className="field-hint earn-note">
+        Očekivano: prijavljeni koji još nisu platili, na predstojećim turama. Nenaplaćeno: prisutni bez evidentirane uplate na
+        održanim turama. Aplikacija ne obrađuje plaćanja; ovo je tvoja evidencija, a porezne i druge obaveze su na tebi.
+      </p>
+
+      <section aria-labelledby="earn-chart">
+        <h2 className="section-title" id="earn-chart">Naplaćeno po mjesecu</h2>
+        {hasMoney ? <ColumnChart title="Naplaćeno po mjesecu (KM)" unit=" KM" color="chart-2" items={e.series} />
+          : <div className="empty"><Frosti mood="think" size={80} /><p className="muted">Još nema evidentiranih uplata. Označi ih na stranici ture, u listi prijava.</p></div>}
+      </section>
+
+      <section aria-labelledby="earn-tours">
+        <h2 className="section-title" id="earn-tours">Po turama</h2>
+        {e.tours.length ? (
+          <div className="table-wrap">
+            <table className="earn-table">
+              <thead>
+                <tr>
+                  <th scope="col">Tura</th>
+                  <th scope="col" className="hide-sm">Status</th>
+                  <th scope="col" className="num hide-sm">Cijena</th>
+                  <th scope="col">Plaćeno</th>
+                  <th scope="col" className="num">Naplaćeno</th>
+                </tr>
+              </thead>
+              <tbody>
+                {e.tours.map((t) => (
+                  <tr key={t.id}>
+                    <td><Link className="link" to={`/organizator/ture/${t.id}`}>{t.name}</Link><br /><span className="muted mono">{formatDateTime(t.startAt)}</span></td>
+                    <td className="hide-sm"><span className={`status-chip tour-status-${t.status.code.toLowerCase()}`}>{t.status.label}</span></td>
+                    <td className="num hide-sm">{formatPrice(t.price)}</td>
+                    <td>
+                      <span className="earn-paid">
+                        <span className="earn-paid-bar" aria-hidden="true"><span style={{ transform: `scaleX(${t.registered ? t.paid / t.registered : 0})` }} /></span>
+                        <span className="mono">{t.paid}/{t.registered}</span>
+                      </span>
+                    </td>
+                    <td className="num">{formatNumber(t.collected, 2)} KM</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="muted">Još nema objavljenih tura.</p>}
+      </section>
+    </div>
   );
 }

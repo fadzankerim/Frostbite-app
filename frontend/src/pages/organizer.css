@@ -31,3 +31,26 @@
 }
 @media (prefers-reduced-motion: reduce) { .org-steps li.is-now .org-step-num { animation: none; } }
 .org-head-link { margin-left: auto; align-self: center; }
+
+/* evidencija uplate u listi prijava (P35) */
+.mini-row .pay-ctl { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pay-amount { width: 90px; height: 36px; }
+.pay-ctl .field-error { flex-basis: 100%; }
+
+/* zarada */
+.earn-note { margin: 0; }
+.earn-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.earn-table th { text-align: left; font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line-strong); }
+.earn-table td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.earn-table td.num, .earn-table th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.earn-table tr:hover td { background: var(--paper-2); }
+.earn-paid { display: inline-flex; align-items: center; gap: 8px; }
+.earn-paid-bar { width: 60px; height: 6px; border-radius: 999px; background: var(--paper-2); overflow: hidden; }
+.earn-paid-bar span { display: block; height: 100%; background: var(--cal-green); transform-origin: left; }
+@media (max-width: 720px) {
+  .earn-table .hide-sm { display: none; }
+}
+@media (max-width: 640px) {
+  .manage-head:has(.org-head-link) { flex-wrap: wrap; }
+  .org-head-link { margin-left: 0; order: 3; }
+}

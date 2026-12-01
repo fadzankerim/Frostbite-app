@@ -13,6 +13,8 @@ import type { DifficultyCode, Elevation, LatLng } from './public';
 type Coded<T extends string = string> = { code: T; label: string };
 
 export type ManagedClub = { id: number; name: string; city: string };
+/** Evidentirana uplata učesnika (P35); plaćanje je van aplikacije. */
+export type Payment = { at: string; amount: number; note: string };
 export type TourRow = {
   id: number; name: string; startAt: string; status: Coded; difficulty: Coded<DifficultyCode>;
   maxParticipants: number; taken: number | null; waiting: number | null; guideApps: number | null;
@@ -41,7 +43,7 @@ export type ManageTour = TourRow & {
   editable: boolean;
   transitions: ('publish' | 'close' | 'cancel')[];
   form: TourFormData;
-  registrations: { id: number; name: string; person: Person; status: Coded; attendance: string | null }[];
+  registrations: { id: number; name: string; person: Person; status: Coded; attendance: string | null; payment: Payment | null }[];
   guideApplications: { id: number; name: string; person: Person; status: Coded }[];
   assignable: { id: number; name: string }[];
   sources: SourceCount[];
@@ -221,3 +223,18 @@ export function useSetClubAvatar(clubId: number) {
     ]),
   });
 }
+
+// --- uplate i zarada samostalnog vodiča (P35) ---------------------------------------------
+export type Earnings = {
+  collected: number; expected: number; outstanding: number; paidCount: number;
+  series: { label: string; value: number }[];
+  tours: { id: number; name: string; startAt: string; status: Coded; price: number; registered: number; paid: number; collected: number }[];
+};
+
+export const useEarnings = () =>
+  useQuery({ queryKey: k(ORGANIZER, 'earnings'), queryFn: () => api.get<Earnings>('/api/organizer/earnings/') });
+
+export const useMarkPayment = (tourId: number) =>
+  useManageMutation(ORGANIZER, (d: { regId: number; paid: boolean; amount?: number; note?: string }) =>
+    api.post<{ id: number; payment: Payment | null; detail: string }>(`/api/organizer/tours/${tourId}/payments/${d.regId}/`,
+      { paid: d.paid, amount: d.amount, note: d.note }));

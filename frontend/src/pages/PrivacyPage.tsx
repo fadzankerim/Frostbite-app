@@ -83,6 +83,11 @@ export function PrivacyPage() {
             <li><strong>Vodič ture</strong> na koju ste prijavljeni: ime, telefon, hitni kontakt i zdravstvene napomene (samo uz saglasnost), najkasnije do 7 dana nakon ture. Svaki takav pristup se bilježi.</li>
             <li><strong>Admin društva:</strong> vaše ime i status prijave ili članstva, ali ne kontakt ni zdravstvene podatke.</li>
             <li>
+              <strong>Samostalni vodič</strong> (organizator ture bez društva, odobren od sistemskog admina): na svojoj turi vidi
+              isto što i vodič ture društva i bilježi da li ste mu platili (iznos i kratku napomenu). Plaćanje se ne obavlja
+              kroz aplikaciju; vi i vodič se dogovarate direktno.
+            </li>
+            <li>
               <strong>Prijavljeni korisnici</strong> (klikom na vaše ime bilo gdje u aplikaciji): vaš javni profil, tj. ime s
               inicijalom prezimena, avatar, nivo, bedževe i održane ture na kojima ste bili (naziv, regija, mjesec i godina, polazna
               tačka). Nikad kontakt, zdravstvene napomene, članstva ni buduće prijave. Spisak učesnika ture vide samo suučesnici i

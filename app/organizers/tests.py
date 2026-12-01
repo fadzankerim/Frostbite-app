@@ -173,3 +173,58 @@ class OrganizerToursTests(Base):
         self.post('api_tours:register', args=[t.pk], user=self.guideA2)
         self.assertEqual(detail(), 'Gotovina na polasku.')
         self.assertIsNone(self.client.get(reverse('api_tours:detail', args=[self.tA.pk])).json()['paymentInfo'])
+
+
+class EarningsTests(OrganizerToursTests):
+    """Evidencija uplata i zarada (P35)."""
+
+    def published(self):
+        t = self.create()
+        self.post('api_organizer:transition', {'action': 'publish'}, [t.pk])
+        from tours.models import TourRegistration
+        reg = TourRegistration.objects.create(tour=t, user=self.guideA2)
+        TourRegistration.objects.create(tour=t, user=self.adminB)
+        self.client.force_login(self.org)
+        return t, reg
+
+    def pay(self, t, reg, **data):
+        return self.post('api_organizer:payment', data, [t.pk, reg.pk])
+
+    def test_mark_and_undo(self):
+        t, reg = self.published()
+        r = self.pay(t, reg, paid=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['payment']['amount'], 40.0)                   # zadano: cijena ture
+        self.assertEqual(self.pay(t, reg, paid=True, amount='35,50', note='Pola unaprijed').json()['payment']['amount'], 35.5)
+        self.assertTrue(AuditLog.objects.filter(action='UPLATA_EVIDENTIRANA').exists())
+        d = self.client.get(reverse('api_organizer:tour', args=[t.pk])).json()
+        self.assertEqual([x['payment'] is not None for x in d['registrations']].count(True), 1)
+        for bad in [{'paid': 'da'}, {'paid': True, 'amount': -1}, {'paid': True, 'amount': 'x'}, {'paid': True, 'note': 'x' * 121}]:
+            self.assertEqual(self.pay(t, reg, **bad).status_code, 400, bad)
+        self.assertIsNone(self.pay(t, reg, paid=False).json()['payment'])
+        self.pay(t, reg, paid=True)
+        # učesnik vidi status u svojim prijavama
+        self.client.force_login(self.guideA2)
+        mine = self.client.get(reverse('api_me:registrations')).json()['upcoming']
+        row = next(x for x in mine if x['tour']['id'] == t.pk)
+        self.assertEqual((row['paid'], row['tour']['solo']), (True, True))
+
+    def test_scope(self):
+        t, reg = self.published()
+        self.assertEqual(self.pay(self.tA, reg, paid=True).status_code, 404)        # tura društva
+        from tours.models import TourRegistration
+        self.assertEqual(self.post('api_organizer:payment', {'paid': True}, [t.pk, self.reg.pk]).status_code, 404)
+        self.client.force_login(self.adminA)
+        self.assertEqual(self.post('api_organizer:payment', {'paid': True}, [t.pk, reg.pk]).status_code, 403)
+        TourRegistration.objects.filter(pk=reg.pk).update(status='ODJAVLJEN')
+        self.client.force_login(self.org)
+        self.assertEqual(self.pay(t, reg, paid=True).status_code, 404)
+
+    def test_summary(self):
+        t, reg = self.published()
+        self.pay(t, reg, paid=True, amount=40)
+        d = self.client.get(reverse('api_organizer:earnings')).json()
+        self.assertEqual((d['collected'], d['expected'], d['outstanding'], d['paidCount']), (40.0, 40.0, 0, 1))
+        self.assertEqual(d['tours'][0], {**d['tours'][0], 'name': 'Solo tura', 'registered': 2, 'paid': 1, 'collected': 40.0})
+        self.assertEqual(len(d['series']), 12)
+        self.assertEqual(d['series'][-1]['value'], 40.0)

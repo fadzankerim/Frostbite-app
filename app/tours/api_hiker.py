@@ -50,11 +50,14 @@ class MyRegistrationsView(ApiView):
             item = {
                 **_reg_payload(r),
                 'attendance': r.get_attendance_display() if r.attendance else None,
+                # samostalni vodič je evidentirao uplatu (P35); plaćanje je van aplikacije
+                'paid': r.paid_at is not None,
                 'tour': {
                     'id': t.pk, 'name': t.name, 'startAt': t.start_at.isoformat(),
                     'club': {'id': t.club_id, 'name': t.host_name},
                     'difficulty': {'code': t.difficulty, 'label': t.get_difficulty_display()},
                     'cancelled': t.status == Tour.Status.CANCELLED,
+                    'solo': t.club_id is None,
                     'public': t.pk in public_ids,
                 },
             }

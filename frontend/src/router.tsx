@@ -49,6 +49,7 @@ const SystemAuditTab = page(system, 'SystemAuditTab');
 const OrganizerRequestPage = page(organizer, 'OrganizerRequestPage');
 const SystemOrganizersTab = page(organizer, 'SystemOrganizersTab');
 const OrganizerLayout = page(organizer, 'OrganizerLayout');
+const OrganizerEarningsTab = page(organizer, 'OrganizerEarningsTab');
 const SystemClubsTab = page(system, 'SystemClubsTab');
 const SystemDashboardTab = page(system, 'SystemDashboardTab');
 const SystemLayout = page(system, 'SystemLayout');
@@ -111,7 +112,8 @@ export const router = createBrowserRouter(
           path: 'organizator',
           element: <RequireRole role="organizer"><OrganizerLayout /></RequireRole>,
           children: [
-            { index: true, element: <Navigate to="ture" replace /> },
+            { index: true, element: <Navigate to="zarada" replace /> },
+            { path: 'zarada', element: <OrganizerEarningsTab /> },
             { path: 'ture', element: <ManageToursTab /> },
             { path: 'kalendar', element: <ManageCalendarTab /> },
             { path: 'ture/nova', element: <ManageTourCreate /> },

@@ -54,6 +54,9 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
       <div className="reg-side">
         <StatusChip status={r.status} label={r.attendance ?? r.label} />
         {r.tour.cancelled && <span className="status-chip status-err">Tura otkazana</span>}
+        {r.tour.solo && r.status === 'PRIJAVLJEN' && !r.tour.cancelled && (r.paid
+          ? <span className="status-chip status-ok">Plaćeno vodiču ✓</span>
+          : <span className="status-chip status-wait" title="Plaća se direktno vodiču, ne kroz aplikaciju">Plaćanje vodiču</span>)}
         {r.checkin && (r.checkin.present
           ? <span className="status-chip status-ok">Prisustvo potvrđeno ✓</span>
           : (

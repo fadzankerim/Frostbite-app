@@ -16,8 +16,10 @@ export type Registration = {
   feedback?: FeedbackState | null;
   /** QR kod za prisustvo (sedmicu prije polaska do kraja ture, samo prijavljeni) */
   checkin?: { token: string; present: boolean };
+  /** samostalni vodič je evidentirao uplatu (P35) */
+  paid?: boolean;
   tour: {
-    id: number; name: string; startAt: string; club: { id: number; name: string };
+    id: number; name: string; startAt: string; club: { id: number | null; name: string }; solo?: boolean;
     difficulty: { code: DifficultyCode; label: string }; cancelled: boolean; public: boolean;
   };
 };

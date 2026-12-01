@@ -1,4 +1,5 @@
-// Samostalni vodič (P33-P35): zahtjev s licencom, odluka sistemskog admina, vlastita tura, prijava i plaćanje.
+// Samostalni vodič (P33-P35): zahtjev s licencom, odluka sistemskog admina, vlastita tura, prijava,
+// način plaćanja, evidencija uplate i zarada.
 // Demo: vodič drugog društva (guideB) traži status samostalnog vodiča, sistemski admin odobrava.
 // Ne koristi planinare: profil vodiča je uvijek javan, a testovi privatnosti mijenjaju njihov profil.
 import { expect } from '@playwright/test';
@@ -51,7 +52,7 @@ test.describe.serial('samostalni vodič', () => {
 
     test('organizator pravi i objavljuje turu; javna je s oznakom samostalnog vodiča', async ({ page }) => {
       const name = `Solo E2E ${Date.now()}`;
-      await page.goto('/organizator');
+      await page.goto('/organizator/ture');
       await expect(page.getByRole('navigation', { name: 'Panel samostalnog vodiča' })).toBeVisible();
       await page.getByRole('link', { name: /Nova tura/ }).click();
       await page.getByLabel('Naziv ture').fill(name);
@@ -95,6 +96,26 @@ test.describe.serial('samostalni vodič', () => {
       await page.getByRole('button', { name: /Prijavi se/ }).first().click();
       await expect(page.getByText('Plaćanje vodiču')).toBeVisible();
       await expect(page.getByText('Gotovina na polasku.')).toBeVisible();
+    });
+  });
+
+  test.describe('uplata i zarada', () => {
+    test.use({ storageState: statePath('guideB') });
+
+    test('organizator evidentira uplatu; zarada i status kod planinara se ažuriraju', async ({ page }) => {
+      const anon = await apiAs(null);
+      const list = (await (await anon.get('/api/tours/?host=samostalni')).json() as Json).results as { id: number; name: string }[];
+      const tour = list.filter((t) => t.name.startsWith('Solo E2E')).at(-1)!;
+      await page.goto(`/organizator/ture/${tour.id}`);
+      await page.getByRole('button', { name: /^Označi da je platio\/la: / }).first().click();
+      await expect(page.getByText('✓ Plaćeno 30,00 KM')).toBeVisible();
+
+      await page.getByRole('navigation', { name: 'Panel samostalnog vodiča' }).getByRole('link', { name: 'Zarada' }).click();
+      await expect(page.locator('.stat-tile').filter({ has: page.getByText('Naplaćeno', { exact: true }) })).toContainText('30,00');
+      await expect(page.getByRole('row').filter({ hasText: tour.name })).toContainText('1/1');
+
+      const mine = (await (await (await apiAs('hiker')).get('/api/me/registrations/')).json() as Json).upcoming as Json[];
+      expect(mine.find((r) => r.tour.id === tour.id).paid).toBe(true);
     });
   });
 });

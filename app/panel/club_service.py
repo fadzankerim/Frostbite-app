@@ -238,7 +238,9 @@ def tour_detail(scope, pk):
     """F25 (prijave vodiča) i F27 (prijave na turu: ime, prezime, status - BEZ ličnih podataka)."""
     tour = club_tour(scope, pk)
     regs = (TourRegistration.objects.filter(tour=tour).select_related('user')
-            .only('status', 'attendance', 'created_at', 'user__first_name', 'user__last_name')
+            .only('status', 'attendance', 'created_at', 'paid_at', 'paid_amount', 'payment_note', 'user__first_name',
+                  'user__last_name', 'user__avatar', 'user__profile_public', 'user__is_active', 'user__deleted_at',
+                  'user__is_system_admin')
             .order_by('status', 'created_at'))
     apps = TourGuide.objects.filter(tour=tour).select_related('user').order_by('status', 'created_at')
     approved_ids = [a.user_id for a in apps if a.status == TourGuide.Status.APPROVED]

@@ -271,6 +271,8 @@ class TourView(ClubAdminView):
                 'requiredEquipment': t.required_equipment, 'route': t.route or [],
             },
             'registrations': [{'id': r.pk, 'name': r.user.get_full_name(), 'person': who[r.user_id],
+                               'payment': {'at': r.paid_at.isoformat(), 'amount': float(r.paid_amount or 0),
+                                           'note': r.payment_note} if r.paid_at else None,
                                'status': {'code': r.status, 'label': r.get_status_display()},
                                'attendance': r.get_attendance_display() if r.attendance else None} for r in regs],
             'guideApplications': [{'id': a.pk, 'name': a.user.get_full_name(), 'person': who[a.user_id],

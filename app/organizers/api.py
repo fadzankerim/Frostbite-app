@@ -11,6 +11,7 @@ from panel.api_system import SystemView
 from profiles import people
 from social import api as social_api
 
+from . import earnings
 from . import service as svc
 
 
@@ -146,3 +147,22 @@ class TrailView(OrganizerScope, api_club.TrailView):
 
 class TourShareView(OrganizerScope, social_api.TourShareView):
     pass
+
+
+# --- uplate i zarada (P35) ---------------------------------------------------------------
+class PaymentView(OrganizerScope, ApiView):
+    """POST {paid, amount?, note?}: evidencija uplate učesnika vlastite ture (plaćanje je van aplikacije)."""
+
+    def post(self, request, club_pk, pk, reg_pk):
+        d = request.data if isinstance(request.data, dict) else {}
+        try:
+            reg = earnings.mark(request._request, self.club, pk, reg_pk, d)
+        except earnings.PaymentError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'id': reg.pk, 'payment': earnings.payment(reg),
+                         'detail': 'Uplata je evidentirana.' if reg.paid_at else 'Uplata je poništena.'})
+
+
+class EarningsView(OrganizerScope, ApiView):
+    def get(self, request, club_pk):
+        return Response(earnings.summary(self.club))

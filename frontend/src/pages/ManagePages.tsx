@@ -8,7 +8,7 @@ import {
   useAddGuide, useAssignGuide, useClubGuides, useClubProfile, useCreateTour, useDashboard, useDecideGuide,
   useDecideMember, useManagedClubs, useManageTour, useManageTours, useMembers, useRemoveGuide, useSaveClubProfile,
   useClubAvatar, useRouteStats, useSetClubAvatar, useTransition, useUpdateTour, type ClubProfile, type ManagedClub, type SourceCount, type TourFeedbackSummary,
-  type RouteStats, type TourFormData, type TourRow, apiBase, ORGANIZER,
+  type RouteStats, type TourFormData, type TourRow, type Payment, apiBase, ORGANIZER, useMarkPayment,
 } from '../api/manage';
 import { parseId, type DifficultyCode } from '../api/public';
 import { ClubEmblem } from '../components/ClubEmblem';
@@ -33,6 +33,7 @@ import {
 import { LevelBar } from '../components/LevelBar';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
+import './organizer.css';
 import './settings.css';
 import './share.css';
 
@@ -111,8 +112,42 @@ export function ManageLayout() {
   );
 }
 
+// --- evidencija uplate (samostalni vodič, P35) -----------------------------------------------
+function PaymentControl({ tourId, regId, price, payment, name }: { tourId: number; regId: number; price: number; payment: Payment | null; name: string }) {
+  const mark = useMarkPayment(tourId);
+  const [custom, setCustom] = useState(false);
+  const [amount, setAmount] = useState(String(price));
+  if (payment) {
+    return (
+      <span className="pay-ctl is-paid">
+        <span className="status-chip status-ok" title={payment.note || undefined}>✓ Plaćeno {formatPrice(payment.amount)}</span>
+        <button type="button" className="link-btn" disabled={mark.isPending} onClick={() => mark.mutate({ regId, paid: false })}
+          aria-label={`Poništi uplatu: ${name}`}>Poništi</button>
+      </span>
+    );
+  }
+  if (custom) {
+    return (
+      <form className="pay-ctl" onSubmit={(e) => { e.preventDefault(); mark.mutate({ regId, paid: true, amount: Number(amount.replace(',', '.')) }, { onSuccess: () => setCustom(false) }); }}>
+        <label className="sr-only" htmlFor={`amt-${regId}`}>Iznos za {name} (KM)</label>
+        <input id={`amt-${regId}`} className="input pay-amount" inputMode="decimal" value={amount} maxLength={9} autoFocus onChange={(e) => setAmount(e.target.value)} />
+        <button type="submit" className="btn btn-sm btn-accent" disabled={mark.isPending}>Sačuvaj</button>
+        <button type="button" className="btn btn-sm btn-ghost" onClick={() => setCustom(false)}>Ne</button>
+        {mark.error instanceof ApiError && <span className="field-error">{mark.error.detail}</span>}
+      </form>
+    );
+  }
+  return (
+    <span className="pay-ctl">
+      <button type="button" className="btn btn-sm btn-ghost" disabled={mark.isPending} onClick={() => mark.mutate({ regId, paid: true })}
+        aria-label={`Označi da je platio/la: ${name}`}>Plaćeno{price > 0 ? ` ${formatPrice(price)}` : ''}</button>
+      <button type="button" className="link-btn" onClick={() => setCustom(true)}>Drugi iznos</button>
+    </span>
+  );
+}
+
 // --- pregled --------------------------------------------------------------------------
-function StatTile({ value, label, unit, accent }: { value: string | number; label: string; unit?: string; accent: string }) {
+export function StatTile({ value, label, unit, accent }: { value: string | number; label: string; unit?: string; accent: string }) {
   return (
     <div className={`stat-tile stat-${accent}`}>
       <span className="mono altitude">{value}{unit && <span className="altitude-unit"> {unit}</span>}</span>
@@ -626,6 +661,7 @@ export function ManageTourDetail() {
                 <li key={r.id} className="mini-row">
                   <span className="mini-main"><strong><PersonLink person={r.person} label={r.name} /></strong>{r.attendance && <span className="muted">{r.attendance}</span>}</span>
                   <span className={`status-chip ${r.status.code === 'PRIJAVLJEN' ? 'status-ok' : r.status.code === 'NA_LISTI_CEKANJA' ? 'status-wait' : 'status-off'}`}>{r.status.label}</span>
+                  {isOrganizer(club) && r.status.code === 'PRIJAVLJEN' && <PaymentControl tourId={t.id} regId={r.id} price={Number(t.form.price) || 0} payment={r.payment} name={r.name} />}
                 </li>
               ))}
             </ul>

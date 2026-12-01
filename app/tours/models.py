@@ -135,6 +135,10 @@ class TourRegistration(models.Model):
     attendance = models.CharField(max_length=12, choices=Attendance.choices, blank=True)
     # odakle je prijava došla (tours/sources.py); prazno = direktno; samo za zbirnu analitiku društva
     source = models.CharField('izvor', max_length=12, blank=True)
+    # evidencija uplate (P35): plaćanje je van aplikacije, organizator samo bilježi ko je platio
+    paid_at = models.DateTimeField('plaćeno', null=True, blank=True)
+    paid_amount = models.DecimalField('iznos (KM)', max_digits=7, decimal_places=2, null=True, blank=True)
+    payment_note = models.CharField('napomena o uplati', max_length=120, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -145,6 +149,8 @@ class TourRegistration(models.Model):
             # korisnik može imati najviše jednu aktivnu prijavu na istu turu
             models.UniqueConstraint(fields=['tour', 'user'], condition=~Q(status='ODJAVLJEN'),
                                     name='uniq_active_registration'),
+            models.CheckConstraint(condition=Q(paid_amount__isnull=True) | Q(paid_amount__gte=0),
+                                   name='registration_paid_nonneg'),
         ]
 
 

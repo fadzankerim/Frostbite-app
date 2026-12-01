@@ -1,5 +1,6 @@
 // Panel vodiča (F15-F20). Lični podaci učesnika se ne zadržavaju u kešu nakon napuštanja
 // stranice (gcTime: 0) i uvijek se ponovo dohvataju sa servera (koji bilježi svaki pristup).
+import type { Person } from './people';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from './client';
@@ -13,7 +14,7 @@ export type GuideTourBrief = {
 };
 export type GuideDashboard = { openTours: (GuideTourBrief & { applied: boolean })[]; myTours: GuideTourBrief[] };
 export type Participant = {
-  id: number; name: string; phone: string; emergencyContactName: string; emergencyContactPhone: string;
+  id: number; name: string; person: Person; phone: string; emergencyContactName: string; emergencyContactPhone: string;
   healthNotes: string; status: Coded<'PRIJAVLJEN' | 'NA_LISTI_CEKANJA'>; attendance: 'PRISUSTVOVAO' | 'NIJE_DOSAO' | null;
 };
 export type GuideTour = GuideTourBrief & {

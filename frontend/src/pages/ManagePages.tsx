@@ -16,6 +16,7 @@ import { ColumnChart } from '../components/ColumnChart';
 import { Field, Notice, SubmitButton } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
+import { PersonLink } from '../components/PersonLink';
 import { RouteEditor } from '../components/RouteEditor';
 import { RouteStatsPanel } from '../components/RouteStats';
 import { TrailPicker } from '../components/TrailPicker';
@@ -176,7 +177,7 @@ export function ManageDashboardTab() {
                 const max = Math.max(1, ...x.guides.map((y) => y.led));
                 return (
                   <li key={g.name}>
-                    <span>{g.name}</span>
+                    <PersonLink person={g.person} label={g.name} size={24} />
                     <span className="guide-bar" aria-hidden="true"><span style={{ transform: `scaleX(${g.led / max})` }} /></span>
                     <span className="mono">{g.led}</span>
                   </li>
@@ -576,7 +577,7 @@ export function ManageTourDetail() {
             <ul className="mini-list">
               {t.guideApplications.map((a) => (
                 <li key={a.id} className="mini-row">
-                  <span className="mini-main"><strong>{a.name}</strong></span>
+                  <span className="mini-main"><strong><PersonLink person={a.person} label={a.name} /></strong></span>
                   {a.status.code === 'PRIJAVIO_SE' ? (
                     <span className="row-actions">
                       <button type="button" className="btn btn-sm btn-accent" disabled={decide.isPending} onClick={() => decide.mutate({ appId: a.id, decision: 'approve' })}>Odobri</button>
@@ -610,7 +611,7 @@ export function ManageTourDetail() {
             <ul className="mini-list">
               {t.registrations.map((r) => (
                 <li key={r.id} className="mini-row">
-                  <span className="mini-main"><strong>{r.name}</strong>{r.attendance && <span className="muted">{r.attendance}</span>}</span>
+                  <span className="mini-main"><strong><PersonLink person={r.person} label={r.name} /></strong>{r.attendance && <span className="muted">{r.attendance}</span>}</span>
                   <span className={`status-chip ${r.status.code === 'PRIJAVLJEN' ? 'status-ok' : r.status.code === 'NA_LISTI_CEKANJA' ? 'status-wait' : 'status-off'}`}>{r.status.label}</span>
                 </li>
               ))}
@@ -686,8 +687,7 @@ export function ManageGuidesTab() {
           <ul className="mini-list">
             {guides.data.map((g) => (
               <li key={g.id} className="mini-row">
-                <span className="avatar sticker mono" aria-hidden="true">{g.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
-                <span className="mini-main"><strong>{g.name}</strong><span className="muted">{g.licenseNumber ? `Licenca ${g.licenseNumber}` : 'Bez broja licence'}</span></span>
+                <span className="mini-main"><strong><PersonLink person={g.person} label={g.name} size={36} /></strong><span className="muted">{g.licenseNumber ? `Licenca ${g.licenseNumber}` : 'Bez broja licence'}</span></span>
                 {confirm === g.id ? (
                   <span className="confirm-inline">
                     <button type="button" className="btn btn-sm btn-danger" disabled={remove.isPending} onClick={() => remove.mutate(g.id, { onSettled: () => setConfirm(null) })}>Ukloni</button>
@@ -733,7 +733,7 @@ export function ManageMembersTab() {
           <ul className="mini-list">
             {pending.map((m) => (
               <li key={m.id} className="mini-row">
-                <span className="mini-main"><strong>{m.name}</strong><span className="muted">Zahtjev od {formatDateTime(m.createdAt)}</span></span>
+                <span className="mini-main"><strong><PersonLink person={m.person} label={m.name} /></strong><span className="muted">Zahtjev od {formatDateTime(m.createdAt)}</span></span>
                 <span className="row-actions">
                   <button type="button" className="btn btn-sm btn-accent" disabled={decide.isPending} onClick={() => decide.mutate({ id: m.id, decision: 'approve' })}>Odobri</button>
                   <button type="button" className="btn btn-sm btn-ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: m.id, decision: 'reject' })}>Odbij</button>
@@ -750,7 +750,7 @@ export function ManageMembersTab() {
           <ul className="mini-list">
             {active.map((m) => (
               <li key={m.id} className="mini-row">
-                <span className="mini-main"><strong>{m.name}</strong></span>
+                <span className="mini-main"><strong><PersonLink person={m.person} label={m.name} /></strong></span>
                 {m.validUntil && <span className="mono muted">do {m.validUntil.split('-').reverse().join('.')}.</span>}
               </li>
             ))}

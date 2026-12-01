@@ -92,7 +92,7 @@ def dashboard(club):
         'fill': {'taken': taken, 'capacity': capacity, 'pct': round(100 * taken / capacity) if capacity else 0},
         'active': active,
         'unguided': [t for t in active if not t.guided],
-        'guide_rows': sorted(((g.user.get_full_name(), led.get(g.user_id, 0)) for g in guides), key=lambda r: -r[1]),
+        'guide_rows': sorted(((g.user, led.get(g.user_id, 0)) for g in guides), key=lambda r: -r[1]),
         'members_count': ClubMembership.objects.filter(club=club, status=ClubMembership.Status.APPROVED)
                          .filter(Q(valid_until__isnull=True) | Q(valid_until__gte=today)).count(),
         'pending_members': ClubMembership.objects.filter(club=club, status=ClubMembership.Status.REQUESTED).count(),

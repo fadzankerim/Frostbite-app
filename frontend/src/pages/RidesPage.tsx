@@ -10,6 +10,7 @@ import {
   useCreateRide, useDecideRide, useJoinRide, useRemoveRide, useRideMessage, useRides, useWithdrawRide,
   type Ride, type RideKind,
 } from '../api/rides';
+import { PeopleList, PersonLink } from '../components/PersonLink';
 import { Notice, SubmitButton } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
@@ -90,12 +91,12 @@ function Thread({ tourId, ride }: { tourId: number; ride: Ride }) {
   }
   return (
     <section className="ride-thread" aria-label={`Dogovor: ${ride.owner}, ${ride.fromPlace}`}>
-      <p className="label-mono">U dogovoru: {ride.people?.join(', ')}</p>
+      <p className="ride-members"><span className="label-mono">U dogovoru</span> <PeopleList people={ride.members ?? []} /></p>
       {ride.messages && ride.messages.length > 0 ? (
         <ol className="ride-messages">
           {ride.messages.map((m) => (
             <li key={m.id} className={m.mine ? 'is-mine' : ''}>
-              <span className="label-mono">{m.mine ? 'Vi' : m.author} · {formatTime(m.at)}</span>
+              <span className="label-mono">{m.mine ? 'Vi' : <PersonLink person={m.authorUser} variant="inline" />} · {formatTime(m.at)}</span>
               <p>{m.text}</p>
             </li>
           ))}
@@ -126,7 +127,7 @@ function RideCard({ tourId, ride }: { tourId: number; ride: Ride }) {
     <li className={`ride-card ride-${offer ? 'offer' : 'need'}${ride.mine ? ' is-mine' : ''}`}>
       <div className="ride-head">
         <span className="label-mono tag ride-kind-tag">{ride.kindLabel}</span>
-        <strong>{ride.mine ? 'Vaš oglas' : ride.owner}</strong>
+        <strong>{ride.mine ? 'Vaš oglas' : <PersonLink person={ride.ownerUser} size={24} />}</strong>
       </div>
       <p className="ride-from"><span className="label-mono">Odakle</span> {ride.fromPlace}</p>
       <p className="mono ride-meta">
@@ -160,7 +161,7 @@ function RideCard({ tourId, ride }: { tourId: number; ride: Ride }) {
             <ul className="ride-joins" aria-label="Ko se javio">
               {ride.joins.map((j) => (
                 <li key={j.id}>
-                  <span>{j.name}</span>
+                  <PersonLink person={j.user} size={24} />
                   {j.status === 'CEKA' ? (
                     <span className="ride-decide">
                       <button type="button" className="btn btn-sm btn-accent" disabled={decide.isPending}

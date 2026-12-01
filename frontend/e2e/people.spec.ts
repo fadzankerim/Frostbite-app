@@ -1,4 +1,5 @@
-// Ko ide na turu i profili planinara: vide ih samo suučesnici; skriven profil je anoniman.
+// Ko ide na turu (vide samo suučesnici) i profili (vide svi prijavljeni, vodič uvijek javan);
+// skriven profil je anoniman. Ime osobe bilo gdje u aplikaciji vodi na profil.
 // Demo podaci: planinar1 (Dževad) i planinar2 (Kerim) su prijavljeni na "Bjelašnica: Opservatorija".
 import { expect } from '@playwright/test';
 
@@ -46,7 +47,7 @@ test.describe('suučesnik', () => {
   });
 });
 
-test('neprijavljeni vide samo broj; profil nije dostupan strancu', async ({ page }) => {
+test('neprijavljeni vide samo broj; spisak nije dostupan strancu, profil jeste', async ({ page }) => {
   const id = await tourId(await apiAs(null), TOUR);
   await page.goto(`/ture/${id}`);
   const strip = page.getByRole('region', { name: 'Ko ide na turu' });
@@ -54,23 +55,51 @@ test('neprijavljeni vide samo broj; profil nije dostupan strancu', async ({ page
   await expect(strip.getByRole('button')).toHaveCount(0);
   const stranger = await apiAs('adminB');                 // nije ni na jednoj turi s planinarom2
   expect((await stranger.get(`/api/tours/${id}/participants/`)).status()).toBe(404);
-  expect((await stranger.get(`/api/hikers/${await userId('hiker2')}/`)).status()).toBe(404);
+  expect((await stranger.get(`/api/hikers/${await userId('hiker2')}/`)).status()).toBe(200);      // odluka 01.12.2026.
   expect((await (await apiAs(null)).get(`/api/tours/${id}/participants/`)).status()).toBe(403);
+  expect((await (await apiAs(null)).get(`/api/hikers/${await userId('hiker2')}/`)).status()).toBe(403);
+});
+
+test.describe('ime vodi na profil', () => {
+  test.use({ storageState: statePath('hiker2') });
+
+  test('vodič na detalju ture', async ({ page }) => {
+    const id = await tourId(await apiAs(null), TOUR);
+    await page.goto(`/ture/${id}`);
+    await page.getByRole('link', { name: /^Profil: / }).first().click();
+    await expect(page).toHaveURL(/\/planinari\/\d+$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+});
+
+test.describe('ime vodi na profil (admin)', () => {
+  test.use({ storageState: statePath('admin') });
+
+  test('član u panelu društva', async ({ page }) => {
+    await page.goto('/upravljanje');
+    await page.locator('a[href^="/upravljanje/"]').first().click();
+    await page.getByRole('link', { name: 'Članovi', exact: true }).click();
+    const link = page.getByRole('link', { name: /^Profil: / }).first();
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(page).toHaveURL(/\/planinari\/\d+$/);
+  });
 });
 
 test.describe('privatnost u postavkama', () => {
   test.use({ storageState: statePath('hiker2') });
 
   test('prekidač sakriva i vraća profil', async ({ page }) => {
+    expect((await (await apiAs('hiker2')).put('/api/me/privacy/', { profilePublic: true })).status()).toBe(200);
     await page.goto('/postavke/privatnost');
-    const toggle = page.getByRole('switch', { name: /Profil vidljiv suučesnicima/ });
+    const toggle = page.getByRole('switch', { name: /Javni profil/ });
     await expect(toggle).toBeChecked();
     await toggle.click();
     await expect(page.getByText('Profil je skriven: na spiskovima ste anonimni.')).toBeVisible();
     await expect(toggle).not.toBeChecked();
     await toggle.click();
-    await expect(page.getByText('Profil je vidljiv suučesnicima.')).toBeVisible();
+    await expect(page.getByText('Profil je vidljiv prijavljenim korisnicima.')).toBeVisible();
     await page.goto('/privatnost');
-    await expect(page.getByText(/Suučesnici na turi/)).toBeVisible();
+    await expect(page.getByText(/Prijavljeni korisnici/)).toBeVisible();
   });
 });

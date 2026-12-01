@@ -9,6 +9,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
 from frostbite.api import ApiView
+from profiles import people
 
 from . import system_service as svc
 
@@ -63,7 +64,8 @@ def _club(c):
     return {
         'id': c.pk, 'name': c.name, 'city': c.city, 'createdAt': c.created_at.isoformat(),
         'status': {'code': c.status, 'label': c.get_status_display()},
-        'createdBy': {'name': c.created_by.get_full_name(), 'email': c.created_by.email},
+        'createdBy': {'name': c.created_by.get_full_name(), 'email': c.created_by.email,
+                      'person': people.person(c.created_by, None)},
         'actions': svc.available_club_actions(c),
     }
 
@@ -89,11 +91,13 @@ class UsersView(SystemView):
         q = request.query_params.get('q', '').strip()[:MAX_QUERY]
         page = svc.users_page(q, _page_number(request))
         now = timezone.now()
+        who = people.persons(list(page.object_list), request.user)
         return Response({**_page_meta(page), 'results': [{
             'id': u.pk, 'email': u.email, 'firstName': u.first_name, 'lastName': u.last_name,
             'isActive': u.is_active, 'isSystemAdmin': u.is_system_admin,
             'dateJoined': u.date_joined.isoformat(), 'locked': bool(u.locked_until and u.locked_until > now),
             'isSelf': u.pk == request.user.pk, 'deleted': u.deleted_at is not None,
+            'person': who[u.pk],
         } for u in page.object_list]})
 
 

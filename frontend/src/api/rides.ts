@@ -1,20 +1,22 @@
 // Dijeljenje prevoza (P29). Ko šta vidi i smije odlučuje server (app/rides/services.py): oglase
 // vide samo učesnici i vodič ture, poruke samo autor oglasa i prihvaćeni.
+import type { Person } from './people';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from './client';
 
 export type RideKind = 'NUDIM' | 'TREBAM';
 export type JoinStatus = 'CEKA' | 'PRIHVACENO' | 'ODBIJENO';
-export type RideMessage = { id: number; author: string; mine: boolean; text: string; at: string };
+export type RideMessage = { id: number; author: string; authorUser: Person; mine: boolean; text: string; at: string };
 export type Ride = {
-  id: number; kind: RideKind; kindLabel: string; owner: string; mine: boolean; fromPlace: string; note: string;
+  id: number; kind: RideKind; kindLabel: string; owner: string; ownerUser: Person; mine: boolean; fromPlace: string; note: string;
   seats: number; taken: number; departAt: string | null;
   myJoin: { id: number; status: JoinStatus; label: string } | null;
   /** samo autor oglasa: ko se javio */
-  joins?: { id: number; name: string; status: JoinStatus; label: string }[];
+  joins?: { id: number; name: string; user: Person; status: JoinStatus; label: string }[];
   /** samo autor i prihvaćeni: ko je u dogovoru i poruke */
   people?: string[];
+  members?: Person[];
   messages?: RideMessage[];
 };
 export type RidesPage = { tour: { id: number; name: string; startAt: string }; canPost: boolean; rides: Ride[] };

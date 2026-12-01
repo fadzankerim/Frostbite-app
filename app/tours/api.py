@@ -12,7 +12,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from clubs.models import Club
-from profiles.people import can_see_participants
+from profiles.people import can_see_participants, persons
 from terrain.services import elevation_for
 from weather.services import tour_weather
 from frostbite.api import ApiView, form_errors
@@ -134,6 +134,8 @@ class TourDetailView(ApiView):
             # profil visine i zbir (P25), izračunato iz rute pri čuvanju; null bez rute ili visina
             'elevation': elevation_for(tour),
             'guides': [g.user.get_full_name() for g in guides],    # politika 4.4: samo ime i prezime
+            # vodiči s linkom na profil (profil vodiča je uvijek javan prijavljenima)
+            'guidePeople': list(persons([g.user for g in guides], user).values()),
             'myRegistration': my_reg,
             # spisak učesnika (/participants/) vide samo suučesnici i vodič ture (profiles/people.py)
             'canSeeParticipants': can_see_participants(user, tour),

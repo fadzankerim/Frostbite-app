@@ -48,20 +48,23 @@ class MyAvatarView(ApiView):
 
 
 class MyPrivacyView(ApiView):
-    """GET/PUT {"profilePublic": bool}: da li suučesnici vide moj profil."""
+    """GET/PUT {"profilePublic": bool}: da li prijavljeni korisnici vide moj profil.
+    Profil vodiča je uvijek javan (`locked`), pa se ne može sakriti."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response({'profilePublic': request.user.profile_public})
+        return Response({'profilePublic': request.user.profile_public, 'locked': people.is_public_guide(request.user)})
 
     def put(self, request):
         value = request.data.get('profilePublic') if isinstance(request.data, dict) else None
         if not isinstance(value, bool):
             return Response({'detail': 'Neispravna vrijednost.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not value and people.is_public_guide(request.user):
+            return Response({'detail': 'Profil vodiča je javan i ne može se sakriti.'}, status=status.HTTP_400_BAD_REQUEST)
         User.objects.filter(pk=request.user.pk).update(profile_public=value)
         audit(request._request, 'PROFIL_VIDLJIV' if value else 'PROFIL_SKRIVEN', 'user', request.user.pk)
-        return Response({'profilePublic': value,
-                         'detail': 'Profil je vidljiv suučesnicima.' if value else 'Profil je skriven: na spiskovima ste anonimni.'})
+        return Response({'profilePublic': value, 'locked': False,
+                         'detail': 'Profil je vidljiv prijavljenim korisnicima.' if value else 'Profil je skriven: na spiskovima ste anonimni.'})
 
 
 class TourParticipantsView(ApiView):
@@ -76,7 +79,7 @@ class TourParticipantsView(ApiView):
 
 
 class HikerProfileView(ApiView):
-    """Profil planinara: sam sebi, ili suučesniku ako profil nije skriven. Inače 404."""
+    """Profil korisnika: sam sebi, prijavljenom korisniku ako profil nije skriven, a vodiču uvijek. Inače 404."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):

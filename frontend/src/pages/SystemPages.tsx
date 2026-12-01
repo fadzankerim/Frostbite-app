@@ -11,6 +11,7 @@ import { ColumnChart } from '../components/ColumnChart';
 import { Notice } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
+import { PersonLink } from '../components/PersonLink';
 import { SceneArt } from '../components/SceneArt';
 import { formatDateTime, formatLong } from '../lib/format';
 import './pages.css';
@@ -150,7 +151,7 @@ function ClubRow({ c, onAction, pending }: { c: SysClub; onAction: (a: string) =
       <div className="reg-main">
         <span className="label-mono">{c.city}</span>
         <span className="row-title">{c.name}</span>
-        <span className="muted reg-meta">Podnio {c.createdBy.name} ({c.createdBy.email}) · {formatLong(c.createdAt)}</span>
+        <span className="muted reg-meta">Podnio <PersonLink person={c.createdBy.person} label={c.createdBy.name} variant="inline" /> ({c.createdBy.email}) · {formatLong(c.createdAt)}</span>
       </div>
       <div className="reg-side">
         <span className={`status-chip club-status-${c.status.code.toLowerCase()}`}>{c.status.label}</span>
@@ -245,9 +246,8 @@ export function SystemUsersTab() {
           <ul className={`mini-list${users.isFetching ? ' is-refreshing' : ''}`}>
             {users.data.results.map((u) => (
               <li key={u.id} className="mini-row">
-                <span className="avatar sticker mono" aria-hidden="true">{(u.firstName[0] ?? '') + (u.lastName[0] ?? '')}</span>
                 <span className="mini-main">
-                  <strong>{u.firstName} {u.lastName}{u.isSelf && <span className="muted"> (vi)</span>}</strong>
+                  <strong><PersonLink person={u.person} label={`${u.firstName} ${u.lastName}`} size={32} />{u.isSelf && <span className="muted"> (vi)</span>}</strong>
                   <span className="muted">{u.email} · od {formatDateTime(u.dateJoined)}</span>
                 </span>
                 {u.isSystemAdmin && <span className="status-chip status-wait">Sistemski admin</span>}

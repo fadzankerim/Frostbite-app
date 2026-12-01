@@ -246,26 +246,28 @@ export function SettingsPrivacyTab() {
   const { data: me } = useMe();
   if (q.isPending) return <Loading label="Učitavanje" />;
   if (q.isError) return <Notice kind="error">Postavke privatnosti nije moguće učitati.</Notice>;
-  const on = q.data.profilePublic;
+  const on = q.data.profilePublic || q.data.locked === true;
   return (
     <div className="settings-section">
       <div className="card-form settings-card">
         <h2>Ko vidi moj profil</h2>
         <label className="switch-row">
           <span className="switch-text">
-            <strong>Profil vidljiv suučesnicima</strong>
-            <span className="muted">Planinari prijavljeni na istu turu vide tvoje ime s inicijalom prezimena, avatar, nivo,
-              bedževe i održane ture (naziv, regija, mjesec, polazna tačka).</span>
+            <strong>Javni profil</strong>
+            <span className="muted">Svi prijavljeni korisnici, kad kliknu na tvoje ime bilo gdje u aplikaciji, vide ime s
+              inicijalom prezimena, avatar, nivo, bedževe i održane ture (naziv, regija, mjesec, polazna tačka).</span>
           </span>
-          <input type="checkbox" role="switch" className="switch" checked={on} disabled={set.isPending}
+          <input type="checkbox" role="switch" className="switch" checked={on} disabled={set.isPending || q.data.locked}
             onChange={(e) => set.mutate(e.target.checked)} />
         </label>
+        {q.data.locked && <Notice>Kao vodič nudiš uslugu planinarima, pa je tvoj profil uvijek javan.</Notice>}
         {set.isSuccess && <Notice kind="ok">{set.data.detail}</Notice>}
         {set.error instanceof ApiError && <Notice kind="error">{set.error.detail}</Notice>}
         <ul className="privacy-facts">
           <li><strong>Nikad se ne prikazuju:</strong> email, telefon, hitni kontakt, zdravstvene napomene, članstva i buduće prijave.</li>
           <li><strong>Skriven profil:</strong> na spisku učesnika si anonimni „Planinar“, bez linka na profil.</li>
-          <li><strong>Ostali posjetioci</strong> ture vide samo broj prijavljenih, ne i ko je to.</li>
+          <li><strong>Spisak učesnika ture</strong> vide samo planinari prijavljeni na istu turu i vodič; ostali vide samo broj.</li>
+          <li><strong>Neprijavljeni posjetioci</strong> ne vide profile.</li>
         </ul>
         {me?.authenticated && !me.user.roles.systemAdmin && (
           <p><Link className="link" to={`/planinari/${me.user.id}`}>Pogledaj kako te drugi vide →</Link></p>

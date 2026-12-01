@@ -1,5 +1,6 @@
 // Panel admina društva (F18, F21-F28). Društvo iz URL-a server traži samo među društvima
 // kojima korisnik upravlja; ovdje se samo pozivaju endpointi i osvježava keš.
+import type { Person } from './people';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { ShareNetwork } from '../lib/share';
@@ -21,7 +22,7 @@ export type Dashboard = {
   phases: { draft: number; active: number; done: number; cancelled: number };
   money: { earned: number; expected: number };
   fill: { taken: number; capacity: number; pct: number };
-  guides: { name: string; led: number }[];
+  guides: { name: string; led: number; person: Person }[];
   membersCount: number; pendingMembers: number; pendingGuides: number;
   unguided: TourRow[]; upcoming: TourRow[];
   months: { label: string; people: number; money: number }[];
@@ -40,8 +41,8 @@ export type ManageTour = TourRow & {
   editable: boolean;
   transitions: ('publish' | 'close' | 'cancel')[];
   form: TourFormData;
-  registrations: { id: number; name: string; status: Coded; attendance: string | null }[];
-  guideApplications: { id: number; name: string; status: Coded }[];
+  registrations: { id: number; name: string; person: Person; status: Coded; attendance: string | null }[];
+  guideApplications: { id: number; name: string; person: Person; status: Coded }[];
   assignable: { id: number; name: string }[];
   sources: SourceCount[];
   feedback: TourFeedbackSummary;
@@ -56,8 +57,8 @@ export type TourFeedbackSummary = {
   comments: { rating: number; text: string; date: string }[];
 };
 export type ClubAvatar = import('./profile').MyAvatar;
-export type ClubGuideRow = { id: number; name: string; licenseNumber: string; since: string };
-export type MemberRow = { id: number; name: string; createdAt: string; validUntil: string | null };
+export type ClubGuideRow = { id: number; name: string; person: Person; licenseNumber: string; since: string };
+export type MemberRow = { id: number; name: string; person: Person; createdAt: string; validUntil: string | null };
 export type ClubProfile = {
   name: string; city: string; description: string; email: string; phone: string;
   social: Record<SocialNetwork, string>;
@@ -81,7 +82,7 @@ export const useManageTours = (clubId: number) =>
 
 export type ClubCalendarTour = TourRow & {
   durationH: number; lengthKm: number; elevationGainM: number; region: string; meetingPoint: string; price: number;
-  guides: string[]; taken: number; waiting: number; guideApps: number;
+  guides: string[]; guidePeople: Person[]; taken: number; waiting: number; guideApps: number;
 };
 export type ClubCalendar = { month: string; tours: ClubCalendarTour[] };
 

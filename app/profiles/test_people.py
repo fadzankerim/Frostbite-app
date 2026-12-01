@@ -1,4 +1,4 @@
-"""Suučesnici i profili planinara: vidi ih samo suučesnik, skriven profil je anoniman, bez ličnih podataka."""
+"""Suučesnici i profili: spisak vide suučesnici, profil svi prijavljeni (vodič uvijek), skriven profil je anoniman."""
 import json
 from datetime import timedelta
 
@@ -88,10 +88,12 @@ class ProfileTests(PeopleBase):
         for secret in ['mate@p.ba', 'Suučesnik', 'phone', 'health', 'Tura PD A']:   # ni buduća prijava
             self.assertNotIn(secret, body)
 
-    def test_not_visible_to_strangers_or_when_hidden(self):
+    def test_visible_to_any_logged_in_user_unless_hidden(self):
         self.as_(self.stranger)
-        self.assertEqual(self.profile(self.mate).status_code, 404)
+        self.assertEqual(self.profile(self.mate).status_code, 200)          # odluka 01.12.2026.
         self.assertEqual(self.profile(User.objects.get(pk=self.sys.pk)).status_code, 404)
+        self.c.logout()
+        self.assertEqual(self.profile(self.mate).status_code, 403)
         self.as_(self.hiker)
         User.objects.filter(pk=self.mate.pk).update(profile_public=False)
         self.assertEqual(self.profile(self.mate).status_code, 404)
@@ -103,6 +105,23 @@ class ProfileTests(PeopleBase):
         self.as_(self.guideA)
         self.assertEqual(self.profile(self.mate).status_code, 200)
 
+    def test_guide_profile_always_public(self):
+        User.objects.filter(pk=self.guideA.pk).update(profile_public=False)
+        self.as_(self.stranger)
+        d = self.profile(self.guideA).json()
+        self.assertFalse(d['hidden'])
+        User.objects.filter(pk=self.stranger.pk).update(is_active=False)
+        self.as_(self.hiker)
+        self.assertEqual(self.profile(self.stranger).status_code, 404)
+
+    def test_person(self):
+        User.objects.filter(pk=self.mate.pk).update(profile_public=False)
+        mate, guide = User.objects.get(pk=self.mate.pk), User.objects.get(pk=self.guideA.pk)
+        self.assertEqual(people.person(mate, self.hiker), {'id': None, 'name': 'Amra S.', 'avatar': people.avatar_of(mate)})
+        self.assertEqual(people.person(mate, mate)['id'], mate.pk)                # sebe uvijek
+        self.assertEqual(people.person(guide, self.stranger)['id'], guide.pk)
+        self.assertIsNone(people.person(User.objects.get(pk=self.sys.pk), self.hiker)['id'])
+
     def test_public_name(self):
         self.assertEqual(people.public_name(User(first_name='Dževad', last_name='Planinar')), 'Dževad P.')
         self.assertEqual(people.public_name(User(first_name='Ana', last_name='')), 'Ana')
@@ -111,7 +130,7 @@ class ProfileTests(PeopleBase):
 class PrivacyApiTests(PeopleBase):
     def test_toggle(self):
         self.as_(self.mate)
-        self.assertEqual(self.c.get(reverse('api_me:privacy')).json(), {'profilePublic': True})
+        self.assertEqual(self.c.get(reverse('api_me:privacy')).json(), {'profilePublic': True, 'locked': False})
         r = self.c.put(reverse('api_me:privacy'), json.dumps({'profilePublic': False}), content_type='application/json')
         self.assertEqual(r.status_code, 200)
         self.mate.refresh_from_db()
@@ -119,3 +138,29 @@ class PrivacyApiTests(PeopleBase):
         self.assertTrue(AuditLog.objects.filter(action='PROFIL_SKRIVEN', user=self.mate).exists())
         for bad in [{'profilePublic': 'false'}, {}, {'profilePublic': 1}]:
             self.assertEqual(self.c.put(reverse('api_me:privacy'), json.dumps(bad), content_type='application/json').status_code, 400)
+
+    def test_guide_cannot_hide(self):
+        self.as_(self.guideA)
+        self.assertTrue(self.c.get(reverse('api_me:privacy')).json()['locked'])
+        r = self.c.put(reverse('api_me:privacy'), json.dumps({'profilePublic': False}), content_type='application/json')
+        self.assertEqual(r.status_code, 400)
+
+
+class PersonLinksInApiTests(PeopleBase):
+    """Osoba s linkom na profil (person) na mjestima gdje se prikazuje ime."""
+
+    def test_tour_detail_guides(self):
+        self.as_(self.stranger)
+        g = self.c.get(reverse('api_tours:detail', args=[self.tA.pk])).json()['guidePeople']
+        self.assertEqual(g, [people.person(self.guideA, self.stranger)])
+        self.assertEqual(g[0]['id'], self.guideA.pk)
+
+    def test_club_panel_rows(self):
+        User.objects.filter(pk=self.hiker.pk).update(profile_public=False)
+        self.as_(self.adminA)
+        d = self.c.get(reverse('api_manage:tour', args=[self.A.pk, self.tA.pk])).json()
+        by_name = {r['name']: r['person'] for r in d['registrations']}
+        self.assertIsNone(by_name['Planinar Test']['id'])          # skriven profil: bez linka
+        self.assertEqual(by_name['Amra Suučesnik']['id'], self.mate.pk)
+        guides = self.c.get(reverse('api_manage:guides', args=[self.A.pk])).json()['results']
+        self.assertTrue(all(g['person']['id'] for g in guides))

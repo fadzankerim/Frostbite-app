@@ -11,6 +11,7 @@ from rest_framework.response import Response
 
 from accounts.permissions import is_guide
 from accounts.privacy import shared_health_notes
+from profiles import people
 from frostbite.api import ApiView
 from tours.models import Tour
 from weather.services import tour_weather
@@ -109,6 +110,7 @@ class GuideTourView(ApiView):
 
     def get(self, request, pk):
         tour, regs, report = svc.participants(request._request, pk)
+        who = people.persons([r.user for r in regs], request.user)
         attendance_open = svc.attendance_open(tour)
         active = tour.status in (Tour.Status.PUBLISHED, Tour.Status.CLOSED)
         return Response({
@@ -122,6 +124,7 @@ class GuideTourView(ApiView):
             'participants': [{
                 'id': r.pk,
                 'name': r.user.get_full_name(),
+                'person': who[r.user_id],
                 'phone': r.user.phone,
                 'emergencyContactName': r.user.emergency_contact_name,
                 'emergencyContactPhone': r.user.emergency_contact_phone,

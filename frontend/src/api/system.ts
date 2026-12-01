@@ -1,4 +1,5 @@
 // Panel sistemskog admina (F29-F31). Server dozvoljava samo sistemskom adminu.
+import type { Person } from './people';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from './client';
@@ -17,11 +18,11 @@ export type SystemDashboard = {
 };
 export type SysClub = {
   id: number; name: string; city: string; createdAt: string; status: Coded;
-  createdBy: { name: string; email: string }; actions: ('approve' | 'reject' | 'suspend')[];
+  createdBy: { name: string; email: string; person: Person }; actions: ('approve' | 'reject' | 'suspend')[];
 };
 export type SysUser = {
   id: number; email: string; firstName: string; lastName: string; isActive: boolean; isSystemAdmin: boolean;
-  dateJoined: string; locked: boolean; isSelf: boolean; deleted: boolean;
+  dateJoined: string; locked: boolean; isSelf: boolean; deleted: boolean; person: Person;
 };
 export type AuditEntry = {
   id: number; action: string; entity?: string; entityId?: string; details: string; ip: string | null;

@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { useClubCalendar, type ClubCalendarTour } from '../api/manage';
 import { Notice } from '../components/forms';
+import { PeopleList } from '../components/PersonLink';
 import {
   CalFacts, CalFill, mergeMonths, TourCalendar, useCalendarParams, type CalCategory, type CalEvent,
 } from '../components/TourCalendar';
@@ -36,7 +37,7 @@ function Detail({ t, clubId }: { t: ClubCalendarTour; clubId: number }) {
       <CalFacts items={[
         ['Polazak', t.meetingPoint || '—'],
         ['Regija', t.region || '—'],
-        ['Vodiči', t.guides.length ? t.guides.join(', ') : <span className="muted">Nije dodijeljen</span>],
+        ['Vodiči', t.guidePeople.length ? <PeopleList people={t.guidePeople} labels={t.guides} /> : <span className="muted">Nije dodijeljen</span>],
         ['Cijena', formatPrice(t.price)],
         ['Dužina', <span className="mono">{formatNumber(t.lengthKm)} km</span>],
         ['Uspon', <span className="mono">{t.elevationGainM} m</span>],

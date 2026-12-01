@@ -1,11 +1,15 @@
-// Suučesnici na turi i profili planinara. Ko šta smije vidjeti odlučuje server (app/profiles/people.py):
-// spisak i profile vide samo planinari prijavljeni na istu turu i vodič ture; skriven profil je anoniman.
+// Suučesnici na turi i profili. Ko šta smije vidjeti odlučuje server (app/profiles/people.py):
+// spisak vide planinari prijavljeni na istu turu i vodič ture; profil vide svi prijavljeni (vodič
+// uvijek), a skriven profil je anoniman.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { BadgeRole } from './badges';
 import { api } from './client';
 import type { Level } from './profile';
 import type { DifficultyCode, LatLng } from './public';
+
+/** Osoba za prikaz (server: people.person). id je null kad gledalac ne smije otvoriti profil. */
+export type Person = { id: number | null; name: string; avatar: string };
 
 export type Participant = { id: number | null; name: string; avatar: string | null; me: boolean; hidden: boolean };
 export type TourParticipants = { count: number; waitlist: number; participants: Participant[] };
@@ -39,15 +43,15 @@ export function useHikerProfile(id: number | null) {
 const PRIVACY_KEY = ['me', 'privacy'] as const;
 
 export function usePrivacy() {
-  return useQuery({ queryKey: PRIVACY_KEY, queryFn: () => api.get<{ profilePublic: boolean }>('/api/me/privacy/') });
+  return useQuery({ queryKey: PRIVACY_KEY, queryFn: () => api.get<{ profilePublic: boolean; locked: boolean }>('/api/me/privacy/') });
 }
 
 export function useSetPrivacy() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (profilePublic: boolean) => api.put<{ profilePublic: boolean; detail: string }>('/api/me/privacy/', { profilePublic }),
+    mutationFn: (profilePublic: boolean) => api.put<{ profilePublic: boolean; locked: boolean; detail: string }>('/api/me/privacy/', { profilePublic }),
     onSuccess: (d) => Promise.all([
-      qc.setQueryData(PRIVACY_KEY, { profilePublic: d.profilePublic }),
+      qc.setQueryData(PRIVACY_KEY, { profilePublic: d.profilePublic, locked: d.locked }),
       qc.invalidateQueries({ queryKey: ['tours', 'participants'] }),
       qc.invalidateQueries({ queryKey: ['hikers'] }),
     ]),

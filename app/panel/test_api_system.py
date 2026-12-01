@@ -50,7 +50,7 @@ class SystemApiTests(Base):
         d = self.get('users', q='h@p').json()
         self.assertEqual([u['email'] for u in d['results']], ['h@p.ba'])
         self.assertEqual(set(d['results'][0]), {'id', 'email', 'firstName', 'lastName', 'isActive', 'isSystemAdmin',
-                                                'dateJoined', 'locked', 'isSelf', 'deleted'})
+                                                'dateJoined', 'locked', 'isSelf', 'deleted', 'person'})
         self.assertNotIn('TAJNA', self.get('users').content.decode())
         self.assertEqual(self.get('users', page='abc').json()['page'], 1)
         self.assertEqual(self.get('users', page='999').json()['page'], 1)       # Paginator: zadnja strana

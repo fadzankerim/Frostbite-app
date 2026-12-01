@@ -35,3 +35,4 @@
 .ride-send .input { flex: 1; }
 @media (max-width: 760px) { .rides-cols { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .pill-option, .pill-option:hover { transition: none; transform: none; } }
+.ride-members { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; }

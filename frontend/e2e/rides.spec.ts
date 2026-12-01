@@ -21,7 +21,7 @@ test('prevoz: planinar nudi, drugi traži mjesto, dogovor porukama', async ({ br
   await form.getByLabel('Odakle').fill('Sarajevo, Ilidža');
   await form.getByLabel('Slobodnih mjesta').fill('2');
   await form.getByRole('button', { name: 'Objavi oglas' }).click();
-  await expect(a.page.getByText('Vaš oglas')).toBeVisible();
+  await expect(a.page.getByText('Vaš oglas', { exact: true })).toBeVisible();
   await expect(form).toHaveCount(0);                   // jedan oglas po turi
 
   const b = await open('hiker2');                      // planinar2, prijavljen na istu turu
@@ -40,7 +40,10 @@ test('prevoz: planinar nudi, drugi traži mjesto, dogovor porukama', async ({ br
 
   await b.page.reload();
   await expect(b.page.getByText('Polazim u 6:30 s pumpe na Stupu.')).toBeVisible();
-  await expect(b.page.getByText('U dogovoru: Dževad P., Kerim P.')).toBeVisible();
+  const members = b.page.locator('.ride-members');
+  await expect(members).toContainText('U dogovoru');
+  await expect(members.getByRole('link', { name: 'Profil: Dževad P.' })).toBeVisible();      // ime vodi na profil
+  await expect(members).toContainText('Kerim P.');
   await b.page.screenshot({ path: testInfo.outputPath('prevoz.png'), fullPage: true });
 
   const c = await open('guideB');                      // vodič drugog društva: nije na turi

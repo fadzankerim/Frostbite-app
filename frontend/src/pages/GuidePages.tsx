@@ -12,6 +12,7 @@ import { Confetti } from '../components/Confetti';
 import { Field, Notice, SubmitButton } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
+import { PersonLink } from '../components/PersonLink';
 import { SceneArt } from '../components/SceneArt';
 import { DifficultyBadge } from '../components/TourCard';
 import { TourWeather } from '../components/TourWeather';
@@ -109,7 +110,7 @@ function ParticipantCard({ p, attendanceMode, checked, onToggle }: {
         </label>
       )}
       <div className="participant-main">
-        <strong>{p.name}</strong>
+        <strong><PersonLink person={p.person} label={p.name} /></strong>
         <dl className="participant-facts">
           <div><dt className="label-mono">Telefon</dt><dd><Phone value={p.phone} /></dd></div>
           <div>

@@ -1,22 +1,25 @@
-"""Suučesnici i profili planinara (odluka vlasnika, 29.11.2026.):
+"""Suučesnici i profili planinara (odluke vlasnika 29.11.2026. i 01.12.2026.):
 
-- spisak prijavljenih na turi i profile drugih vide samo SUUČESNICI: planinari s aktivnom
-  prijavom (prijavljen ili lista čekanja) na istoj neotkazanoj turi, i odobreni vodič te ture;
+- spisak prijavljenih na turi vide samo SUUČESNICI: planinari s aktivnom prijavom (prijavljen ili
+  lista čekanja) na istoj neotkazanoj turi, i odobreni vodič te ture;
+- PROFIL vidi svaki prijavljeni korisnik, gdje god naiđe na osobu (person() daje id za link);
 - profil je podrazumijevano vidljiv, a planinar ga u postavkama može sakriti (tada je na spisku
   anoniman "Planinar", bez linka, a njegov profil daje 404);
+- profil VODIČA je uvijek javan (nudi uslugu): aktivan vodič odobrenog društva ne može ga sakriti;
 - ime se prikazuje kao "Ime I." (inicijal prezimena);
 - historija: održane ture s potvrđenim prisustvom (naziv, regija, mjesec i godina, polazna tačka),
   bez tačnih datuma; nikad kontakt, zdravstveni podaci, članstva ni prijave na buduće ture.
 
 Tuđi ili nedostupan profil daje 404, isto kao nepostojeći (bez otkrivanja da nalog postoji).
 """
-from django.db.models import Exists, OuterRef, Sum
+from django.db.models import Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from accounts.models import User
 from badges.models import UserBadge
+from clubs.models import Club, ClubGuide
 from tours.models import Tour, TourGuide, TourRegistration
 
 from . import avatars, levels
@@ -34,11 +37,38 @@ def avatar_of(user):
     return avatars.shown(user.avatar, avatars.HIKER_BY_CODE, avatars.DEFAULT_HIKER)
 
 
-def _shared_tours(user):
-    """Ture (neotkazane) na kojima korisnik ima aktivnu prijavu ili je odobreni vodič."""
-    regs = TourRegistration.objects.filter(user=user, status__in=ACTIVE).values('tour')
-    led = TourGuide.objects.filter(user=user, status=TourGuide.Status.APPROVED).values('tour')
-    return Tour.objects.exclude(status=Tour.Status.CANCELLED).filter(pk__in=regs.union(led))
+def _viewable_users():
+    return User.objects.filter(is_active=True, deleted_at__isnull=True, is_system_admin=False)
+
+
+def public_guide_ids(user_ids):
+    """Od datih korisnika: oni čiji je profil uvijek javan (aktivni vodiči odobrenih društava)."""
+    return set(ClubGuide.objects.filter(user_id__in=list(user_ids), is_active=True, club__status=Club.Status.APPROVED)
+               .values_list('user_id', flat=True))
+
+
+def is_public_guide(user):
+    return bool(public_guide_ids([user.pk]))
+
+
+def _viewable(viewer, user, guides):
+    if not user.is_active or user.deleted_at is not None or user.is_system_admin:
+        return False
+    return user.pk == getattr(viewer, 'pk', None) or user.profile_public or user.pk in guides
+
+
+def persons(users, viewer):
+    """{user_id: {id|None, name, avatar}} za listu korisnika jednim upitom za vodiče.
+    id je None kad gledalac ne smije otvoriti profil (frontend tada ne pravi link)."""
+    users = [u for u in users if u is not None]
+    guides = public_guide_ids({u.pk for u in users})
+    return {u.pk: {'id': u.pk if _viewable(viewer, u, guides) else None, 'name': public_name(u), 'avatar': avatar_of(u)}
+            for u in users}
+
+
+def person(user, viewer):
+    """Osoba za prikaz s linkom na profil (vidi persons)."""
+    return persons([user], viewer)[user.pk] if user is not None else None
 
 
 def can_see_participants(user, tour):
@@ -67,15 +97,9 @@ def participants(viewer, tour):
 
 
 def visible_profile(viewer, pk):
-    """Korisnik čiji profil gledalac smije vidjeti, inače 404."""
-    target = get_object_or_404(User.objects.filter(is_active=True, deleted_at__isnull=True, is_system_admin=False), pk=pk)
-    if target.pk == viewer.pk:
-        return target
-    if not target.profile_public:
-        raise Http404
-    shared = _shared_tours(viewer).filter(
-        Exists(TourRegistration.objects.filter(tour=OuterRef('pk'), user=target, status__in=ACTIVE)))
-    if not shared.exists():
+    """Korisnik čiji profil gledalac (prijavljen) smije vidjeti, inače 404."""
+    target = get_object_or_404(_viewable_users(), pk=pk)
+    if not _viewable(viewer, target, public_guide_ids([target.pk])):
         raise Http404
     return target
 
@@ -103,7 +127,7 @@ def profile(viewer, target):
               for ub in UserBadge.objects.filter(user=target).select_related('badge').order_by('-badge__tier', 'awarded_at')]
     return {
         'id': target.pk, 'name': public_name(target), 'avatar': avatar_of(target), 'me': target.pk == viewer.pk,
-        'hidden': not target.profile_public, 'memberSince': target.date_joined.year, 'level': lvl,
+        'hidden': not target.profile_public and not is_public_guide(target), 'memberSince': target.date_joined.year, 'level': lvl,
         'stats': {'tours': attended.count(), 'km': round(float(agg['km'] or 0), 1), 'elevation': agg['up'] or 0,
                   'regions': len(regions)},
         'regions': [{'name': k, 'count': v} for k, v in sorted(regions.items(), key=lambda kv: (-kv[1], kv[0]))],

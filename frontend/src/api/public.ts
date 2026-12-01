@@ -1,4 +1,5 @@
 // Javni podaci: ture i društva (samo čitanje).
+import type { Person } from './people';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import type { SocialLinks } from '../lib/social';
@@ -43,6 +44,8 @@ export type TourDetail = TourSummary & {
   /** null kad tura nema rutu ili za područje nema visina */
   elevation: Elevation | null;
   guides: string[];
+  /** vodiči s linkom na profil */
+  guidePeople: Person[];
   myRegistration: { id: number; status: 'PRIJAVLJEN' | 'NA_LISTI_CEKANJA'; label: string } | null;
   inSelection: boolean;
   canRegister: boolean;

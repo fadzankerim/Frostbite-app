@@ -209,9 +209,9 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET | `/api/me/memberships/` | vlastita članstva i zahtjevi · planinar |
 | GET, POST | `/api/clubs/request/` | zahtjev za registraciju društva (najviše jedan na čekanju) · planinar |
 | GET, PUT | `/api/me/avatar/` | nivo i iskustvo (`profiles/levels.py`, samo iz potvrđenih podataka) i katalog avatara; PUT `{"avatar"}` samo za otključan avatar |
-| GET, PUT | `/api/me/privacy/` | `{"profilePublic"}`: da li suučesnici vide moj profil (zadano da; skriven = anoniman „Planinar“) |
+| GET, PUT | `/api/me/privacy/` | `{"profilePublic", "locked"}`: da li prijavljeni korisnici vide moj profil (zadano da; skriven = anoniman „Planinar“; vodič ne može sakriti profil, `locked`) |
 | GET | `/api/tours/<id>/participants/` | ko ide na turu: samo za planinare s aktivnom prijavom na istu turu i vodiča ture, inače 404; ime s inicijalom, avatar (`profiles/people.py`) |
-| GET | `/api/hikers/<id>/` | profil planinara: nivo, bedževi, statistika, regije i održane ture (mjesec, polazna tačka); vlasnik ili suučesnik, skriven profil 404 |
+| GET | `/api/hikers/<id>/` | profil planinara: nivo, bedževi, statistika, regije i održane ture (mjesec, polazna tačka); vidi ga svaki prijavljeni korisnik (vodič uvijek), skriven profil 404. Gdje god API vraća osobu, uz ime je i `person` `{id, name, avatar}` (`id` null kad profil nije dostupan) |
 | GET, PUT | `/api/me/profile/` | vlastiti profil (email, uloge i status se ne mogu mijenjati) |
 | POST | `/api/me/password/` | promjena lozinke uz staru; ostale sesije se odjavljuju |
 | POST | `/api/me/export/` | `{"password"}` → svi vlastiti podaci kao JSON (uključuje zdravstvene napomene); bilježi se |

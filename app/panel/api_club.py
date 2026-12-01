@@ -19,7 +19,7 @@ from audit.log import audit
 from clubs import social
 from clubs.models import Club
 from frostbite.api import ApiView, form_errors
-from profiles import avatars, levels
+from profiles import avatars, levels, people
 from terrain.stats import route_stats
 from tours import feedback
 from trails import osm
@@ -78,7 +78,8 @@ class DashboardView(ClubAdminView):
         return Response({
             'club': {'id': c.pk, 'name': c.name, 'city': c.city},
             'phases': d['phases'], 'money': d['money'], 'fill': d['fill'],
-            'guides': [{'name': n, 'led': k} for n, k in d['guide_rows']],
+            'guides': [{'name': u.get_full_name(), 'led': k, 'person': p}
+                       for (u, k), p in zip(d['guide_rows'], people.persons([u for u, _ in d['guide_rows']], request.user).values())],
             'membersCount': d['members_count'],
             'pendingMembers': d['pending_members'],
             'pendingGuides': d['pending_guides'],
@@ -147,9 +148,11 @@ class GuidesView(ClubAdminView):
     """F22 - vodiči društva; dodavanje po emailu uvijek daje istu poruku (bez otkrivanja naloga)."""
 
     def get(self, request, club_pk):
-        return Response({'results': [{'id': g.pk, 'name': g.user.get_full_name(),
+        guides = list(svc.club_guides(self.club))
+        who = people.persons([g.user for g in guides], request.user)
+        return Response({'results': [{'id': g.pk, 'name': g.user.get_full_name(), 'person': who[g.user_id],
                                       'licenseNumber': g.license_number, 'since': g.added_at.isoformat()}
-                                     for g in svc.club_guides(self.club)]})
+                                     for g in guides]})
 
     def post(self, request, club_pk):
         d = _body(request)
@@ -223,6 +226,7 @@ class CalendarView(ClubAdminView):
                 **_tour_row(t), 'durationH': float(t.duration_h), 'lengthKm': float(t.length_km),
                 'elevationGainM': t.elevation_gain_m, 'region': t.region, 'meetingPoint': t.meeting_point,
                 'price': float(t.price), 'guides': [g.user.get_full_name() for g in t.approved_guides],
+                'guidePeople': list(people.persons([g.user for g in t.approved_guides], request.user).values()),
             } for t in tours],
             'summary': {
                 'tours': len(active), 'taken': sum(t.taken for t in active),
@@ -253,6 +257,7 @@ class TourView(ClubAdminView):
 
     def get(self, request, club_pk, pk):
         t, regs, apps, assignable = svc.tour_detail(self.club, pk)
+        who = people.persons([x.user for x in [*regs, *apps]], request.user)
         return Response({
             **_tour_row(t),
             'editable': t.status in svc.EDITABLE,
@@ -265,10 +270,10 @@ class TourView(ClubAdminView):
                 'maxParticipants': t.max_participants, 'price': float(t.price), 'membersOnly': t.members_only,
                 'requiredEquipment': t.required_equipment, 'route': t.route or [],
             },
-            'registrations': [{'id': r.pk, 'name': r.user.get_full_name(),
+            'registrations': [{'id': r.pk, 'name': r.user.get_full_name(), 'person': who[r.user_id],
                                'status': {'code': r.status, 'label': r.get_status_display()},
                                'attendance': r.get_attendance_display() if r.attendance else None} for r in regs],
-            'guideApplications': [{'id': a.pk, 'name': a.user.get_full_name(),
+            'guideApplications': [{'id': a.pk, 'name': a.user.get_full_name(), 'person': who[a.user_id],
                                    'status': {'code': a.status, 'label': a.get_status_display()}} for a in apps],
             'assignable': [{'id': g.pk, 'name': g.user.get_full_name()} for g in assignable],
             'sources': source_counts(t.registrations.all()),
@@ -382,8 +387,10 @@ class MembersView(ClubAdminView):
     def get(self, request, club_pk):
         pending, active = svc.members(self.club)
 
+        who = people.persons([m.user for m in [*pending, *active]], request.user)
+
         def row(m):
-            return {'id': m.pk, 'name': m.user.get_full_name(),
+            return {'id': m.pk, 'name': m.user.get_full_name(), 'person': who[m.user_id],
                     'createdAt': m.created_at.isoformat(),
                     'validUntil': m.valid_until.isoformat() if m.valid_until else None}
         return Response({'pending': [row(m) for m in pending], 'active': [row(m) for m in active]})

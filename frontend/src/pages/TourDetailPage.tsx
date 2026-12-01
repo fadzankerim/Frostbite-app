@@ -9,6 +9,7 @@ import { Frosti } from '../components/Frosti';
 import { AltitudeTicker } from '../components/AltitudeTicker';
 import { Notice } from '../components/forms';
 import { Loading } from '../components/guards';
+import { PeopleList } from '../components/PersonLink';
 import { SceneArt } from '../components/SceneArt';
 import { ShareTour } from '../components/ShareTour';
 import { ElevationProfile } from '../components/ElevationProfile';
@@ -198,7 +199,7 @@ export function TourDetailPage() {
               <div><dt className="label-mono">Polazak</dt><dd>{formatLong(t.startAt)}</dd></div>
               <div><dt className="label-mono">Okupljanje</dt><dd>{t.meetingPoint}</dd></div>
               <div><dt className="label-mono">Rok prijave</dt><dd>{formatLong(t.registrationDeadline)}</dd></div>
-              <div><dt className="label-mono">Vodič</dt><dd>{t.guides.length ? t.guides.join(', ') : 'Još nije određen'}</dd></div>
+              <div><dt className="label-mono">Vodič</dt><dd>{t.guidePeople.length ? <PeopleList people={t.guidePeople} /> : 'Još nije određen'}</dd></div>
             </dl>
             <SpotsBar free={t.freeSpots} max={t.maxParticipants} />
 

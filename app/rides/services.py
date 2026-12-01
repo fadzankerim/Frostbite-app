@@ -14,11 +14,11 @@ import re
 from datetime import datetime, timedelta
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import Http404
 from django.utils import timezone
 
-from profiles.people import can_see_participants, public_name
+from profiles.people import can_see_participants, persons, public_name
 from tours.models import Tour, TourGuide, TourRegistration
 
 from .models import Ride, RideJoin, RideMessage
@@ -116,29 +116,33 @@ def in_thread(user, ride):
 def listing(user, tour_pk):
     tour = _tour_for(user, tour_pk)
     rides = list(_visible_rides(tour).annotate(
-        taken=Count('joins', filter=Q(joins__status=RideJoin.Status.ACCEPTED))))
+        taken=Count('joins', filter=Q(joins__status=RideJoin.Status.ACCEPTED)))
+        .select_related('owner').prefetch_related(Prefetch('messages', queryset=RideMessage.objects.select_related('author'))))
     joins = {}
     for j in RideJoin.objects.filter(ride__in=rides).select_related('user').order_by('created_at'):
         joins.setdefault(j.ride_id, []).append(j)
+    who = persons([r.owner for r in rides] + [j.user for js in joins.values() for j in js]
+                  + [m.author for r in rides for m in r.messages.all()], user)
     out = []
     for r in rides:
         mine = r.owner_id == user.pk
         my_join = next((j for j in joins.get(r.pk, []) if j.user_id == user.pk), None)
         item = {
             'id': r.pk, 'kind': r.kind, 'kindLabel': r.get_kind_display(), 'owner': public_name(r.owner),
-            'mine': mine, 'fromPlace': r.from_place, 'note': r.note, 'seats': r.seats, 'taken': r.taken,
+            'ownerUser': who[r.owner_id], 'mine': mine, 'fromPlace': r.from_place, 'note': r.note, 'seats': r.seats, 'taken': r.taken,
             'departAt': r.depart_at.isoformat() if r.depart_at else None,
             'myJoin': {'id': my_join.pk, 'status': my_join.status, 'label': my_join.get_status_display()} if my_join else None,
         }
         accepted = [j for j in joins.get(r.pk, []) if j.status == RideJoin.Status.ACCEPTED]
         if mine:
-            item['joins'] = [{'id': j.pk, 'name': public_name(j.user), 'status': j.status,
+            item['joins'] = [{'id': j.pk, 'name': public_name(j.user), 'user': who[j.user_id], 'status': j.status,
                               'label': j.get_status_display()} for j in joins.get(r.pk, [])]
         if mine or (my_join and my_join.status == RideJoin.Status.ACCEPTED):
             item['people'] = [public_name(r.owner)] + [public_name(j.user) for j in accepted]
-            item['messages'] = [{'id': m.pk, 'author': public_name(m.author), 'mine': m.author_id == user.pk,
-                                 'text': m.text, 'at': m.created_at.isoformat()}
-                                for m in r.messages.select_related('author')]
+            item['members'] = [who[r.owner_id]] + [who[j.user_id] for j in accepted]
+            item['messages'] = [{'id': m.pk, 'author': public_name(m.author), 'authorUser': who[m.author_id],
+                                 'mine': m.author_id == user.pk, 'text': m.text, 'at': m.created_at.isoformat()}
+                                for m in r.messages.all()]
         out.append(item)
     return {
         'tour': {'id': tour.pk, 'name': tour.name, 'startAt': tour.start_at.isoformat()},

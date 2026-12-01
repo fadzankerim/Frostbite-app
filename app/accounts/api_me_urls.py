@@ -19,6 +19,7 @@ urlpatterns = [
     path('avatar/', profiles_api.MyAvatarView.as_view(), name='avatar'),
     path('privacy/', profiles_api.MyPrivacyView.as_view(), name='privacy'),
     path('about/', profiles_api.MyAboutView.as_view(), name='about'),
+    path('reviews/<int:pk>/report/', profiles_api.ReviewReportView.as_view(), name='review_report'),
     path('tour-fit/', profiles_api.MyTourFitView.as_view(), name='tour_fit'),
     path('registrations/', api_hiker.MyRegistrationsView.as_view(), name='registrations'),
     path('registrations/<int:pk>/cancel/', api_hiker.CancelRegistrationView.as_view(), name='cancel'),

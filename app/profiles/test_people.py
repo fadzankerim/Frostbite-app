@@ -10,7 +10,7 @@ from accounts.models import User
 from audit.models import AuditLog
 from panel.test_base import PW, Base
 from clubs.models import ClubMembership
-from tours.models import Tour, TourRegistration
+from tours.models import Tour, TourFeedback, TourGuide, TourRegistration
 
 from . import people
 
@@ -210,3 +210,59 @@ class AboutTests(PeopleBase):
         self.assertEqual(self.profile(self.mate).json()['clubs'], [])          # članstva privatna dok se ne uključi
         User.objects.filter(pk=self.mate.pk).update(show_clubs=True)
         self.assertEqual([c['roles'] for c in self.profile(self.mate).json()['clubs']], [['Član']])
+
+
+class GuideSectionTests(PeopleBase):
+    """Sekcija vodiča i javne recenzije (P36)."""
+
+    def done_tour(self, **kw):
+        past = timezone.now() - timedelta(days=2)
+        t = self.tour(self.A, name=kw.pop('name', 'Održana'), start_at=past, registration_deadline=past - timedelta(days=1),
+                      status=Tour.Status.DONE, **kw)
+        TourGuide.objects.create(tour=t, user=self.guideA, status=TourGuide.Status.APPROVED)
+        return t
+
+    def rate(self, t, user, rating, comment='', public=False):
+        reg = TourRegistration.objects.create(tour=t, user=user, attendance='PRISUSTVOVAO')
+        return TourFeedback.objects.create(registration=reg, rating=rating, comment=comment, public=public)
+
+    def test_section_rating_threshold_and_reviews(self):
+        t = self.done_tour()
+        self.rate(t, self.mate, 5, 'Odličan vodič!', public=True)
+        self.rate(t, self.hiker, 4, 'Privatni komentar')
+        self.as_(self.stranger)
+        g = self.profile(self.guideA).json()['guide']
+        self.assertEqual((g['solo'], g['led'], g['clubs'][0]['name']), (False, 1, 'PD A'))
+        self.assertEqual(g['rating'], {'average': None, 'count': 2, 'min': 3})        # premalo ocjena
+        self.assertEqual([r['comment'] for r in g['reviews']], ['Odličan vodič!'])     # samo uz pristanak
+        self.assertEqual(g['reviews'][0]['author']['name'], 'Amra S.')
+        self.assertNotIn('Privatni komentar', json.dumps(g))
+        self.rate(t, self.stranger, 3)
+        self.assertEqual(self.profile(self.guideA).json()['guide']['rating']['average'], 4.0)
+        self.assertIsNone(self.profile(self.mate).json()['guide'])                    # planinar nije vodič
+
+    def test_hidden_author_is_anonymous(self):
+        t = self.done_tour()
+        self.rate(t, self.mate, 5, 'Super', public=True)
+        User.objects.filter(pk=self.mate.pk).update(profile_public=False)
+        self.as_(self.stranger)
+        author = self.profile(self.guideA).json()['guide']['reviews'][0]['author']
+        self.assertEqual(author, {'id': None, 'name': 'Planinar', 'avatar': None})
+
+    def test_report_and_moderation(self):
+        t = self.done_tour()
+        fb = self.rate(t, self.mate, 1, 'Uvreda', public=True)
+        self.as_(self.stranger)                                              # samo vodič čija je recenzija
+        self.assertEqual(self.c.post(reverse('api_me:review_report', args=[fb.pk])).status_code, 404)
+        self.as_(self.guideA)
+        self.assertEqual(self.c.post(reverse('api_me:review_report', args=[fb.pk])).status_code, 200)
+        self.as_(self.sys)
+        d = self.c.get(reverse('api_system:reviews')).json()
+        self.assertEqual([r['id'] for r in d['reported']], [fb.pk])
+        r = self.c.post(reverse('api_system:review_hide', args=[fb.pk]), json.dumps({'hidden': True}), content_type='application/json')
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(AuditLog.objects.filter(action='RECENZIJA_SAKRIVENA').exists())
+        self.as_(self.stranger)
+        self.assertEqual(self.profile(self.guideA).json()['guide']['reviews'], [])
+        self.as_(self.guideA)
+        self.assertEqual(self.c.get(reverse('api_system:reviews')).status_code, 403)

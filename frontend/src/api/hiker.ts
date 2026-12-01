@@ -27,8 +27,10 @@ export type Registration = {
 export type PerceivedDifficulty = 'LAKSA' | 'TACNA' | 'TEZA';
 export type FeedbackState = {
   canRate: boolean; until: string; rating: number | null; comment: string; perceivedDifficulty: PerceivedDifficulty | null;
+  /** komentar je javan na profilu vodiča (P36) */
+  public: boolean;
 };
-export type FeedbackInput = { registrationId: number; rating: number; comment: string; perceivedDifficulty: PerceivedDifficulty | null };
+export type FeedbackInput = { registrationId: number; rating: number; comment: string; perceivedDifficulty: PerceivedDifficulty | null; public: boolean };
 export type Selection = { max: number; ids: number[]; tours: TourSummary[] };
 export type ConfirmResult = { tourId: number; name: string; ok: boolean; status?: RegStatus; label?: string; detail?: string };
 export type Membership = {
@@ -81,13 +83,13 @@ export function useCancelRegistration() {
   });
 }
 
-/** Ocjena ture 1-5 (samo prisutni, do 30 dana od polaska). Vidi je samo društvo, bez imena. */
+/** Ocjena ture 1-5 (samo prisutni, do 30 dana od polaska). Domaćin je vidi bez imena; komentar je javan samo uz pristanak. */
 export function useSaveFeedback() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ registrationId, rating, comment, perceivedDifficulty }: FeedbackInput) =>
-      api.post<{ rating: number; comment: string; detail: string }>(`/api/me/registrations/${registrationId}/feedback/`,
-        { rating, comment, perceivedDifficulty }),
+    mutationFn: ({ registrationId, rating, comment, perceivedDifficulty, public: isPublic }: FeedbackInput) =>
+      api.post<{ rating: number; comment: string; public: boolean; detail: string }>(`/api/me/registrations/${registrationId}/feedback/`,
+        { rating, comment, perceivedDifficulty, public: isPublic }),
     onSettled: () => qc.invalidateQueries({ queryKey: KEYS.registrations }),
   });
 }

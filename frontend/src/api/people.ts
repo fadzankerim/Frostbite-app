@@ -8,7 +8,7 @@ import { api } from './client';
 import type { Level } from './profile';
 import type { ProfileNetwork } from '../lib/social';
 
-import type { DifficultyCode, LatLng } from './public';
+import type { DifficultyCode, LatLng, TourSummary } from './public';
 
 /** Osoba za prikaz (server: people.person). id je null kad gledalac ne smije otvoriti profil. */
 export type Person = { id: number | null; name: string; avatar: string };
@@ -28,6 +28,19 @@ export type HikerProfile = {
   peaks: { tourId: number; name: string; region: string; maxM: number; month: string }[];
   recent: { kind: 'tour' | 'badge'; id: number | string; label: string; month: string }[];
   together: { id: number; name: string; month: string }[];
+  /** samo za vodiče (društvo ili samostalni, P36), inače null */
+  guide: GuideSection | null;
+};
+
+export type GuideReview = {
+  id: number; rating: number; comment: string; month: string; tour: { id: number; name: string };
+  author: { id: number | null; name: string; avatar: string | null }; reported: boolean;
+};
+export type GuideSection = {
+  solo: boolean; verified: boolean; licenseIssuer: string; experienceYears: number | null; regions: string; about: string;
+  clubs: { id: number; name: string }[]; led: number;
+  rating: { average: number | null; count: number; min: number };
+  upcoming: TourSummary[]; reviews: GuideReview[]; canReport: boolean;
 };
 
 /** „O meni“ (P32). showClubs dobija samo vlasnik profila. */
@@ -81,5 +94,13 @@ export function useSaveAbout() {
       qc.setQueryData(ABOUT_KEY, { bio: d.bio, city: d.city, social: d.social, showClubs: d.showClubs }),
       qc.invalidateQueries({ queryKey: ['hikers'] }),
     ]),
+  });
+}
+
+export function useReportReview() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.post<{ detail: string }>(`/api/me/reviews/${id}/report/`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['hikers'] }),
   });
 }

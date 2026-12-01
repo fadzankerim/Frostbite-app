@@ -23,7 +23,7 @@ from clubs.models import Club, ClubGuide, ClubMembership
 from organizers.models import GuideProfile
 from tours.models import Tour, TourGuide, TourRegistration
 
-from . import about, avatars, levels
+from . import about, avatars, guide, levels
 
 ACTIVE = [TourRegistration.Status.REGISTERED, TourRegistration.Status.WAITLIST]
 HISTORY_LIMIT = 100
@@ -203,6 +203,7 @@ def profile(viewer, target):
         'peaks': _peaks(attended),
         'recent': _recent(history, target),
         'together': [] if me else _together(viewer, target),
+        'guide': guide.section(target, viewer),
         'id': target.pk, 'name': public_name(target), 'avatar': avatar_of(target), 'me': me,
         'hidden': not target.profile_public and not is_public_guide(target), 'memberSince': target.date_joined.year, 'level': lvl,
         'stats': {'tours': attended.count(), 'km': round(float(agg['km'] or 0), 1), 'elevation': agg['up'] or 0,

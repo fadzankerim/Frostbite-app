@@ -63,3 +63,4 @@
 .perceived-tacna { background: var(--fun-sky); }
 .perceived-teza { background: var(--fun-coral); }
 @media (prefers-reduced-motion: reduce) { .perceived-option, .perceived-option:hover { transition: none; transform: none; } }
+.feedback-public { font-size: 0.88rem; }

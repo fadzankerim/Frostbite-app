@@ -48,6 +48,7 @@ const ManageTourShare = page(manageShare, 'ManageTourShare');
 const SystemAuditTab = page(system, 'SystemAuditTab');
 const OrganizerRequestPage = page(organizer, 'OrganizerRequestPage');
 const SystemOrganizersTab = page(organizer, 'SystemOrganizersTab');
+const SystemReviewsTab = page(system, 'SystemReviewsTab');
 const OrganizerLayout = page(organizer, 'OrganizerLayout');
 const OrganizerEarningsTab = page(organizer, 'OrganizerEarningsTab');
 const SystemClubsTab = page(system, 'SystemClubsTab');
@@ -150,6 +151,7 @@ export const router = createBrowserRouter(
             { path: 'drustva', element: <SystemClubsTab /> },
             { path: 'korisnici', element: <SystemUsersTab /> },
             { path: 'vodici', element: <SystemOrganizersTab /> },
+            { path: 'recenzije', element: <SystemReviewsTab /> },
             { path: 'evidencija', element: <SystemAuditTab /> },
           ],
         },

@@ -6,9 +6,9 @@ import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { ApiError } from '../api/client';
-import { useHikerProfile, type HikerProfile } from '../api/people';
+import { useHikerProfile, useReportReview, type GuideSection, type HikerProfile } from '../api/people';
 import { parseId } from '../api/public';
-import { AvatarArt } from '../components/AvatarArt';
+import { AnonAvatar, AvatarArt } from '../components/AvatarArt';
 import { BadgeArt } from '../components/BadgeArt';
 import { ClubEmblem } from '../components/ClubEmblem';
 import { ColumnChart } from '../components/ColumnChart';
@@ -17,11 +17,13 @@ import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { LevelBar } from '../components/LevelBar';
 import { MapView } from '../components/Map';
+import { PersonLink } from '../components/PersonLink';
 import { SocialIcon } from '../components/SocialLinks';
 import { DifficultyBadge } from '../components/TourCard';
+import { RatingStars } from '../components/TourFeedback';
 import { TIER_LABELS } from '../lib/badges';
 import { MONTHS } from '../lib/calendar';
-import { formatNumber } from '../lib/format';
+import { formatDay, formatMonth, formatNumber, formatPrice } from '../lib/format';
 import type { Pin } from '../lib/mapPins';
 import { PROFILE_NETWORKS, safeExternalHref } from '../lib/social';
 import { NotFoundPage } from './StatusPages';
@@ -200,18 +202,90 @@ function Badges({ p }: { p: HikerProfile }) {
   );
 }
 
-type Tab = 'pregled' | 'historija' | 'bedzevi';
+function GuideCard({ g, name }: { g: GuideSection; name: string }) {
+  return (
+    <section className="hp-guide" aria-labelledby="hp-guide-title">
+      <div className="hp-guide-head">
+        <h2 id="hp-guide-title" className="hp-card-title">{g.solo ? 'Samostalni vodič' : 'Vodič'}</h2>
+        {g.verified && <span className="status-chip status-ok" title={g.licenseIssuer ? `Izdavalac: ${g.licenseIssuer}` : undefined}>✓ Licenca provjerena</span>}
+        {g.rating.average !== null ? (
+          <span className="hp-guide-rating"><RatingStars value={g.rating.average} size={16} /><strong className="mono">{formatNumber(g.rating.average)}</strong><span className="muted">({g.rating.count})</span></span>
+        ) : g.rating.count > 0 ? <span className="muted hp-guide-rating">Ocjena se prikazuje od {g.rating.min} ocjene</span> : null}
+      </div>
+      <dl className="hp-guide-facts">
+        <div><dt className="label-mono">Vođene ture</dt><dd className="mono">{g.led}</dd></div>
+        {g.experienceYears !== null && <div><dt className="label-mono">Iskustvo</dt><dd className="mono">{g.experienceYears} god.</dd></div>}
+        {g.licenseIssuer && <div><dt className="label-mono">Licenca</dt><dd>{g.licenseIssuer}</dd></div>}
+        {g.regions && <div><dt className="label-mono">Regije</dt><dd>{g.regions}</dd></div>}
+        {g.clubs.length > 0 && <div><dt className="label-mono">Društva</dt><dd>{g.clubs.map((c, i) => <span key={c.id}>{i > 0 && ', '}<Link className="link" to={`/drustva/${c.id}`}>{c.name}</Link></span>)}</dd></div>}
+      </dl>
+      {g.about && <p className="hp-bio">{g.about}</p>}
+      {g.upcoming.length > 0 && (
+        <div className="hp-guide-upcoming">
+          <span className="label-mono">Predstojeće ture · {name}</span>
+          <ul>
+            {g.upcoming.map((t) => (
+              <li key={t.id}>
+                <Link className="hp-up" to={`/ture/${t.id}`}>
+                  <span className="hp-up-date mono"><strong>{formatDay(t.startAt)}</strong>{formatMonth(t.startAt)}</span>
+                  <span className="hp-up-main"><strong>{t.name}</strong><span className="muted">{[t.region, `${formatNumber(t.lengthKm)} km`, formatPrice(t.price)].filter(Boolean).join(' · ')}</span></span>
+                  <span className="hp-up-spots mono">{t.freeSpots > 0 ? `${t.freeSpots} slobodno` : 'lista čekanja'}</span>
+                  <span className="btn btn-sm btn-accent" aria-hidden="true">Prijavi se</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Reviews({ g }: { g: GuideSection }) {
+  const report = useReportReview();
+  if (!g.reviews.length) {
+    return <div className="empty"><Frosti mood="think" size={80} /><p className="muted">Još nema javnih recenzija. Učesnici ih mogu objaviti uz ocjenu ture.</p></div>;
+  }
+  return (
+    <>
+      {report.isSuccess && <Notice kind="ok">{report.data.detail}</Notice>}
+      <ul className="hp-reviews">
+        {g.reviews.map((r) => (
+          <li key={r.id} className="hp-review">
+            <div className="hp-review-head">
+              {r.author.id !== null ? <PersonLink person={{ ...r.author, avatar: r.author.avatar ?? 'frosti' }} size={28} />
+                : <span className="person is-private"><AnonAvatar size={28} /><span className="person-name">Planinar</span></span>}
+              <RatingStars value={r.rating} size={15} />
+              <span className="label-mono">{monthLabel(r.month)}</span>
+            </div>
+            <p className="hp-review-text">{r.comment}</p>
+            <div className="hp-review-foot">
+              <span className="muted">Tura: <Link className="link" to={`/ture/${r.tour.id}`}>{r.tour.name}</Link></span>
+              {g.canReport && (r.reported ? <span className="label-mono">Prijavljeno adminu</span> : (
+                <button type="button" className="link-btn" disabled={report.isPending} onClick={() => report.mutate(r.id)}>Prijavi recenziju</button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+type Tab = 'pregled' | 'recenzije' | 'historija' | 'bedzevi';
 
 /** Sadržaj profila s tabovima. Dijele ga javni i moj profil (moj bez taba bedževa, ima ih posebno). */
 export function HikerProfileBody({ p, showBadges = true }: { p: HikerProfile; showBadges?: boolean }) {
   const [tab, setTab] = useState<Tab>('pregled');
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: 'pregled', label: 'Pregled' },
+    ...(p.guide ? [{ key: 'recenzije' as const, label: 'Recenzije', count: p.guide.reviews.length }] : []),
     { key: 'historija', label: 'Historija', count: p.history.length },
     ...(showBadges ? [{ key: 'bedzevi' as const, label: 'Bedževi', count: p.badges.length }] : []),
   ];
   return (
     <>
+      {p.guide && <GuideCard g={p.guide} name={p.name} />}
       <StatTiles p={p} />
       <div className="tabs hp-tabs" role="tablist" aria-label="Profil">
         {tabs.map((t) => (
@@ -222,19 +296,20 @@ export function HikerProfileBody({ p, showBadges = true }: { p: HikerProfile; sh
         ))}
       </div>
       <div role="tabpanel" id={`hp-panel-${tab}`} aria-labelledby={`hp-tab-${tab}`} className="hp-panel" key={tab}>
-        {tab === 'pregled' ? <Overview p={p} /> : tab === 'historija' ? <History p={p} /> : <Badges p={p} />}
+        {tab === 'pregled' ? <Overview p={p} /> : tab === 'recenzije' && p.guide ? <Reviews g={p.guide} />
+          : tab === 'historija' ? <History p={p} /> : <Badges p={p} />}
       </div>
     </>
   );
 }
 
 export function HikerHero({ p, children }: { p: HikerProfile; children?: ReactNode }) {
-  const guide = p.clubs.some((c) => c.roles.includes('Vodič'));
+  const guide = p.guide !== null || p.clubs.some((c) => c.roles.includes('Vodič'));
   return (
     <div className="profile-hero">
       <AvatarArt code={p.avatar} size={112} label={`Avatar: ${p.name}`} className="avatar-pop" />
       <div className="profile-hero-main">
-        <span className="label-mono">{guide ? 'Vodič' : 'Planinar'} · od {p.memberSince}.{p.about.city ? ` · ${p.about.city}` : ''}</span>
+        <span className="label-mono">{p.guide?.solo ? 'Samostalni vodič' : guide ? 'Vodič' : 'Planinar'} · od {p.memberSince}.{p.about.city ? ` · ${p.about.city}` : ''}</span>
         <h1 className="page-title">{p.name}</h1>
         <LevelBar {...p.level} />
       </div>

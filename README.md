@@ -211,12 +211,13 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET, PUT | `/api/me/avatar/` | nivo i iskustvo (`profiles/levels.py`, samo iz potvrđenih podataka) i katalog avatara; PUT `{"avatar"}` samo za otključan avatar |
 | GET, PUT | `/api/me/privacy/` | `{"profilePublic", "locked"}`: da li prijavljeni korisnici vide moj profil (zadano da; skriven = anoniman „Planinar“; vodič ne može sakriti profil, `locked`) |
 | GET, PUT | `/api/me/about/` | „O meni“ na javnom profilu: `{bio (500), city (80), social {instagram, facebook, strava, website}, showClubs}`; samo provjereni https linkovi |
+| POST | `/api/me/reviews/<id>/report/` | vodič prijavljuje javnu recenziju sa svog profila sistemskom adminu |
 | GET, POST, PUT | `/api/organizer/profile/` | samostalni vodič: moj zahtjev/status (`null` bez zahtjeva), novi zahtjev (licenca, izdavalac, iskustvo, regije, opis, način plaćanja; ponovo tek nakon odbijanja), izmjena kad je odobren (licenca zaključana) · planinar |
 | GET, POST | `/api/organizer/tours/` | ture samostalnog vodiča (isti oblik kao `/api/manage/<c>/tours/`; nova tura je NACRT, organizator je njen odobreni vodič, bez „samo za članove“); isto i `tours/<id>/`, `transition/`, `weather/`, `share/`, `calendar/`, `route-stats/`, `trails/` · odobren organizator |
 | POST | `/api/organizer/tours/<id>/payments/<reg>/` | evidencija uplate učesnika: `{paid, amount? (zadano cijena), note?}`; samo prijavljeni na vlastitu turu · organizator |
 | GET | `/api/organizer/earnings/` | zarada: naplaćeno, očekivano (neplaćeni na predstojećim), nenaplaćeno (prisutni neplaćeni na održanim), 12 mjeseci i pregled po turama · organizator |
 | GET | `/api/tours/<id>/participants/` | ko ide na turu: samo za planinare s aktivnom prijavom na istu turu i vodiča ture, inače 404; ime s inicijalom, avatar (`profiles/people.py`) |
-| GET | `/api/hikers/<id>/` | profil korisnika: nivo, bedževi, statistika, regije, održane ture (mjesec, polazna tačka), „O meni“, društva (vodič/admin uvijek, članstva uz `showClubs`), godina po mjesecima, najviše tačke, nedavno i zajedničke ture; vidi ga svaki prijavljeni korisnik (vodič uvijek), skriven profil 404. Gdje god API vraća osobu, uz ime je i `person` `{id, name, avatar}` (`id` null kad profil nije dostupan) |
+| GET | `/api/hikers/<id>/` | profil korisnika: sekcija vodiča (`guide`: licenca provjerena, iskustvo, vođene ture, prosjek ocjena od 3 ocjene, predstojeće ture, javne recenzije uz pristanak autora), nivo, bedževi, statistika, regije, održane ture (mjesec, polazna tačka), „O meni“, društva (vodič/admin uvijek, članstva uz `showClubs`), godina po mjesecima, najviše tačke, nedavno i zajedničke ture; vidi ga svaki prijavljeni korisnik (vodič uvijek), skriven profil 404. Gdje god API vraća osobu, uz ime je i `person` `{id, name, avatar}` (`id` null kad profil nije dostupan) |
 | GET, PUT | `/api/me/profile/` | vlastiti profil (email, uloge i status se ne mogu mijenjati) |
 | POST | `/api/me/password/` | promjena lozinke uz staru; ostale sesije se odjavljuju |
 | POST | `/api/me/export/` | `{"password"}` → svi vlastiti podaci kao JSON (uključuje zdravstvene napomene); bilježi se |
@@ -251,6 +252,8 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET, PUT | `/api/manage/<c>/avatar/` | grb društva: nivo društva (održane ture i prisutni) i katalog; PUT `{"avatar"}` samo za otključan grb · admin društva |
 | GET, PUT | `/api/manage/<c>/profile/` | profil društva (naziv i status mijenja samo sistemski admin); linkovi na mreže u `social` (`facebook`, `instagram`, `whatsapp`, `viber`, `website`), samo `https://` i poznati domeni (`app/clubs/social.py`) |
 | GET | `/api/manage/<c>/tours/<id>/share/` | „Podijeli turu“: prijedlog teksta po mreži iz šablona (`app/social/services.py`), samo objavljena tura; ništa se ne objavljuje automatski |
+| GET | `/api/system/reviews/` | javne recenzije vodiča: prijavljene (nesakrivene) i posljednje objavljene · sistemski admin |
+| POST | `/api/system/reviews/<id>/hide/` | `{hidden}`: sakrij ili vrati javnu recenziju · sistemski admin |
 | GET | `/api/system/organizers/` | zahtjevi za samostalne vodiče (na čekanju i odlučeni) s licencom i iskustvom · sistemski admin |
 | POST | `/api/system/organizers/<id>/decide/` | `{action: approve\|reject\|suspend\|reinstate, reason}` (razlog obavezan za odbijanje i suspenziju) · sistemski admin |
 | GET | `/api/system/` | analitika platforme i sigurnosni događaji (samo zbirni podaci) · sistemski admin |

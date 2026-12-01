@@ -1,4 +1,5 @@
-// Evaluacija ture nakon povratka: ocjenu daje samo prisutni učesnik, a vidi je samo društvo, bez imena.
+// Evaluacija ture nakon povratka: ocjenu daje samo prisutni učesnik; društvo je vidi bez imena, a
+// komentar postaje javna recenzija na profilu vodiča samo uz izričit pristanak (P36).
 // Demo podaci: „Jahorina: Ogorjelica“ (PD Bjelašnica) održana je prije 25 dana; planinar1 i
 // planinar2 su bili prisutni.
 import { expect } from '@playwright/test';
@@ -43,8 +44,10 @@ test.describe('planinar ocjenjuje turu', () => {
     await form.getByLabel('Komentar (nije obavezan)').fill('Odličan vodič i pogled s vrha!');
     await form.locator('label').filter({ hasText: 'Teža' }).click();          // težina po osjećaju (P24)
     await expect(form.getByRole('radio', { name: 'Teža' })).toBeChecked();
+    await expect(form.getByRole('checkbox', { name: /Objavi komentar na profilu vodiča/ })).not.toBeChecked();   // zadano privatno
+    await form.getByRole('checkbox', { name: /Objavi komentar na profilu vodiča/ }).check();
     await form.getByRole('button', { name: 'Pošalji ocjenu' }).click();
-    await expect(row.getByText('Hvala! Ocjenu vidi samo vaše društvo, bez vašeg imena.')).toBeVisible();
+    await expect(row.getByText('Hvala! Komentar je objavljen na profilu vodiča.')).toBeVisible();
     await expect(row.getByRole('img', { name: 'Ocjena 5 od 5' })).toBeVisible();
     await expect(row.getByRole('button', { name: 'Izmijeni' })).toBeVisible();
 
@@ -63,6 +66,14 @@ test.describe('planinar ocjenjuje turu', () => {
     await expect(section.getByText('Težina po osjećaju učesnika')).toBeVisible();
     await expect(section).not.toContainText('Dževad');
     await admin.close();
+
+    // javna recenzija na profilu vodiča ture; privatni komentar (planinar2, bez pristanka) se ne vidi
+    const apps = ((await (await api.get(apiPath)).json()) as Json).guideApplications as { status: { code: string }; person: { id: number } }[];
+    const guideId = apps.find((a) => a.status.code === 'ODOBREN')!.person.id;
+    await page.goto(`/planinari/${guideId}`);
+    await page.getByRole('tab', { name: /Recenzije/ }).click();
+    await expect(page.getByText('Odličan vodič i pogled s vrha!')).toBeVisible();
+    await expect(page.getByText('Spust je bio predug za početnike.')).toHaveCount(0);
   });
 });
 

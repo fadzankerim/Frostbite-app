@@ -68,3 +68,20 @@ export const useDecideClub = () =>
   useSystemMutation(({ id, action }: { id: number; action: string }) => api.post(`/api/system/clubs/${id}/decide/`, { action }));
 export const useToggleUser = () =>
   useSystemMutation((id: number) => api.post(`/api/system/users/${id}/toggle/`));
+
+// --- javne recenzije vodiča (P36) ----------------------------------------------------------
+export type ReviewRow = {
+  id: number; rating: number; comment: string; createdAt: string; tour: { id: number; name: string };
+  author: Person; guides: Person[]; reported: boolean; hidden: boolean;
+};
+
+export const useSystemReviews = () =>
+  useQuery({ queryKey: ['system', 'reviews'], queryFn: () => api.get<{ reported: ReviewRow[]; recent: ReviewRow[] }>('/api/system/reviews/') });
+
+export function useHideReview() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, hidden }: { id: number; hidden: boolean }) => api.post<{ detail: string }>(`/api/system/reviews/${id}/hide/`, { hidden }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['system', 'reviews'] }),
+  });
+}

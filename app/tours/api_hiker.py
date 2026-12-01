@@ -90,17 +90,20 @@ class CancelRegistrationView(ApiView):
 
 
 class FeedbackView(ApiView):
-    """Ocjena ture nakon povratka (samo prisutni, tours/feedback.py). Vidi je samo admin društva."""
+    """Ocjena ture nakon povratka (samo prisutni, tours/feedback.py). Javna je samo uz `public`."""
     permission_classes = [IsHiker]
 
     def post(self, request, pk):
         d = request.data if isinstance(request.data, dict) else {}
         try:
-            fb = feedback.save(request._request, pk, d.get('rating'), d.get('comment', ''), d.get('perceivedDifficulty'))
+            fb = feedback.save(request._request, pk, d.get('rating'), d.get('comment', ''), d.get('perceivedDifficulty'),
+                               d.get('public') is True)
         except feedback.FeedbackError as e:
             return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
         return Response({'rating': fb.rating, 'comment': fb.comment, 'perceivedDifficulty': fb.perceived_difficulty or None,
-                         'detail': 'Hvala! Ocjenu vidi samo vaše društvo, bez vašeg imena.'})
+                         'public': fb.public,
+                         'detail': 'Hvala! Komentar je objavljen na profilu vodiča.' if fb.public and fb.comment
+                         else 'Hvala! Ocjenu vidi samo domaćin ture, bez vašeg imena.'})
 
 
 def _selection_payload(request):

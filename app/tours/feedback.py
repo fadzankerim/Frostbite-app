@@ -3,8 +3,9 @@
 - Ocjenu daje samo prisutni učesnik (prijava PRIJAVLJEN, prisustvo PRISUSTVOVAO) neotkazane ture.
 - Rok: od povratka (polazak + trajanje, ili ranije ako vodič preda izvještaj) do FEEDBACK_DAYS dana
   nakon polaska. Do isteka roka ocjena se može izmijeniti.
-- Vidi je samo admin društva, i to uvijek bez imena: prosjek, raspodjela i komentari. Ocjene nisu
-  javne „recenzije“ i ne prikazuju se planinarima ni na stranici ture.
+- Admin društva je vidi uvijek bez imena: prosjek, raspodjela i komentari.
+- Samo uz izričit pristanak učesnika (`public`, P36) komentar postaje javna recenzija na profilu
+  vodiča ture (profiles/guide.py), s imenom u obliku „Ime I.“ (ili „Planinar“ ako je profil skriven).
 """
 import re
 from datetime import timedelta
@@ -57,6 +58,7 @@ def state(reg, now=None):
         'rating': fb.rating if fb else None,
         'comment': fb.comment if fb else '',
         'perceivedDifficulty': (fb.perceived_difficulty or None) if fb else None,
+        'public': fb.public if fb else False,
     }
 
 
@@ -80,7 +82,7 @@ def clean_perceived(value):
     return value
 
 
-def save(request, reg_pk, rating, comment, perceived=None):
+def save(request, reg_pk, rating, comment, perceived=None, public=False):
     """Upisuje ili mijenja ocjenu vlastite prijave. Tuđa ili nepostojeća prijava daje 404."""
     if not isinstance(rating, int) or isinstance(rating, bool) or not 1 <= rating <= 5:
         raise FeedbackError('Ocjena mora biti cijeli broj od 1 do 5.')
@@ -95,7 +97,8 @@ def save(request, reg_pk, rating, comment, perceived=None):
             raise FeedbackError('Ovu turu ne možete ocijeniti: ocjenu daju samo prisutni učesnici, '
                                 f'nakon povratka i najkasnije {FEEDBACK_DAYS} dana nakon polaska.')
         fb, created = TourFeedback.objects.update_or_create(
-            registration=reg, defaults={'rating': rating, 'comment': comment, 'perceived_difficulty': perceived})
+            registration=reg, defaults={'rating': rating, 'comment': comment, 'perceived_difficulty': perceived,
+                                        'public': public is True})
     audit(request, 'TURA_OCJENA' if created else 'TURA_OCJENA_IZMJENA', 'tour', reg.tour_id)
     return fb
 

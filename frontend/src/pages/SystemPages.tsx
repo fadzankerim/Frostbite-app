@@ -5,21 +5,25 @@ import { Link, NavLink, Outlet, useSearchParams } from 'react-router';
 
 import { ApiError } from '../api/client';
 import {
-  useAudit, useDecideClub, useSystemClubs, useSystemDashboard, useSystemUsers, useToggleUser, type AuditEntry, type SysClub,
+  useAudit, useDecideClub, useHideReview, useSystemClubs, useSystemDashboard, useSystemReviews, useSystemUsers, useToggleUser,
+  type AuditEntry, type ReviewRow, type SysClub,
 } from '../api/system';
 import { ColumnChart } from '../components/ColumnChart';
 import { Notice } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
-import { PersonLink } from '../components/PersonLink';
+import { PeopleList, PersonLink } from '../components/PersonLink';
+import { RatingStars } from '../components/TourFeedback';
 import { SceneArt } from '../components/SceneArt';
 import { formatDateTime, formatLong } from '../lib/format';
 import './pages.css';
+import './hiker-profile.css';
 
 const TABS = [
   { to: '/sistem', label: 'Pregled', end: true },
   { to: '/sistem/drustva', label: 'Društva' },
   { to: '/sistem/vodici', label: 'Vodiči' },
+  { to: '/sistem/recenzije', label: 'Recenzije' },
   { to: '/sistem/korisnici', label: 'Korisnici' },
   { to: '/sistem/evidencija', label: 'Evidencija' },
 ];
@@ -312,6 +316,48 @@ export function SystemAuditTab() {
           <Pager page={log.data.page} pages={log.data.pages} onPage={(p) => s.set({ page: p })} />
         </>
       )}
+    </div>
+  );
+}
+
+// --- moderacija javnih recenzija (P36) ------------------------------------------------------
+function ReviewItem({ r }: { r: ReviewRow }) {
+  const hide = useHideReview();
+  return (
+    <li className={`hp-review${r.hidden ? ' is-hidden' : ''}`}>
+      <div className="hp-review-head">
+        <PersonLink person={r.author} size={28} />
+        <RatingStars value={r.rating} size={15} />
+        {r.reported && !r.hidden && <span className="status-chip status-wait">Prijavio vodič</span>}
+        {r.hidden && <span className="status-chip status-off">Sakriveno</span>}
+        <span className="label-mono">{formatLong(r.createdAt)}</span>
+      </div>
+      <p className="hp-review-text">{r.comment}</p>
+      <div className="hp-review-foot">
+        <span className="muted">
+          <Link className="link" to={`/ture/${r.tour.id}`}>{r.tour.name}</Link>
+          {r.guides.length > 0 && <> · vodič <PeopleList people={r.guides} variant="inline" /></>}
+        </span>
+        <button type="button" className={`btn btn-sm ${r.hidden ? 'btn-ghost' : 'btn-danger'}`} disabled={hide.isPending}
+          onClick={() => hide.mutate({ id: r.id, hidden: !r.hidden })}>{r.hidden ? 'Vrati' : 'Sakrij'}</button>
+      </div>
+    </li>
+  );
+}
+
+export function SystemReviewsTab() {
+  const q = useSystemReviews();
+  if (q.isPending) return <Loading label="Učitavanje recenzija" />;
+  if (q.isError) return <Notice kind="error">Recenzije nije moguće učitati.</Notice>;
+  return (
+    <div className="manage-body">
+      <h2 className="section-title">Prijavljene <span className="mono muted">({q.data.reported.length})</span></h2>
+      {q.data.reported.length ? <ul className="hp-reviews">{q.data.reported.map((r) => <ReviewItem key={r.id} r={r} />)}</ul>
+        : <div className="empty"><Frosti mood="happy" size={72} /><p className="muted">Nema prijavljenih recenzija.</p></div>}
+      <p className="field-hint">Sakrijte recenziju koja vrijeđa, otkriva lične podatke ili nije o turi. Autor i vodič ostaju isti; recenzija se samo ne prikazuje.</p>
+      <h2 className="section-title">Posljednje objavljene</h2>
+      {q.data.recent.length ? <ul className="hp-reviews">{q.data.recent.map((r) => <ReviewItem key={r.id} r={r} />)}</ul>
+        : <p className="muted">Još nema javnih recenzija.</p>}
     </div>
   );
 }

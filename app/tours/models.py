@@ -167,7 +167,9 @@ class TourReport(models.Model):
 
 class TourFeedback(models.Model):
     """Ocjena ture nakon povratka (tours/feedback.py). Vezana je za prijavu, pa je može dati samo
-    prisutni učesnik, i to jednom. Vidi je samo admin društva, uvijek bez imena."""
+    prisutni učesnik, i to jednom. Admin društva je vidi uvijek bez imena. Uz izričit pristanak
+    (`public`) komentar postaje javna recenzija na profilu vodiča (P36); sistemski admin je može
+    sakriti (`hidden_at`), a vodič prijaviti (`reported_at`)."""
     class Perceived(models.TextChoices):
         EASIER = 'LAKSA', 'Lakša nego navedeno'
         AS_STATED = 'TACNA', 'Kao što je navedeno'
@@ -178,6 +180,10 @@ class TourFeedback(models.Model):
     # težina po osjećaju učesnika u odnosu na navedenu (P24); služi za kalibraciju prijedloga težine
     perceived_difficulty = models.CharField('težina po osjećaju', max_length=5, choices=Perceived.choices, blank=True)
     comment = models.TextField('komentar', max_length=1000, blank=True)
+    public = models.BooleanField('javno na profilu vodiča', default=False)
+    reported_at = models.DateTimeField('prijavljeno', null=True, blank=True)
+    hidden_at = models.DateTimeField('sakriveno', null=True, blank=True)
+    hidden_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name='+')
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
 

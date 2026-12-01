@@ -95,12 +95,13 @@ export function TourFeedback({ registrationId, state }: { registrationId: number
   const [rating, setRating] = useState(state.rating ?? 0);
   const [comment, setComment] = useState(state.comment);
   const [perceived, setPerceived] = useState<PerceivedDifficulty | null>(state.perceivedDifficulty);
+  const [isPublic, setPublic] = useState(state.public);
   const id = useId();
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!rating) return;
-    save.mutate({ registrationId, rating, comment, perceivedDifficulty: perceived }, { onSuccess: () => setOpen(false) });
+    save.mutate({ registrationId, rating, comment, perceivedDifficulty: perceived, public: isPublic && comment.trim() !== '' }, { onSuccess: () => setOpen(false) });
   }
 
   if (!open) {
@@ -116,7 +117,7 @@ export function TourFeedback({ registrationId, state }: { registrationId: number
         )}
         {state.canRate && (
           <button type="button" className={`btn btn-sm ${state.rating ? 'btn-ghost' : 'btn-accent'}`}
-            onClick={() => { setRating(state.rating ?? 0); setComment(state.comment); setPerceived(state.perceivedDifficulty); save.reset(); setOpen(true); }}>
+            onClick={() => { setRating(state.rating ?? 0); setComment(state.comment); setPerceived(state.perceivedDifficulty); setPublic(state.public); save.reset(); setOpen(true); }}>
             {state.rating ? 'Izmijeni' : 'Ocijeni turu'}
           </button>
         )}
@@ -134,10 +135,14 @@ export function TourFeedback({ registrationId, state }: { registrationId: number
         <textarea id={`${id}-comment`} className="input textarea" rows={3} maxLength={COMMENT_MAX} value={comment}
           aria-describedby={`${id}-hint`} onChange={(e) => setComment(e.target.value)} />
         <span className="field-hint" id={`${id}-hint`}>
-          Šta je bilo dobro, šta bi društvo moglo bolje? Bez imena drugih učesnika. Izmjena je moguća do {formatDate(state.until)}.
+          Šta je bilo dobro, šta bi moglo bolje? Bez imena drugih učesnika. Izmjena je moguća do {formatDate(state.until)}.
           <span className="mono"> {comment.length}/{COMMENT_MAX}</span>
         </span>
       </div>
+      <label className="check-field feedback-public">
+        <input type="checkbox" checked={isPublic} disabled={!comment.trim()} onChange={(e) => setPublic(e.target.checked)} />
+        <span>Objavi komentar na profilu vodiča <span className="muted">(s imenom „Ime I.“, ili kao „Planinar“ ako ti je profil skriven)</span></span>
+      </label>
       {save.error instanceof ApiError && <Notice kind="error">{save.error.detail}</Notice>}
       <div className="feedback-actions">
         <button type="submit" className="btn btn-sm btn-accent" disabled={!rating || save.isPending} aria-busy={save.isPending}>

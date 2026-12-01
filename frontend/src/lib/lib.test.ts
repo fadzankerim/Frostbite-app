@@ -133,10 +133,10 @@ describe('panel admina: ruta i grafikon', async () => {
 describe('početna stranica po ulozi', async () => {
   const { landingFor } = await import('../components/guards');
   it.each([
-    [{ systemAdmin: true, clubAdmin: false, guide: false }, '/sistem'],
-    [{ systemAdmin: false, clubAdmin: true, guide: true }, '/upravljanje'],
-    [{ systemAdmin: false, clubAdmin: false, guide: true }, '/vodic'],
-    [{ systemAdmin: false, clubAdmin: false, guide: false }, '/'],
+    [{ systemAdmin: true, clubAdmin: false, guide: false, organizer: false }, '/sistem'],
+    [{ systemAdmin: false, clubAdmin: true, guide: true, organizer: false }, '/upravljanje'],
+    [{ systemAdmin: false, clubAdmin: false, guide: true, organizer: false }, '/vodic'],
+    [{ systemAdmin: false, clubAdmin: false, guide: false, organizer: false }, '/'],
   ])('%o -> %s', (roles, path) => expect(landingFor(roles)).toBe(path));
 });
 

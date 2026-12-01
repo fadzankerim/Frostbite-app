@@ -41,7 +41,7 @@ CATEGORIES = [
        'Nova tura društva u kojem imate važeće članstvo. Pregled stiže jednom sedmično.',
        {HIKER}, NOW, (NOW, DIGEST, OFF), digest=WEEKLY),
     _c('drustva', 'Članstvo i zahtjevi za društva',
-       'Odluka o zahtjevu za članstvo i o zahtjevu za registraciju društva.',
+       'Odluka o zahtjevu za članstvo, o registraciji društva i o zahtjevu za samostalnog vodiča.',
        {HIKER}, NOW, (NOW, OFF)),
     _c('prevoz', 'Dijeljenje prevoza',
        'Neko se javio na vaš oglas za prevoz, odgovor na vaše javljanje i nove poruke u dogovoru (najviše jedna na sat).',
@@ -57,6 +57,9 @@ CATEGORIES = [
        {CLUB_ADMIN}, NOW, (NOW, DIGEST, OFF)),
     _c('zahtjevi_drustava', 'Zahtjevi za registraciju društava',
        'Novi zahtjev za registraciju društva koji čeka odluku.',
+       {SYSTEM}, NOW, (NOW, DIGEST, OFF)),
+    _c('zahtjevi_vodica', 'Zahtjevi za samostalne vodiče',
+       'Novi zahtjev za status samostalnog vodiča koji čeka odluku.',
        {SYSTEM}, NOW, (NOW, DIGEST, OFF)),
 ]
 BY_CODE = {c.code: c for c in CATEGORIES}

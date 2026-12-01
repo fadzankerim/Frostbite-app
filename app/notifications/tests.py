@@ -132,7 +132,7 @@ class PreferenceTests(NotificationBase):
         self.assertEqual(services.mode_for(self.hiker, 'nove_ture'), 'pregled')
         self.login(self.sys)
         codes = {c['code'] for c in self.c.get(reverse('api_me:notifications')).json()['results']}
-        self.assertEqual(codes, {'sigurnost', 'zahtjevi_drustava'})
+        self.assertEqual(codes, {'sigurnost', 'zahtjevi_drustava', 'zahtjevi_vodica'})
 
 
 class DigestTests(NotificationBase):

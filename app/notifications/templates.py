@@ -16,6 +16,7 @@ SUBJECTS = {
     'ocjena_poziv': ('Kako je bilo na turi {tour}?', 'Ocijenite turu „{tour}“ (ocjenu vidi samo društvo)'),
     'nova_tura': ('Nova tura društva {club}: {tour}', 'Nova tura „{tour}“ ({start}), {club}'),
     'clanstvo_odluka': ('Odluka o članstvu: {club}', 'Odluka o članstvu u društvu {club}'),
+    'organizator_odluka': ('Samostalni vodič: {decision}', 'Zahtjev za samostalnog vodiča: {decision_lower}'),
     'drustvo_odluka': ('Odluka o registraciji društva: {club}', 'Odluka o registraciji društva {club}'),
     # dijeljenje prevoza (P29): imena kao „Ime I.“, nikad tekst poruke
     'prevoz_zahtjev': ('Prevoz za turu {tour}: {name}', '{name} se javio/la na vaš oglas za prevoz („{tour}“)'),
@@ -32,6 +33,7 @@ SUBJECTS = {
     'tura_popunjena': ('Tura je popunjena: {tour}', 'Popunjena tura „{tour}“ ({start})'),
     'tura_bez_vodica_upozorenje': ('Tura nema vodiča: {tour}', 'Tura „{tour}“ ({start}) još nema vodiča'),
     # sistemski admin
+    'organizator_zahtjev': ('Novi zahtjev za samostalnog vodiča: {name}', 'Zahtjev za samostalnog vodiča: {name}'),
     'drustvo_zahtjev': ('Novi zahtjev za registraciju društva: {club}', 'Zahtjev za registraciju društva {club} ({city})'),
     # sigurnost
     'lozinka_promijenjena': ('Lozinka je promijenjena', 'Lozinka je promijenjena'),

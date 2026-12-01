@@ -24,7 +24,7 @@ from notifications import events as notifications
 from profiles import avatars
 
 from .forms import BosnianPasswordChangeForm, LoginForm, ProfileForm, RegistrationForm
-from .permissions import is_club_admin, is_guide
+from .permissions import is_club_admin, is_guide, is_organizer
 from . import deletion, password_reset as reset, privacy
 from .export import export_data
 from .services import REGISTER_DONE_MSG, register_hiker
@@ -47,6 +47,7 @@ def user_payload(user):
                 'systemAdmin': user.is_system_admin,
                 'clubAdmin': is_club_admin(user),
                 'guide': is_guide(user),
+                'organizer': is_organizer(user),
             },
         },
     }

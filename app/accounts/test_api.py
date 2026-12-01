@@ -189,7 +189,7 @@ class MeApiTests(ApiClientMixin, TestCase):
         club = Club.objects.create(name='PD A', city='X', status=Club.Status.APPROVED, created_by=admin)
         club.admins.create(user=admin)
         self.c.force_login(admin)
-        self.assertEqual(self.me()['user']['roles'], {'systemAdmin': False, 'clubAdmin': True, 'guide': False})
+        self.assertEqual(self.me()['user']['roles'], {'systemAdmin': False, 'clubAdmin': True, 'guide': False, 'organizer': False})
         # suspendovano društvo ne daje ulogu
         Club.objects.filter(pk=club.pk).update(status=Club.Status.SUSPENDED)
         self.assertFalse(self.me()['user']['roles']['clubAdmin'])

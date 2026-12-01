@@ -1,0 +1,5 @@
+{% extends "email/base.txt" %}{% block body %}{% if action == 'approve' %}Vaš zahtjev za samostalnog vodiča je odobren. Sada možete organizovati vlastite ture i evidentirati uplate učesnika.{% elif action == 'reinstate' %}Vaš status samostalnog vodiča je ponovo aktivan.{% elif action == 'suspend' %}Vaš status samostalnog vodiča je suspendovan.{% else %}Vaš zahtjev za samostalnog vodiča nije odobren.{% endif %}{% if reason %}
+
+Razlog: {{ reason }}{% endif %}
+
+Frostbite: {{ url }}{% endblock %}

@@ -57,6 +57,7 @@ function UserMenu({ user, onLogout, pending }: { user: User; onLogout: () => voi
         <NavLink to="/postavke" className="menu-item">Postavke</NavLink>
         {hiker && <NavLink to="/moje-prijave" className="menu-item">Moje prijave</NavLink>}
         {hiker && <NavLink to="/moja-clanstva" className="menu-item">Moja članstva</NavLink>}
+        {hiker && <NavLink to="/vodic/samostalno" className="menu-item">{user.roles.organizer ? 'Samostalni vodič' : 'Postani vodič'}</NavLink>}
         <button type="button" className="menu-item menu-logout" onClick={onLogout} disabled={pending}>Odjava</button>
       </div>
     </div>

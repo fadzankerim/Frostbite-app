@@ -19,6 +19,7 @@ from badges.models import UserBadge
 from clubs.models import Club, ClubAdmin, ClubGuide, ClubMembership
 from notifications import events as notifications
 from notifications.models import InAppNotification, NotificationPreference, Outbox
+from organizers.models import GuideProfile
 from rides.models import Ride, RideJoin, RideMessage
 from tours.models import Tour, TourFeedback, TourGuide, TourRegistration
 
@@ -98,6 +99,9 @@ def delete_account(request, user):
         Ride.objects.filter(owner=user).delete()
         RideJoin.objects.filter(user=user).delete()
         RideMessage.objects.filter(author=user).delete()
+        # samostalni vodič (P33): status se gasi, opisni podaci brišu (broj licence ostaje uz odluke admina)
+        GuideProfile.objects.filter(user=user).update(status=GuideProfile.Status.SUSPENDED, regions='', about_guiding='',
+                                                      payment_info='')
 
         user.email = f'obrisan-{user.pk}@obrisani.invalid'
         user.first_name, user.last_name = DELETED_NAME

@@ -211,6 +211,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET, PUT | `/api/me/avatar/` | nivo i iskustvo (`profiles/levels.py`, samo iz potvrđenih podataka) i katalog avatara; PUT `{"avatar"}` samo za otključan avatar |
 | GET, PUT | `/api/me/privacy/` | `{"profilePublic", "locked"}`: da li prijavljeni korisnici vide moj profil (zadano da; skriven = anoniman „Planinar“; vodič ne može sakriti profil, `locked`) |
 | GET, PUT | `/api/me/about/` | „O meni“ na javnom profilu: `{bio (500), city (80), social {instagram, facebook, strava, website}, showClubs}`; samo provjereni https linkovi |
+| GET, POST, PUT | `/api/organizer/profile/` | samostalni vodič: moj zahtjev/status (`null` bez zahtjeva), novi zahtjev (licenca, izdavalac, iskustvo, regije, opis, način plaćanja; ponovo tek nakon odbijanja), izmjena kad je odobren (licenca zaključana) · planinar |
 | GET | `/api/tours/<id>/participants/` | ko ide na turu: samo za planinare s aktivnom prijavom na istu turu i vodiča ture, inače 404; ime s inicijalom, avatar (`profiles/people.py`) |
 | GET | `/api/hikers/<id>/` | profil korisnika: nivo, bedževi, statistika, regije, održane ture (mjesec, polazna tačka), „O meni“, društva (vodič/admin uvijek, članstva uz `showClubs`), godina po mjesecima, najviše tačke, nedavno i zajedničke ture; vidi ga svaki prijavljeni korisnik (vodič uvijek), skriven profil 404. Gdje god API vraća osobu, uz ime je i `person` `{id, name, avatar}` (`id` null kad profil nije dostupan) |
 | GET, PUT | `/api/me/profile/` | vlastiti profil (email, uloge i status se ne mogu mijenjati) |
@@ -247,6 +248,8 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET, PUT | `/api/manage/<c>/avatar/` | grb društva: nivo društva (održane ture i prisutni) i katalog; PUT `{"avatar"}` samo za otključan grb · admin društva |
 | GET, PUT | `/api/manage/<c>/profile/` | profil društva (naziv i status mijenja samo sistemski admin); linkovi na mreže u `social` (`facebook`, `instagram`, `whatsapp`, `viber`, `website`), samo `https://` i poznati domeni (`app/clubs/social.py`) |
 | GET | `/api/manage/<c>/tours/<id>/share/` | „Podijeli turu“: prijedlog teksta po mreži iz šablona (`app/social/services.py`), samo objavljena tura; ništa se ne objavljuje automatski |
+| GET | `/api/system/organizers/` | zahtjevi za samostalne vodiče (na čekanju i odlučeni) s licencom i iskustvom · sistemski admin |
+| POST | `/api/system/organizers/<id>/decide/` | `{action: approve\|reject\|suspend\|reinstate, reason}` (razlog obavezan za odbijanje i suspenziju) · sistemski admin |
 | GET | `/api/system/` | analitika platforme i sigurnosni događaji (samo zbirni podaci) · sistemski admin |
 | GET, POST | `/api/system/clubs/` · `clubs/<id>/decide/` | društva; odobravanje, odbijanje, suspenzija `{"action"}` |
 | GET, POST | `/api/system/users/?q=&page=` · `users/<id>/toggle/` | nalozi (ime, email, status); blokiranje gasi sve sesije; vlastiti nalog ne |
@@ -408,6 +411,7 @@ cd frontend && npx playwright show-report e2e-report    # izvještaj s tragovima
 | `auth.spec.ts` | generička poruka greške, zaključavanje naloga, registracija bez otkrivanja naloga, odjava gasi sesiju, promjena lozinke gasi ostale sesije, `?next=` ne vodi na drugi domen |
 | `security.spec.ts` | HTTP→HTTPS, sigurnosna zaglavlja (bez duplikata), kolačići, CSRF i Origin, samo JSON, prava po ulogama, IDOR (404), nacrt nije javan, sistemski admin ne vidi lične podatke, nema source mapa ni skrivenih datoteka |
 | `hiker.spec.ts`, `guide.spec.ts`, `admin.spec.ts`, `system.spec.ts` | glavni tokovi svake uloge u pregledaču i zabranjene stranice za tu ulogu |
+| `organizer.spec.ts` | samostalni vodič: zahtjev s greškama uz polja, odobrenje kod sistemskog admina, uloga organizatora |
 | `calendar.spec.ts` | kalendar vodiča i društva: prikazi Dan/Sedmica/Mjesec/Lista u URL-u, detalji ture u bočnom panelu, otvaranje učesnika, prijava za vođenje, filteri, pristup tuđem društvu |
 | `checkin.spec.ts` | QR kod za prisustvo s lažnom kamerom (Chromium čita y4m video s kodom planinara); `Permissions-Policy` dozvoljava kameru samo vlastitom originu |
 

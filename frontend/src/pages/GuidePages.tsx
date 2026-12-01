@@ -68,7 +68,10 @@ export function GuideDashboardPage() {
       <span className="label-mono">Vodič · Panel</span>
       <div className="section-head">
         <h1 className="page-title">Vođenje tura</h1>
-        <Link className="btn btn-sm btn-ghost" to="/vodic/kalendar">Kalendar sezone <span className="arrow" aria-hidden="true">→</span></Link>
+        <span className="row-actions">
+          <Link className="btn btn-sm btn-ghost" to="/vodic/samostalno">Samostalni vodič</Link>
+          <Link className="btn btn-sm btn-ghost" to="/vodic/kalendar">Kalendar sezone <span className="arrow" aria-hidden="true">→</span></Link>
+        </span>
       </div>
 
       <h2 className="section-title">Ture koje vodim</h2>

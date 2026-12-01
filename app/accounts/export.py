@@ -9,6 +9,7 @@ from clubs.models import ClubAdmin, ClubGuide, ClubMembership
 from notifications.categories import categories_for
 from notifications.models import InAppNotification
 from notifications.services import mode_for
+from organizers.models import GuideProfile
 from rides.models import Ride, RideJoin, RideMessage
 from tours.models import TourFeedback, TourGuide, TourRegistration
 
@@ -34,6 +35,11 @@ def export_data(user):
             'avatar': user.avatar, 'profilJavan': user.profile_public,
             'oMeni': user.bio, 'grad': user.city, 'mreze': user.social, 'prikaziClanstva': user.show_clubs,
         },
+        'samostalniVodic': next(({
+            'status': g.get_status_display(), 'brojLicence': g.license_number, 'izdavalacLicence': g.license_issuer,
+            'godineIskustva': g.experience_years, 'regije': g.regions, 'oVodjenju': g.about_guiding,
+            'nacinPlacanja': g.payment_info, 'zahtjev': _dt(g.created_at), 'odluka': _dt(g.decided_at),
+        } for g in GuideProfile.objects.filter(user=user)), None),
         'prijaveNaTure': [{
             'tura': r.tour.name, 'drustvo': r.tour.club.name, 'polazak': _dt(r.tour.start_at),
             'status': r.get_status_display(), 'prisustvo': r.get_attendance_display() if r.attendance else None,

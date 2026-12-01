@@ -1,0 +1,183 @@
+// Samostalni vodič (P33): zahtjev s licencom i iskustvom (/vodic/samostalno) i odluke sistemskog
+// admina (/sistem/vodici). Tek odobren vodič organizuje vlastite ture; plaćanje je van aplikacije.
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+
+import { ApiError } from '../api/client';
+import {
+  useDecideOrganizer, useEditOrganizer, useMyOrganizer, useOrganizerRequests, useSubmitOrganizer,
+  type OrganizerAction, type OrganizerInput, type OrganizerProfile, type OrganizerRow,
+} from '../api/organizer';
+import { Field, Notice, SubmitButton } from '../components/forms';
+import { Frosti } from '../components/Frosti';
+import { Loading } from '../components/guards';
+import { PersonLink } from '../components/PersonLink';
+import { formatLong } from '../lib/format';
+import './pages.css';
+import './organizer.css';
+
+const EMPTY: OrganizerInput = { licenseNumber: '', licenseIssuer: '', experienceYears: '', regions: '', aboutGuiding: '', paymentInfo: '' };
+
+const fromProfile = (p: OrganizerProfile): OrganizerInput => ({
+  licenseNumber: p.licenseNumber, licenseIssuer: p.licenseIssuer, experienceYears: p.experienceYears,
+  regions: p.regions, aboutGuiding: p.aboutGuiding, paymentInfo: p.paymentInfo,
+});
+
+function OrganizerForm({ initial, approved }: { initial: OrganizerInput; approved: boolean }) {
+  const [f, setF] = useState(initial);
+  const submit = useSubmitOrganizer();
+  const edit = useEditOrganizer();
+  const m = approved ? edit : submit;
+  const errors = m.error instanceof ApiError ? m.error.fieldErrors : {};
+  const set = <K extends keyof OrganizerInput>(k: K, v: OrganizerInput[K]) => setF((s) => ({ ...s, [k]: v }));
+  const onSubmit = (e: FormEvent) => { e.preventDefault(); if (!m.isPending) m.mutate(f); };
+  return (
+    <form className="card-form form" onSubmit={onSubmit} noValidate aria-label={approved ? 'Podaci samostalnog vodiča' : 'Zahtjev za samostalnog vodiča'}>
+      {m.error instanceof ApiError && !Object.keys(errors).length && <Notice kind="error">{m.error.detail}</Notice>}
+      {approved && edit.isSuccess && <Notice kind="ok">{edit.data.detail}</Notice>}
+      <div className="form-row">
+        <Field label="Broj licence vodiča" errors={errors.licenseNumber} {...(approved ? { hint: 'Promjena licence traži novi zahtjev (podrška).' } : {})}>
+          {(p) => <input {...p} className="input" value={f.licenseNumber} maxLength={40} required disabled={approved}
+            onChange={(e) => set('licenseNumber', e.target.value)} />}
+        </Field>
+        <Field label="Izdavalac licence" errors={errors.licenseIssuer} hint="npr. Planinarski savez BiH, GSS">
+          {(p) => <input {...p} className="input" value={f.licenseIssuer} maxLength={120} required disabled={approved}
+            onChange={(e) => set('licenseIssuer', e.target.value)} />}
+        </Field>
+      </div>
+      <div className="form-row">
+        <Field label="Godine iskustva u vođenju" errors={errors.experienceYears}>
+          {(p) => <input {...p} className="input" type="number" inputMode="numeric" min={0} max={70} value={f.experienceYears} required
+            onChange={(e) => set('experienceYears', e.target.value === '' ? '' : Number(e.target.value))} />}
+        </Field>
+        <Field label="Regije (opciono)" errors={errors.regions} hint="Gdje najčešće vodiš ture">
+          {(p) => <input {...p} className="input" value={f.regions} maxLength={200} onChange={(e) => set('regions', e.target.value)} />}
+        </Field>
+      </div>
+      <Field label="O vođenju (opciono)" errors={errors.aboutGuiding} hint={`${f.aboutGuiding.length}/1000 · vrste tura, specijalnosti, jezici`}>
+        {(p) => <textarea {...p} className="input textarea" rows={4} value={f.aboutGuiding} maxLength={1000} onChange={(e) => set('aboutGuiding', e.target.value)} />}
+      </Field>
+      <Field label="Način plaćanja (opciono)" errors={errors.paymentInfo}
+        hint="Vide ga samo planinari prijavljeni na tvoju turu, npr. „gotovina na polasku“ ili „uplata na račun do dan prije“.">
+        {(p) => <input {...p} className="input" value={f.paymentInfo} maxLength={300} onChange={(e) => set('paymentInfo', e.target.value)} />}
+      </Field>
+      <SubmitButton pending={m.isPending}>{approved ? 'Sačuvaj' : 'Pošalji zahtjev'}</SubmitButton>
+    </form>
+  );
+}
+
+const STEPS = [
+  ['Zahtjev', 'Licenca, iskustvo i regije.'],
+  ['Provjera', 'Sistemski admin provjerava podatke.'],
+  ['Vlastite ture', 'Objavljuješ ture, primaš prijave i evidentiraš uplate.'],
+];
+
+export function OrganizerRequestPage() {
+  const q = useMyOrganizer();
+  if (q.isPending) return <Loading />;
+  if (q.isError) return <div className="container page"><Notice kind="error">Podatke nije moguće učitati.</Notice></div>;
+  const p = q.data;
+  const code = p?.status.code;
+  return (
+    <section className="container page">
+      <Link to="/vodic" className="back label-mono">← Vođenje</Link>
+      <span className="label-mono">Vodič · Samostalno</span>
+      <h1 className="page-title">Samostalni vodič</h1>
+      <p className="muted page-lead">
+        Organizuj vlastite ture bez društva i honorarno zarađuj. Planinari se prijavljuju kroz aplikaciju, a plaćanje
+        dogovaraš direktno s njima (gotovina ili uplata). Aplikacija ti pomaže da evidentiraš ko je platio.
+      </p>
+      <ol className="org-steps" aria-label="Kako postati samostalni vodič">
+        {STEPS.map(([t, d], i) => (
+          <li key={t} className={code === 'ODOBREN' || (code === 'ZAHTJEV' && i === 0) ? 'is-done' : code === 'ZAHTJEV' && i === 1 ? 'is-now' : undefined}>
+            <span className="org-step-num mono">{i + 1}</span><strong>{t}</strong><span className="muted">{d}</span>
+          </li>
+        ))}
+      </ol>
+
+      {code === 'ZAHTJEV' ? (
+        <div className="register-done" role="status">
+          <Frosti mood="happy" size={96} />
+          <strong>Zahtjev je poslan {formatLong(p!.createdAt)}.</strong>
+          <span className="muted">Čeka odluku sistemskog admina. Odluku ćeš dobiti kao obavještenje.</span>
+        </div>
+      ) : code === 'SUSPENDOVAN' ? (
+        <Notice kind="error">Status samostalnog vodiča je suspendovan.{p!.reason && <> Razlog: {p!.reason}</>}</Notice>
+      ) : (
+        <>
+          {code === 'ODBIJEN' && <Notice kind="error">Prethodni zahtjev nije odobren.{p!.reason && <> Razlog: {p!.reason}</>} Možeš poslati novi.</Notice>}
+          {code === 'ODOBREN' && (
+            <Notice kind="ok">Ti si samostalni vodič. <Link className="link" to="/organizator">Otvori panel organizatora →</Link></Notice>
+          )}
+          <OrganizerForm key={code ?? 'novi'} initial={p && code === 'ODOBREN' ? fromProfile(p) : p ? { ...fromProfile(p), licenseNumber: '' } : EMPTY}
+            approved={code === 'ODOBREN'} />
+        </>
+      )}
+    </section>
+  );
+}
+
+// --- sistemski admin -------------------------------------------------------------------
+const ACTION_LABEL: Record<OrganizerAction, string> = { approve: 'Odobri', reject: 'Odbij', suspend: 'Suspenduj', reinstate: 'Vrati' };
+const NEEDS_REASON: OrganizerAction[] = ['reject', 'suspend'];
+
+function OrganizerRequestRow({ r }: { r: OrganizerRow }) {
+  const decide = useDecideOrganizer();
+  const [asking, setAsking] = useState<OrganizerAction | null>(null);
+  const [reason, setReason] = useState('');
+  const run = (action: OrganizerAction) => decide.mutate({ id: r.id, action, reason }, { onSuccess: () => { setAsking(null); setReason(''); } });
+  return (
+    <li className="org-row">
+      <div className="org-row-head">
+        <PersonLink person={r.user.person} label={r.user.name} size={36} />
+        <span className="muted">{r.user.email}</span>
+        <span className={`status-chip ${r.status.code === 'ODOBREN' ? 'status-ok' : r.status.code === 'ZAHTJEV' ? 'status-wait' : 'status-off'}`}>{r.status.label}</span>
+      </div>
+      <dl className="org-facts">
+        <div><dt className="label-mono">Licenca</dt><dd className="mono">{r.licenseNumber}</dd></div>
+        <div><dt className="label-mono">Izdavalac</dt><dd>{r.licenseIssuer}</dd></div>
+        <div><dt className="label-mono">Iskustvo</dt><dd>{r.experienceYears} god.</dd></div>
+        <div><dt className="label-mono">Regije</dt><dd>{r.regions || '—'}</dd></div>
+      </dl>
+      {r.aboutGuiding && <p className="org-about">{r.aboutGuiding}</p>}
+      {r.reason && <p className="muted">Razlog: {r.reason}</p>}
+      {decide.error instanceof ApiError && <Notice kind="error">{decide.error.detail}</Notice>}
+      {asking ? (
+        <form className="org-reason" onSubmit={(e) => { e.preventDefault(); run(asking); }}>
+          <Field label="Razlog (vidi ga podnosilac)">
+            {(p) => <input {...p} className="input" value={reason} maxLength={300} required autoFocus onChange={(e) => setReason(e.target.value)} />}
+          </Field>
+          <button type="submit" className="btn btn-sm btn-danger" disabled={!reason.trim() || decide.isPending}>{ACTION_LABEL[asking]}</button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAsking(null)}>Odustani</button>
+        </form>
+      ) : r.actions.length > 0 && (
+        <div className="row-actions">
+          {r.actions.map((a) => (
+            <button key={a} type="button" className={`btn btn-sm ${a === 'approve' || a === 'reinstate' ? 'btn-accent' : 'btn-ghost'}`}
+              disabled={decide.isPending} onClick={() => (NEEDS_REASON.includes(a) ? setAsking(a) : run(a))}>{ACTION_LABEL[a]}</button>
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function SystemOrganizersTab() {
+  const q = useOrganizerRequests();
+  if (q.isPending) return <Loading label="Učitavanje zahtjeva" />;
+  if (q.isError) return <Notice kind="error">Zahtjeve nije moguće učitati.</Notice>;
+  return (
+    <div className="manage-body">
+      <h2 className="section-title">Na čekanju <span className="mono muted">({q.data.pending.length})</span></h2>
+      {q.data.pending.length ? <ul className="org-list">{q.data.pending.map((r) => <OrganizerRequestRow key={r.id} r={r} />)}</ul>
+        : <div className="empty"><Frosti mood="happy" size={72} /><p className="muted">Nema zahtjeva za samostalne vodiče.</p></div>}
+      <p className="field-hint">Provjerite broj licence kod izdavaoca prije odobravanja. Odobren vodič može objavljivati ture koje vide svi.</p>
+      {q.data.other.length > 0 && (
+        <>
+          <h2 className="section-title">Odlučeno</h2>
+          <ul className="org-list">{q.data.other.map((r) => <OrganizerRequestRow key={r.id} r={r} />)}</ul>
+        </>
+      )}
+    </div>
+  );
+}

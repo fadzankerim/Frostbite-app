@@ -19,6 +19,7 @@ import './pages.css';
 const TABS = [
   { to: '/sistem', label: 'Pregled', end: true },
   { to: '/sistem/drustva', label: 'Društva' },
+  { to: '/sistem/vodici', label: 'Vodiči' },
   { to: '/sistem/korisnici', label: 'Korisnici' },
   { to: '/sistem/evidencija', label: 'Evidencija' },
 ];

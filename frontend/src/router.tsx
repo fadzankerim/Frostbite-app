@@ -19,6 +19,7 @@ const hikerProfile = () => import('./pages/HikerProfilePage');
 const manage = () => import('./pages/ManagePages');
 const manageShare = () => import('./pages/ManageSharePage');
 const manageCalendar = () => import('./pages/ManageCalendarTab');
+const organizer = () => import('./pages/OrganizerPages');
 const system = () => import('./pages/SystemPages');
 const hiker = () => import('./pages/HikerPages');
 const profile = () => import('./pages/ProfilePage');
@@ -45,6 +46,8 @@ const ManageTourEdit = page(manage, 'ManageTourEdit');
 const ManageToursTab = page(manage, 'ManageToursTab');
 const ManageTourShare = page(manageShare, 'ManageTourShare');
 const SystemAuditTab = page(system, 'SystemAuditTab');
+const OrganizerRequestPage = page(organizer, 'OrganizerRequestPage');
+const SystemOrganizersTab = page(organizer, 'SystemOrganizersTab');
 const SystemClubsTab = page(system, 'SystemClubsTab');
 const SystemDashboardTab = page(system, 'SystemDashboardTab');
 const SystemLayout = page(system, 'SystemLayout');
@@ -102,6 +105,7 @@ export const router = createBrowserRouter(
         { path: 'odabir', element: <SelectionPage /> },
         { path: 'moje-prijave', element: <RequireHiker><MyRegistrationsPage /></RequireHiker> },
         { path: 'moja-clanstva', element: <RequireHiker><MyMembershipsPage /></RequireHiker> },
+        { path: 'vodic/samostalno', element: <RequireHiker><OrganizerRequestPage /></RequireHiker> },
         { path: 'vodic', element: <RequireRole role="guide"><GuideDashboardPage /></RequireRole> },
         { path: 'vodic/kalendar', element: <RequireRole role="guide"><GuideCalendarPage /></RequireRole> },
         { path: 'vodic/ture/:id', element: <RequireRole role="guide"><GuideTourPage /></RequireRole> },
@@ -129,6 +133,7 @@ export const router = createBrowserRouter(
             { index: true, element: <SystemDashboardTab /> },
             { path: 'drustva', element: <SystemClubsTab /> },
             { path: 'korisnici', element: <SystemUsersTab /> },
+            { path: 'vodici', element: <SystemOrganizersTab /> },
             { path: 'evidencija', element: <SystemAuditTab /> },
           ],
         },

@@ -25,5 +25,13 @@ def is_club_admin(user):
     return admin_clubs(user).exists()
 
 
+def is_organizer(user):
+    """Odobren samostalni vodič (organizator vlastitih tura, P33)."""
+    from organizers.models import GuideProfile
+    return bool(user.is_authenticated and user.is_active and not user.is_system_admin
+                and GuideProfile.objects.filter(user=user, status=GuideProfile.Status.APPROVED).exists())
+
+
 def is_guide(user):
-    return guide_clubs(user).exists()
+    """Vodič u barem jednom odobrenom društvu ili odobren samostalni vodič (koristi panel vodiča)."""
+    return guide_clubs(user).exists() or is_organizer(user)

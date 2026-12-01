@@ -17,6 +17,7 @@ urlpatterns = [
     path('api/guide/', include('panel.api_guide_urls')),
     path('api/manage/', include('panel.api_club_urls')),
     path('api/system/', include('panel.api_system_urls')),
+    path('api/organizer/', include('organizers.api_urls')),
 ]
 
 handler400 = 'frostbite.views.bad_request'

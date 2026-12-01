@@ -171,6 +171,25 @@ def club_decided(club, approved):
            {'club': club.name, 'approved': approved, 'url': link('/upravljanje' if approved else '/')})
 
 
+# --- samostalni vodiči (P33) ---------------------------------------------------------
+@safe
+def organizer_requested(gp):
+    admins = User.objects.filter(is_system_admin=True, is_active=True)
+    notify(admins, 'zahtjevi_vodica', 'organizator_zahtjev',
+           {'name': gp.user.get_full_name(), 'url': link('/sistem/vodici')})
+
+
+ORGANIZER_DECISIONS = {'approve': 'Odobreno', 'reject': 'Nije odobreno', 'suspend': 'Suspendovano', 'reinstate': 'Ponovo aktivno'}
+
+
+@safe
+def organizer_decided(gp, action):
+    decision = ORGANIZER_DECISIONS[action]
+    notify([gp.user], 'drustva', 'organizator_odluka',
+           {'decision': decision, 'decision_lower': decision.lower(), 'action': action, 'reason': gp.reason,
+            'url': link('/organizator' if action in ('approve', 'reinstate') else '/vodic/samostalno')})
+
+
 # --- sigurnost (ne može se isključiti) ------------------------------------------------
 @safe
 def password_changed(user):

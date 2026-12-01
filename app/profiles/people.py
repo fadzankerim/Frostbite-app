@@ -20,6 +20,7 @@ from django.utils import timezone
 from accounts.models import User
 from badges.models import UserBadge
 from clubs.models import Club, ClubGuide, ClubMembership
+from organizers.models import GuideProfile
 from tours.models import Tour, TourGuide, TourRegistration
 
 from . import about, avatars, levels
@@ -42,9 +43,12 @@ def _viewable_users():
 
 
 def public_guide_ids(user_ids):
-    """Od datih korisnika: oni čiji je profil uvijek javan (aktivni vodiči odobrenih društava)."""
-    return set(ClubGuide.objects.filter(user_id__in=list(user_ids), is_active=True, club__status=Club.Status.APPROVED)
-               .values_list('user_id', flat=True))
+    """Od datih korisnika: oni čiji je profil uvijek javan (aktivni vodiči odobrenih društava i
+    odobreni samostalni vodiči)."""
+    ids = list(user_ids)
+    club = ClubGuide.objects.filter(user_id__in=ids, is_active=True, club__status=Club.Status.APPROVED).values_list('user_id', flat=True)
+    solo = GuideProfile.objects.filter(user_id__in=ids, status=GuideProfile.Status.APPROVED).values_list('user_id', flat=True)
+    return set(club) | set(solo)
 
 
 def is_public_guide(user):

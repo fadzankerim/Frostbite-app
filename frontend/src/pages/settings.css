@@ -82,3 +82,6 @@
 .club-hero { display: flex; gap: 20px; align-items: center; margin-bottom: 12px; }
 .club-hero-main { display: grid; gap: 8px; min-width: 0; flex: 1; max-width: 560px; }
 .club-hero-main .page-title { margin: 0; }
+.about-social { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.about-social legend { margin-bottom: 6px; }
+@media (max-width: 640px) { .about-social { grid-template-columns: 1fr; } }

@@ -6,6 +6,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BadgeRole } from './badges';
 import { api } from './client';
 import type { Level } from './profile';
+import type { ProfileNetwork } from '../lib/social';
+
 import type { DifficultyCode, LatLng } from './public';
 
 /** Osoba za prikaz (server: people.person). id je null kad gledalac ne smije otvoriti profil. */
@@ -20,7 +22,16 @@ export type HikerProfile = {
   regions: { name: string; count: number }[];
   badges: { code: string; name: string; description: string; icon: string; tier: number; role: BadgeRole }[];
   history: { id: number; name: string; region: string; month: string; difficulty: { code: DifficultyCode; label: string }; start: LatLng | null }[];
+  about: ProfileAbout;
+  clubs: { id: number; name: string; avatar: string; roles: ('Vodič' | 'Admin' | 'Član')[] }[];
+  yearly: { year: number; months: { month: number; tours: number; km: number; elevation: number }[] };
+  peaks: { tourId: number; name: string; region: string; maxM: number; month: string }[];
+  recent: { kind: 'tour' | 'badge'; id: number | string; label: string; month: string }[];
+  together: { id: number; name: string; month: string }[];
 };
+
+/** „O meni“ (P32). showClubs dobija samo vlasnik profila. */
+export type ProfileAbout = { bio: string; city: string; social: Partial<Record<ProfileNetwork, string>>; showClubs?: boolean };
 
 export function useTourParticipants(tourId: number, enabled = true) {
   return useQuery({
@@ -53,6 +64,21 @@ export function useSetPrivacy() {
     onSuccess: (d) => Promise.all([
       qc.setQueryData(PRIVACY_KEY, { profilePublic: d.profilePublic, locked: d.locked }),
       qc.invalidateQueries({ queryKey: ['tours', 'participants'] }),
+      qc.invalidateQueries({ queryKey: ['hikers'] }),
+    ]),
+  });
+}
+
+const ABOUT_KEY = ['me', 'about'] as const;
+
+export const useMyAbout = () => useQuery({ queryKey: ABOUT_KEY, queryFn: () => api.get<ProfileAbout>('/api/me/about/') });
+
+export function useSaveAbout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (d: ProfileAbout) => api.put<ProfileAbout & { detail: string }>('/api/me/about/', d),
+    onSuccess: (d) => Promise.all([
+      qc.setQueryData(ABOUT_KEY, { bio: d.bio, city: d.city, social: d.social, showClubs: d.showClubs }),
       qc.invalidateQueries({ queryKey: ['hikers'] }),
     ]),
   });

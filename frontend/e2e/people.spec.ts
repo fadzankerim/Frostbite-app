@@ -26,7 +26,8 @@ test.describe('suučesnik', () => {
     await expect(page).toHaveURL(new RegExp(`/planinari/${await userId('hiker2')}$`));
     await expect(page.getByRole('heading', { level: 1, name: 'Kerim P.' })).toBeVisible();
     await expect(page.getByText(/^Nivo \d+ · /)).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Gdje je sve bio/ })).toBeVisible();
+    await page.getByRole('tab', { name: /Historija/ }).click();
+    await expect(page.getByRole('tabpanel', { name: /Historija/ })).toBeVisible();
     await expect(page.getByText('Kerim Planinar')).toHaveCount(0);          // samo ime i inicijal
     await expect(page.getByText('planinar2@primjer.ba')).toHaveCount(0);
   });
@@ -101,5 +102,36 @@ test.describe('privatnost u postavkama', () => {
     await expect(page.getByText('Profil je vidljiv prijavljenim korisnicima.')).toBeVisible();
     await page.goto('/privatnost');
     await expect(page.getByText(/Prijavljeni korisnici/)).toBeVisible();
+  });
+});
+
+test.describe('O meni na profilu', () => {
+  test.use({ storageState: statePath('hiker') });
+
+  test('planinar upiše opis, grad i Stravu; drugi to vide na profilu', async ({ page }) => {
+    const hiker = await apiAs('hiker');
+    try {
+      await page.goto('/postavke/profil');
+      await page.getByLabel('Kratko o sebi').fill('Volim Bjelašnicu zimi.');
+      await page.getByLabel('Grad').fill('Sarajevo');
+      await page.getByLabel('Strava').fill('https://www.strava.com/routes/1');
+      await page.getByRole('button', { name: 'Sačuvaj' }).click();
+      await expect(page.getByText(/Strava profila/)).toBeVisible();              // greška servera uz polje
+      await page.getByLabel('Strava').fill('https://www.strava.com/athletes/42');
+      await page.getByRole('button', { name: 'Sačuvaj' }).click();
+      await expect(page.getByText('Profil je sačuvan.')).toBeVisible();
+
+      const me = ((await (await hiker.get('/api/auth/me/')).json()) as Json).user.id as number;
+      const other = await (await apiAs('adminB')).get(`/api/hikers/${me}/`);
+      const d = (await other.json()) as Json;
+      expect(d.about).toEqual({ bio: 'Volim Bjelašnicu zimi.', city: 'Sarajevo', social: { strava: 'https://www.strava.com/athletes/42' } });
+      await page.goto(`/planinari/${me}`);
+      await expect(page.getByText('Volim Bjelašnicu zimi.')).toBeVisible();
+      await expect(page.getByRole('link', { name: /Strava/ })).toHaveAttribute('rel', 'noopener noreferrer');
+      await page.getByRole('tab', { name: /Historija/ }).click();
+      await expect(page.getByRole('tabpanel')).toBeVisible();
+    } finally {
+      await hiker.put('/api/me/about/', { bio: '', city: '', social: {}, showClubs: false });
+    }
   });
 });

@@ -5,7 +5,7 @@ import { safeExternalHref, SOCIAL_NETWORKS, type SocialLinks as Links, type Soci
 import './social.css';
 
 /** Pojednostavljene crtane ikonice (vlastiti crtež, ne logotipi mreža), boja iz tokena preko CSS-a. */
-type IconName = SocialNetwork | 'email';
+type IconName = SocialNetwork | 'email' | 'strava';
 
 const ICONS: Record<IconName, ReactNode> = {
   facebook: (
@@ -31,6 +31,12 @@ const ICONS: Record<IconName, ReactNode> = {
     <>
       <path d="M12 3.5c-4.8 0-8 2.6-8 7.3 0 2.8 1.1 4.7 3.2 5.8v3.9l3-2.6c.6.1 1.2.1 1.8.1 4.8 0 8-2.6 8-7.2s-3.2-7.3-8-7.3z" />
       <path d="M12.5 7.5a3.5 3.5 0 0 1 3 3M12.5 9.5a1.4 1.4 0 0 1 1 1" />
+    </>
+  ),
+  strava: (
+    <>
+      <path d="M10.5 3.5l-5 10h3.2l1.8-3.6 1.8 3.6h3.2z" />
+      <path d="M14.2 13.5l-1.6 3.2 3.2 3.8 3.2-7" />
     </>
   ),
   email: (

@@ -9,6 +9,7 @@ from django.utils import timezone
 from accounts.models import User
 from audit.models import AuditLog
 from panel.test_base import PW, Base
+from clubs.models import ClubMembership
 from tours.models import Tour, TourRegistration
 
 from . import people
@@ -164,3 +165,48 @@ class PersonLinksInApiTests(PeopleBase):
         self.assertEqual(by_name['Amra Suučesnik']['id'], self.mate.pk)
         guides = self.c.get(reverse('api_manage:guides', args=[self.A.pk])).json()['results']
         self.assertTrue(all(g['person']['id'] for g in guides))
+
+
+class AboutTests(PeopleBase):
+    def put(self, data):
+        return self.c.put(reverse('api_me:about'), json.dumps(data), content_type='application/json')
+
+    def test_save_and_validate(self):
+        self.as_(self.mate)
+        r = self.put({'bio': '  Volim Bjelašnicu.  ', 'city': 'Sarajevo', 'showClubs': True,
+                      'social': {'instagram': 'https://www.instagram.com/amra.hikes', 'strava': 'https://www.strava.com/athletes/123',
+                                 'tiktok': 'https://tiktok.com/x'}})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['social'], {'instagram': 'https://www.instagram.com/amra.hikes',
+                                              'strava': 'https://www.strava.com/athletes/123'})
+        self.assertEqual(r.json()['bio'], 'Volim Bjelašnicu.')
+        self.assertTrue(AuditLog.objects.filter(action='PROFIL_O_MENI', user=self.mate).exists())
+        bad = self.put({'bio': 'x' * 501, 'social': {'strava': 'https://www.strava.com/routes/1', 'website': 'http://a.ba',
+                                                     'facebook': 'javascript:alert(1)'}})
+        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(set(bad.json()['errors']), {'bio', 'social.strava', 'social.website', 'social.facebook'})
+
+    def test_profile_sections(self):
+        past = timezone.now() - timedelta(days=3)
+        done = self.tour(self.A, name='Vrh', start_at=past, registration_deadline=past - timedelta(days=1),
+                         status=Tour.Status.DONE, terrain={'elevation': {'maxM': 2067}})
+        for u in (self.mate, self.hiker):
+            TourRegistration.objects.create(tour=done, user=u, attendance='PRISUSTVOVAO')
+        User.objects.filter(pk=self.mate.pk).update(bio='Bio', city='Mostar')
+        self.as_(self.hiker)
+        d = self.profile(self.mate).json()
+        self.assertEqual(d['about'], {'bio': 'Bio', 'city': 'Mostar', 'social': {}})      # bez showClubs za druge
+        self.assertEqual([p['maxM'] for p in d['peaks']], [2067])
+        self.assertEqual([t['name'] for t in d['together']], ['Vrh'])
+        if timezone.localtime(past).year == timezone.localdate().year:
+            self.assertEqual(sum(m['tours'] for m in d['yearly']['months']), 1)
+        self.assertEqual(d['recent'][0]['label'], 'Vrh')
+
+    def test_clubs_on_profile(self):
+        self.as_(self.stranger)
+        d = self.profile(self.guideA).json()
+        self.assertEqual([(c['name'], c['roles']) for c in d['clubs']], [('PD A', ['Vodič'])])
+        ClubMembership.objects.create(club=self.A, user=self.mate, status=ClubMembership.Status.APPROVED)
+        self.assertEqual(self.profile(self.mate).json()['clubs'], [])          # članstva privatna dok se ne uključi
+        User.objects.filter(pk=self.mate.pk).update(show_clubs=True)
+        self.assertEqual([c['roles'] for c in self.profile(self.mate).json()['clubs']], [['Član']])

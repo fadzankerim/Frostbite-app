@@ -26,3 +26,58 @@
   .hp-history .hp-month { grid-column: 1 / -1; }
   .hp-map { height: 260px; }
 }
+
+/* --- tabovi i pregled (P32) ------------------------------------------------------------ */
+.hp-tabs .tab { border: 0; background: none; font: inherit; cursor: pointer; }
+.hp-tabs .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.hp-panel { animation: rise 280ms var(--ease) both; }
+.hp-overview { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+.hp-col { display: grid; gap: 16px; }
+.hp-card { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid var(--line); border-radius: calc(var(--radius) + 2px); background: var(--surface); }
+.hp-card-title { margin: 0; font-size: 1rem; font-weight: 600; }
+.hp-bio { margin: 0; white-space: pre-line; line-height: 1.55; }
+.hp-city { margin: 0; display: flex; gap: 8px; align-items: baseline; }
+
+.hp-social { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.hp-social-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border: 1px solid var(--line);
+  border-radius: 999px; color: var(--ink); text-decoration: none; font-size: 0.86rem;
+  transition: border-color var(--dur) var(--ease), transform 180ms var(--ease-bounce);
+}
+.hp-social-link:hover { border-color: var(--accent); transform: translateY(-1px); }
+.hp-social-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hp-social-link .social-icon { width: 18px; height: 18px; }
+
+.hp-clubs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.hp-club { display: flex; align-items: center; gap: 10px; padding: 6px; margin: 0 -6px; border-radius: var(--radius); color: inherit; text-decoration: none; }
+.hp-club:hover { background: var(--paper-2); }
+.hp-club:focus-visible { outline: 2px solid var(--accent); }
+.hp-club > span { display: grid; }
+.hp-club .label-mono { font-size: 0.62rem; }
+
+.hp-peaks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hp-peaks li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; }
+.hp-peak-rank {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--fun-ink);
+  color: var(--fun-ink); font-weight: 600; font-size: 0.8rem;
+}
+.hp-peak-rank.rank-0 { background: var(--badge-gold); }
+.hp-peak-rank.rank-1 { background: var(--badge-silver); }
+.hp-peak-rank.rank-2 { background: var(--badge-bronze); }
+.hp-peak-main { display: grid; min-width: 0; }
+.hp-peak-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hp-peak-main .muted { font-size: 0.8rem; }
+.hp-peak-alt { font-size: 1.05rem; }
+
+.hp-together { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.hp-year-sum { margin: 0; color: var(--ink-2); font-size: 0.86rem; }
+
+.hp-recent { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.hp-recent li { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.hp-recent li:last-child { border-bottom: 0; }
+.hp-recent-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--fun-mint); border: 1.5px solid var(--fun-ink); }
+.hp-recent-badge .hp-recent-dot { background: var(--fun-sun); }
+.hp-recent .label-mono { font-size: 0.62rem; }
+
+@media (max-width: 860px) { .hp-overview { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .hp-panel { animation: none; } .hp-social-link { transition: none; } }

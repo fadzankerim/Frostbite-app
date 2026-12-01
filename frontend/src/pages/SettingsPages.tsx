@@ -6,7 +6,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router';
 import { ApiError } from '../api/client';
 import { useChangePassword, useProfile, useUpdateProfile, type Profile } from '../api/hiker';
 import { useMe } from '../api/auth';
-import { usePrivacy, useSetPrivacy } from '../api/people';
+import { useMyAbout, usePrivacy, useSaveAbout, useSetPrivacy, type ProfileAbout } from '../api/people';
 import { useMyAvatar, useSetAvatar, type AvatarItem } from '../api/profile';
 import { AvatarArt } from '../components/AvatarArt';
 import { MyDataSection } from '../components/MyData';
@@ -14,6 +14,7 @@ import { NotificationSettings } from '../components/NotificationSettings';
 import { Field, Notice, PasswordInput, SubmitButton } from '../components/forms';
 import { Loading } from '../components/guards';
 import { LevelBar } from '../components/LevelBar';
+import { PROFILE_NETWORKS } from '../lib/social';
 import './pages.css';
 import './settings.css';
 
@@ -132,7 +133,7 @@ function PasswordForm({ email }: { email: string }) {
 
 // --- raspored ---------------------------------------------------------------------------
 const SECTIONS = [
-  { to: 'profil', label: 'Profil i avatar', hint: 'Avatar, nivo i iskustvo' },
+  { to: 'profil', label: 'Profil i avatar', hint: 'O meni, mreže, avatar' },
   { to: 'licni-podaci', label: 'Lični podaci', hint: 'Ime, kontakt, zdravlje' },
   { to: 'sigurnost', label: 'Lozinka i sigurnost', hint: 'Promjena lozinke' },
   { to: 'obavjestenja', label: 'Obavještenja', hint: 'Email i zvono' },
@@ -185,6 +186,50 @@ function AvatarChoice({ a, current, pending, onPick }: { a: AvatarItem; current:
   );
 }
 
+function AboutForm({ initial }: { initial: ProfileAbout }) {
+  const [f, setF] = useState<ProfileAbout>(initial);
+  const save = useSaveAbout();
+  const errors = save.error instanceof ApiError ? save.error.fieldErrors : {};
+  const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(f); };
+  return (
+    <form className="card-form settings-card form" onSubmit={submit} noValidate aria-labelledby="about-title">
+      <h2 id="about-title">O meni</h2>
+      <p className="muted">Prikazuje se na tvom javnom profilu. Ne upisuj kontakt ni lične podatke koje ne želiš dijeliti.</p>
+      {save.isSuccess && <Notice kind="ok">{save.data.detail}</Notice>}
+      <Field label="Kratko o sebi" hint={`${f.bio.length}/500 · npr. koje planine voliš, koliko dugo planinariš`} errors={errors.bio}>
+        {(p) => <textarea {...p} className="input textarea" rows={4} maxLength={500} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />}
+      </Field>
+      <Field label="Grad" errors={errors.city}>
+        {(p) => <input {...p} className="input" maxLength={80} value={f.city} autoComplete="address-level2" onChange={(e) => setF({ ...f, city: e.target.value })} />}
+      </Field>
+      <fieldset className="about-social">
+        <legend className="field-label">Mreže (opciono)</legend>
+        {PROFILE_NETWORKS.map((n) => (
+          <Field key={n.key} label={n.label} errors={errors[`social.${n.key}`]}>
+            {(p) => <input {...p} className="input" type="url" inputMode="url" maxLength={200} placeholder={n.placeholder}
+              value={f.social[n.key] ?? ''} onChange={(e) => setF({ ...f, social: { ...f.social, [n.key]: e.target.value } })} />}
+          </Field>
+        ))}
+      </fieldset>
+      <label className="switch-row">
+        <span className="switch-text">
+          <strong>Prikaži društva u kojima sam član</strong>
+          <span className="muted">Društva u kojima si vodič ili admin prikazuju se uvijek.</span>
+        </span>
+        <input type="checkbox" role="switch" className="switch" checked={f.showClubs === true} onChange={(e) => setF({ ...f, showClubs: e.target.checked })} />
+      </label>
+      <SubmitButton pending={save.isPending}>Sačuvaj</SubmitButton>
+    </form>
+  );
+}
+
+function AboutSection() {
+  const q = useMyAbout();
+  if (q.isPending) return <Loading label="Učitavanje" />;
+  if (q.isError) return <Notice kind="error">Podatke „O meni“ nije moguće učitati.</Notice>;
+  return <AboutForm initial={q.data} />;
+}
+
 export function SettingsProfileTab() {
   const q = useMyAvatar();
   const set = useSetAvatar();
@@ -194,6 +239,7 @@ export function SettingsProfileTab() {
   const unlocked = catalog.filter((a) => a.unlocked).length;
   return (
     <div className="settings-section">
+      <AboutSection />
       <div className="card-form settings-card">
         <div className="settings-avatar-head">
           <AvatarArt code={avatar} size={96} className="avatar-pop" />

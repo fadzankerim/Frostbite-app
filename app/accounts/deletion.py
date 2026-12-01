@@ -104,6 +104,8 @@ def delete_account(request, user):
         user.phone = user.emergency_contact_name = user.emergency_contact_phone = user.health_notes = ''
         user.health_consent_at = None
         user.avatar, user.profile_public = 'frosti', False
+        user.bio = user.city = ''
+        user.social, user.show_clubs = {}, False
         user.set_unusable_password()          # mijenja i session hash: sve sesije postaju nevažeće
         user.is_active = False
         user.failed_login_count, user.locked_until = 0, None

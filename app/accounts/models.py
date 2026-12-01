@@ -49,7 +49,12 @@ class User(AbstractBaseUser):
     deleted_at = models.DateTimeField(null=True, blank=True)
     # profil planinara (profiles/): crtani avatar iz kataloga i vidljivost suučesnicima
     avatar = models.CharField('avatar', max_length=30, default='frosti')
-    profile_public = models.BooleanField('profil vidljiv suučesnicima', default=True)
+    profile_public = models.BooleanField('javni profil', default=True)
+    # „O meni“ na javnom profilu (P32); prikazuje se samo kao tekst
+    bio = models.CharField('o meni', max_length=500, blank=True)
+    city = models.CharField('grad', max_length=80, blank=True)
+    social = models.JSONField('mreže', default=dict, blank=True)          # profiles/about.py: samo provjereni https linkovi
+    show_clubs = models.BooleanField('prikaži članstva na profilu', default=False)
 
     objects = UserManager()
 

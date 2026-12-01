@@ -12,7 +12,7 @@ from frostbite.api import ApiView, IsHiker
 from tours.models import Tour
 from tours.queries import public_tours
 
-from . import avatars, fit, levels, people
+from . import about, avatars, fit, levels, people
 
 
 def _avatar_payload(user):
@@ -65,6 +65,24 @@ class MyPrivacyView(ApiView):
         audit(request._request, 'PROFIL_VIDLJIV' if value else 'PROFIL_SKRIVEN', 'user', request.user.pk)
         return Response({'profilePublic': value, 'locked': False,
                          'detail': 'Profil je vidljiv prijavljenim korisnicima.' if value else 'Profil je skriven: na spiskovima ste anonimni.'})
+
+
+class MyAboutView(ApiView):
+    """GET/PUT „O meni“ za javni profil: {bio, city, social{instagram,facebook,strava,website}, showClubs}."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(about.payload(request.user))
+
+    def put(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        values, errors = about.clean(data)
+        if errors:
+            return Response({'errors': errors}, status=status.HTTP_400_BAD_REQUEST)
+        User.objects.filter(pk=request.user.pk).update(**values)
+        request.user.refresh_from_db()
+        audit(request._request, 'PROFIL_O_MENI', 'user', request.user.pk)
+        return Response({**about.payload(request.user), 'detail': 'Profil je sačuvan.'})
 
 
 class TourParticipantsView(ApiView):

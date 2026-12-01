@@ -61,7 +61,7 @@ class TourListApiTests(PublicApiBase):
 
     def test_summary_fields_whitelisted(self):
         t = self.get('api_tours:list').json()['results'][0]
-        self.assertEqual(set(t), {'id', 'name', 'club', 'region', 'startAt', 'difficulty', 'lengthKm', 'elevationGainM',
+        self.assertEqual(set(t), {'id', 'name', 'club', 'organizer', 'region', 'startAt', 'difficulty', 'lengthKm', 'elevationGainM',
                                   'durationH', 'price', 'membersOnly', 'maxParticipants', 'freeSpots', 'start', 'trace'})
         self.assertEqual(t['freeSpots'], 1)
         self.assertEqual(t['lengthKm'], 12.5)

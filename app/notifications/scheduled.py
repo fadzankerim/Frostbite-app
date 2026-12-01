@@ -37,7 +37,7 @@ def schedule_due(now=None):
     active = [Tour.Status.PUBLISHED, Tour.Status.CLOSED]
 
     # podsjetnik planinarima 24 h prije polaska
-    for t in Tour.objects.filter(status__in=active, start_at__gt=now, start_at__lte=now + REMINDER_BEFORE).select_related('club'):
+    for t in Tour.objects.filter(status__in=active, start_at__gt=now, start_at__lte=now + REMINDER_BEFORE).select_related('club', 'organizer'):
         users = [r.user for r in TourRegistration.objects.filter(tour=t, status=TourRegistration.Status.REGISTERED)
                  .select_related('user')]
         ctx = tour_context(t, url=link(f'/ture/{t.pk}'), equipment=t.required_equipment[:300])
@@ -45,7 +45,7 @@ def schedule_due(now=None):
 
     # upozorenje adminu: tura nema vodiča 3 dana prije polaska
     no_guide = (Tour.objects.filter(status__in=active, start_at__gt=now, start_at__lte=now + NO_GUIDE_WARNING_BEFORE)
-                .exclude(guide_assignments__status=TourGuide.Status.APPROVED).select_related('club'))
+                .exclude(guide_assignments__status=TourGuide.Status.APPROVED).filter(club__isnull=False).select_related('club'))
     for t in no_guide:
         ctx = tour_context(t, url=link(f'/upravljanje/{t.club_id}/ture/{t.pk}'))
         count += _once(f'bez_vodica:{t.pk}', club_admin_users(t.club), 'drustvo', 'tura_bez_vodica_upozorenje', ctx,

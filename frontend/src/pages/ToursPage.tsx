@@ -84,9 +84,12 @@ export function ToursPage() {
 
           <div className="filter-row">
             <label className="field">
-              <span className="field-label">Društvo</span>
-              <select className="input" value={filters.club ?? ''} onChange={(e) => update({ club: e.target.value || undefined })}>
-                <option value="">Sva društva</option>
+              <span className="field-label">Društvo / vodič</span>
+              <select className="input" value={filters.host === 'samostalni' ? 'samostalni' : filters.club ?? ''}
+                onChange={(e) => (e.target.value === 'samostalni' ? update({ host: 'samostalni', club: undefined })
+                  : update({ club: e.target.value || undefined, host: undefined }))}>
+                <option value="">Sva društva i vodiči</option>
+                <option value="samostalni">Samostalni vodiči</option>
                 {options.data?.clubs.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
               </select>
             </label>

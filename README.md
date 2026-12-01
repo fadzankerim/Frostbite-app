@@ -183,7 +183,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | POST | `/api/auth/register/` | `{"email", "firstName", "lastName", "phone", "password", "passwordConfirm"}` → 201 |
 | POST | `/api/auth/password-reset/` | `{"email"}` → uvijek isti odgovor; ako aktivan nalog postoji, 8-cifreni kod stiže emailom (503 bez EMAIL_HOST u produkciji) |
 | POST | `/api/auth/password-reset/confirm/` | `{"email", "code", "password", "passwordConfirm"}`; kod važi 15 min, 5 pokušaja, najviše 3 koda na sat; sistemski admin i blokiran nalog ne mogu |
-| GET | `/api/tours/` | javne ture (`?q, difficulty, club, date_from, date_to`; neispravan filter → 400) |
+| GET | `/api/tours/` | javne ture društava i odobrenih samostalnih vodiča (`?q, difficulty, club, host=drustva|samostalni, date_from, date_to`; neispravan filter → 400); `club` je `{id, name}` domaćina (id null za samostalnog vodiča), `organizer` je osoba ili null |
 | GET | `/api/tours/<id>/` | detalji javne ture (ruta, vodiči samo imenom, vlastita prijava) |
 | GET | `/api/tours/<id>/gpx/` | ruta javne ture kao GPX datoteka |
 | GET | `/api/tours/<id>/weather/` | prognoza za termin i polaznu tačku javne ture (MET Norway, keš na serveru; `available` ili `reason`: `no_location`, `past`, `later`, `unavailable`) |
@@ -212,6 +212,7 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET, PUT | `/api/me/privacy/` | `{"profilePublic", "locked"}`: da li prijavljeni korisnici vide moj profil (zadano da; skriven = anoniman „Planinar“; vodič ne može sakriti profil, `locked`) |
 | GET, PUT | `/api/me/about/` | „O meni“ na javnom profilu: `{bio (500), city (80), social {instagram, facebook, strava, website}, showClubs}`; samo provjereni https linkovi |
 | GET, POST, PUT | `/api/organizer/profile/` | samostalni vodič: moj zahtjev/status (`null` bez zahtjeva), novi zahtjev (licenca, izdavalac, iskustvo, regije, opis, način plaćanja; ponovo tek nakon odbijanja), izmjena kad je odobren (licenca zaključana) · planinar |
+| GET, POST | `/api/organizer/tours/` | ture samostalnog vodiča (isti oblik kao `/api/manage/<c>/tours/`; nova tura je NACRT, organizator je njen odobreni vodič, bez „samo za članove“); isto i `tours/<id>/`, `transition/`, `weather/`, `share/`, `calendar/`, `route-stats/`, `trails/` · odobren organizator |
 | GET | `/api/tours/<id>/participants/` | ko ide na turu: samo za planinare s aktivnom prijavom na istu turu i vodiča ture, inače 404; ime s inicijalom, avatar (`profiles/people.py`) |
 | GET | `/api/hikers/<id>/` | profil korisnika: nivo, bedževi, statistika, regije, održane ture (mjesec, polazna tačka), „O meni“, društva (vodič/admin uvijek, članstva uz `showClubs`), godina po mjesecima, najviše tačke, nedavno i zajedničke ture; vidi ga svaki prijavljeni korisnik (vodič uvijek), skriven profil 404. Gdje god API vraća osobu, uz ime je i `person` `{id, name, avatar}` (`id` null kad profil nije dostupan) |
 | GET, PUT | `/api/me/profile/` | vlastiti profil (email, uloge i status se ne mogu mijenjati) |
@@ -411,7 +412,7 @@ cd frontend && npx playwright show-report e2e-report    # izvještaj s tragovima
 | `auth.spec.ts` | generička poruka greške, zaključavanje naloga, registracija bez otkrivanja naloga, odjava gasi sesiju, promjena lozinke gasi ostale sesije, `?next=` ne vodi na drugi domen |
 | `security.spec.ts` | HTTP→HTTPS, sigurnosna zaglavlja (bez duplikata), kolačići, CSRF i Origin, samo JSON, prava po ulogama, IDOR (404), nacrt nije javan, sistemski admin ne vidi lične podatke, nema source mapa ni skrivenih datoteka |
 | `hiker.spec.ts`, `guide.spec.ts`, `admin.spec.ts`, `system.spec.ts` | glavni tokovi svake uloge u pregledaču i zabranjene stranice za tu ulogu |
-| `organizer.spec.ts` | samostalni vodič: zahtjev s greškama uz polja, odobrenje kod sistemskog admina, uloga organizatora |
+| `organizer.spec.ts` | samostalni vodič: zahtjev s greškama uz polja, odobrenje kod sistemskog admina, vlastita tura (nacrt → objava, oznaka i filter „Samostalni vodiči“), prijava planinara i način plaćanja |
 | `calendar.spec.ts` | kalendar vodiča i društva: prikazi Dan/Sedmica/Mjesec/Lista u URL-u, detalji ture u bočnom panelu, otvaranje učesnika, prijava za vođenje, filteri, pristup tuđem društvu |
 | `checkin.spec.ts` | QR kod za prisustvo s lažnom kamerom (Chromium čita y4m video s kodom planinara); `Permissions-Policy` dozvoljava kameru samo vlastitom originu |
 

@@ -41,7 +41,7 @@ def export_data(user):
             'nacinPlacanja': g.payment_info, 'zahtjev': _dt(g.created_at), 'odluka': _dt(g.decided_at),
         } for g in GuideProfile.objects.filter(user=user)), None),
         'prijaveNaTure': [{
-            'tura': r.tour.name, 'drustvo': r.tour.club.name, 'polazak': _dt(r.tour.start_at),
+            'tura': r.tour.name, 'drustvo': r.tour.host_name, 'polazak': _dt(r.tour.start_at),
             'status': r.get_status_display(), 'prisustvo': r.get_attendance_display() if r.attendance else None,
             'izvor': r.source or None, 'prijavljeno': _dt(r.created_at),
         } for r in regs],

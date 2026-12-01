@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 
 import { GuestOnly, RequireAuth, RequireHiker, RequireRole } from './components/guards';
 import { Layout } from './components/Layout';
@@ -48,6 +48,7 @@ const ManageTourShare = page(manageShare, 'ManageTourShare');
 const SystemAuditTab = page(system, 'SystemAuditTab');
 const OrganizerRequestPage = page(organizer, 'OrganizerRequestPage');
 const SystemOrganizersTab = page(organizer, 'SystemOrganizersTab');
+const OrganizerLayout = page(organizer, 'OrganizerLayout');
 const SystemClubsTab = page(system, 'SystemClubsTab');
 const SystemDashboardTab = page(system, 'SystemDashboardTab');
 const SystemLayout = page(system, 'SystemLayout');
@@ -106,6 +107,19 @@ export const router = createBrowserRouter(
         { path: 'moje-prijave', element: <RequireHiker><MyRegistrationsPage /></RequireHiker> },
         { path: 'moja-clanstva', element: <RequireHiker><MyMembershipsPage /></RequireHiker> },
         { path: 'vodic/samostalno', element: <RequireHiker><OrganizerRequestPage /></RequireHiker> },
+        {
+          path: 'organizator',
+          element: <RequireRole role="organizer"><OrganizerLayout /></RequireRole>,
+          children: [
+            { index: true, element: <Navigate to="ture" replace /> },
+            { path: 'ture', element: <ManageToursTab /> },
+            { path: 'kalendar', element: <ManageCalendarTab /> },
+            { path: 'ture/nova', element: <ManageTourCreate /> },
+            { path: 'ture/:tourId', element: <ManageTourDetail /> },
+            { path: 'ture/:tourId/uredi', element: <ManageTourEdit /> },
+            { path: 'ture/:tourId/podijeli', element: <ManageTourShare /> },
+          ],
+        },
         { path: 'vodic', element: <RequireRole role="guide"><GuideDashboardPage /></RequireRole> },
         { path: 'vodic/kalendar', element: <RequireRole role="guide"><GuideCalendarPage /></RequireRole> },
         { path: 'vodic/ture/:id', element: <RequireRole role="guide"><GuideTourPage /></RequireRole> },

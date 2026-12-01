@@ -4,8 +4,8 @@ from datetime import timedelta
 from django.db.models import Count, F, Q
 from django.utils import timezone
 
-from clubs.models import Club
 
+from .hosts import visible_host
 from .models import Tour, TourRegistration
 
 SELECTION_KEY = 'tour_selection'
@@ -16,9 +16,9 @@ def public_tours():
     """Ture vidljive javnosti (politika 4.4): OBJAVLJENE, odobrenog društva, polazak u narednih 30 dana."""
     now = timezone.now()
     return (Tour.objects
-            .filter(status=Tour.Status.PUBLISHED, club__status=Club.Status.APPROVED,
+            .filter(visible_host(), status=Tour.Status.PUBLISHED,
                     start_at__gte=now, start_at__lte=now + timedelta(days=30))
-            .select_related('club')
+            .select_related('club', 'organizer')
             .annotate(taken=Count('registrations', filter=Q(registrations__status=TourRegistration.Status.REGISTERED)))
             .annotate(free_spots=F('max_participants') - F('taken')))
 

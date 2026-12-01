@@ -1,11 +1,15 @@
 """API samostalnih vodiča: /api/organizer/ (vlastiti zahtjev i profil) i /api/system/organizers/
 (odluke sistemskog admina). Sistemski admin ne može biti organizator."""
 from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
+from accounts.permissions import is_organizer
 from frostbite.api import ApiView, IsHiker
+from panel import api_club
 from panel.api_system import SystemView
 from profiles import people
+from social import api as social_api
 
 from . import service as svc
 
@@ -92,3 +96,53 @@ class OrganizerDecideView(SystemView):
         except svc.OrganizerError as e:
             return _errors(e)
         return Response({**_row(gp, request.user), 'detail': f'{gp.user.get_full_name()}: {gp.get_status_display().lower()}.'})
+
+
+# --- ture organizatora (P34): isti view-ovi kao za društvo, opseg je sam organizator -------
+
+
+class OrganizerScope:
+    """Umjesto društva iz URL-a, opseg (`self.club`) je prijavljeni odobren organizator.
+    Tuđa tura i tura društva daju 404 (club_service.scope_tours)."""
+
+    def initial(self, request, *args, **kwargs):
+        ApiView.initial(self, request, *args, **kwargs)
+        if not is_organizer(request.user):
+            raise PermissionDenied('Ova radnja nije dozvoljena.')
+        self.club = request.user
+
+
+class ToursView(OrganizerScope, api_club.ToursView):
+    pass
+
+
+class TourView(OrganizerScope, api_club.TourView):
+    pass
+
+
+class TourTransitionView(OrganizerScope, api_club.TourTransitionView):
+    pass
+
+
+class TourWeatherView(OrganizerScope, api_club.TourWeatherView):
+    pass
+
+
+class CalendarView(OrganizerScope, api_club.CalendarView):
+    pass
+
+
+class RouteStatsView(OrganizerScope, api_club.RouteStatsView):
+    pass
+
+
+class TrailsView(OrganizerScope, api_club.TrailsView):
+    pass
+
+
+class TrailView(OrganizerScope, api_club.TrailView):
+    pass
+
+
+class TourShareView(OrganizerScope, social_api.TourShareView):
+    pass

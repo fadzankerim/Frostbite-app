@@ -52,7 +52,7 @@ class MyRegistrationsView(ApiView):
                 'attendance': r.get_attendance_display() if r.attendance else None,
                 'tour': {
                     'id': t.pk, 'name': t.name, 'startAt': t.start_at.isoformat(),
-                    'club': {'id': t.club_id, 'name': t.club.name},
+                    'club': {'id': t.club_id, 'name': t.host_name},
                     'difficulty': {'code': t.difficulty, 'label': t.get_difficulty_display()},
                     'cancelled': t.status == Tour.Status.CANCELLED,
                     'public': t.pk in public_ids,

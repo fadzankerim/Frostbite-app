@@ -64,7 +64,10 @@ export type ClubProfile = {
   social: Record<SocialNetwork, string>;
 };
 
-const base = (clubId: number) => `/api/manage/${clubId}`;
+/** Opseg panela: društvo (id > 0) ili samostalni vodič (ORGANIZER, P34). Isti ekrani i endpointi. */
+export const ORGANIZER = 0;
+export const apiBase = (clubId: number) => (clubId === ORGANIZER ? '/api/organizer' : `/api/manage/${clubId}`);
+const base = apiBase;
 const k = (clubId: number, ...rest: (string | number)[]) => ['manage', clubId, ...rest] as const;
 
 export function useManagedClubs() {

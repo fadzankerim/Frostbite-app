@@ -128,6 +128,7 @@ function Header() {
             <NavLink to="/ture" className="nav-link">Ture</NavLink>
             <NavLink to="/drustva" className="nav-link">Društva</NavLink>
             {user?.roles.guide && <NavLink to="/vodic" className="nav-link">Vođenje</NavLink>}
+            {user?.roles.organizer && <NavLink to="/organizator" className="nav-link">Moje ture</NavLink>}
             {user?.roles.clubAdmin && <NavLink to="/upravljanje" className="nav-link">Upravljanje</NavLink>}
             {user?.roles.systemAdmin && <NavLink to="/sistem" className="nav-link">Sistem</NavLink>}
             {!user?.roles.systemAdmin && <SelectionLink />}

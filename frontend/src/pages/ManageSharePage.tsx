@@ -16,7 +16,7 @@ import { formatLong } from '../lib/format';
 import { keyToIndex } from '../lib/nav';
 import { charCount, shareHref } from '../lib/share';
 import { CARD_FORMATS, renderCard, type CardFormat } from '../lib/shareCard';
-import { useClub } from './ManagePages';
+import { useClub, usePanelBase } from './ManagePages';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
 import './share.css';
@@ -217,12 +217,13 @@ function ShareTexts({ kit }: { kit: ShareKit }) {
 
 export function ManageTourShare() {
   const club = useClub();
+  const base = usePanelBase();
   const { tourId } = useParams();
   const id = parseId(tourId);
   const kit = useTourShare(club.id, id);
   if (id === null) return <NotFoundPage />;
   if (kit.isPending) return <Loading label="Pripremam objavu" />;
-  const back = <Link to={`/upravljanje/${club.id}/ture/${id}`} className="back label-mono">← Tura</Link>;
+  const back = <Link to={`${base}/ture/${id}`} className="back label-mono">← Tura</Link>;
   if (kit.isError) {
     if (kit.error instanceof ApiError && kit.error.status === 404) return <NotFoundPage />;
     return (

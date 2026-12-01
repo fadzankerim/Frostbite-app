@@ -76,3 +76,4 @@
 @media (prefers-reduced-motion: reduce) {
   .trace-line { animation: none; stroke-dashoffset: 0; stroke-dasharray: none; }
 }
+.tag-fun { border-color: var(--fun-ink); background: var(--fun-sun); color: var(--fun-ink); }

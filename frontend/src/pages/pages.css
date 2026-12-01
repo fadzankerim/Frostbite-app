@@ -550,3 +550,7 @@ a.mini-row:hover { border-color: var(--fun-ink); }
 
 /* forma ture: prijedlog opreme (P23) */
 .equipment-suggest { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+/* način plaćanja samostalnog vodiča (P34): vidi ga samo prijavljeni učesnik */
+.payment-info { display: grid; gap: 4px; margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--paper-2); }
+.payment-info p { margin: 0; white-space: pre-line; }

@@ -15,10 +15,10 @@ from django.utils import timezone
 from accounts.permissions import guide_clubs
 from audit.log import audit
 from badges import rules as badge_events
-from badges.rules import club_admin_users
 from badges.services import notify as notify_badges
 from notifications import events as notifications
 from tours import checkin
+from tours.hosts import managers
 from tours.models import Tour, TourGuide, TourRegistration, TourReport
 
 from .forms import ReportForm
@@ -35,11 +35,12 @@ class GuideError(Exception):
 
 
 def led_tours(user):
-    """Ture na kojima je korisnik ODOBREN vodič, u društvima u kojima je aktivan vodič."""
+    """Ture na kojima je korisnik ODOBREN vodič, u društvima u kojima je aktivan vodič, i vlastite
+    ture samostalnog vodiča (organizator je uvijek odobren vodič svoje ture, P34)."""
     return Tour.objects.filter(
+        Q(club__in=guide_clubs(user)) | Q(club__isnull=True, organizer=user),
         guide_assignments__user=user, guide_assignments__status=TourGuide.Status.APPROVED,
-        club__in=guide_clubs(user),
-    ).select_related('club').distinct()
+    ).select_related('club', 'organizer').distinct()
 
 
 def get_led_tour(user, pk, lock=False):
@@ -64,7 +65,7 @@ def open_tours(user):
     return (Tour.objects
             .filter(club__in=guide_clubs(user), start_at__gt=timezone.now(), status__in=OPEN_STATUSES)
             .annotate(has_guide=Exists(has_approved), applied=Exists(my_app))
-            .filter(has_guide=False).select_related('club').order_by('start_at'))
+            .filter(has_guide=False).select_related('club', 'organizer').order_by('start_at'))
 
 
 def my_tours(user):
@@ -174,7 +175,7 @@ def save_attendance(request, pk, present_ids):
     audit(request, 'TURA_PRISUSTVO', 'tour', tour.pk, details=f'prisutno={count}')
     present = [r.user for r in TourRegistration.objects.filter(
         tour=tour, attendance=TourRegistration.Attendance.PRESENT).select_related('user')]
-    notify_badges(badge_events.ATTENDANCE, [*present, *club_admin_users(tour.club)])
+    notify_badges(badge_events.ATTENDANCE, [*present, *managers(tour)])
     return count
 
 
@@ -203,7 +204,7 @@ def check_in(request, pk, code):
             reg.save(update_fields=['attendance', 'updated_at'])
     if not already:
         audit(request, 'TURA_PRISUSTVO_QR', 'tour_registration', reg.pk, details=f'tura={tour.pk}')
-        notify_badges(badge_events.ATTENDANCE, [reg.user, *club_admin_users(tour.club)])
+        notify_badges(badge_events.ATTENDANCE, [reg.user, *managers(tour)])
     return reg, already
 
 

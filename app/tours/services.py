@@ -9,11 +9,11 @@ from django.utils import timezone
 
 from audit.log import audit
 from badges import rules as badge_events
-from badges.rules import club_admin_users
 from badges.services import notify as notify_badges
 from notifications import events as notifications
-from clubs.models import Club, ClubMembership
+from clubs.models import ClubMembership
 
+from .hosts import managers, visible_host
 from .models import Tour, TourGuide, TourRegistration
 from .sources import clean_source
 
@@ -45,12 +45,12 @@ def register(request, tour_id, source=''):
 
     with transaction.atomic():
         tour = (Tour.objects.select_for_update()
-                .filter(pk=tour_id, club__status=Club.Status.APPROVED).first())
+                .filter(visible_host(), pk=tour_id).first())
         if tour is None or tour.status != Tour.Status.PUBLISHED:
             raise RegistrationError('Prijave na ovu turu nisu otvorene.')
         if timezone.now() >= tour.registration_deadline:
             raise RegistrationError('Rok za prijavu je istekao.')
-        if tour.members_only and not has_valid_membership(user, tour.club):
+        if tour.members_only and tour.club_id is not None and not has_valid_membership(user, tour.club):
             raise RegistrationError('Tura je samo za članove društva sa važećim članstvom.')
         if TourGuide.objects.filter(tour=tour, user=user, status=TourGuide.Status.APPROVED).exists():
             raise RegistrationError('Vodič se ne može prijaviti kao učesnik ture koju vodi.')
@@ -67,7 +67,7 @@ def register(request, tour_id, source=''):
         notifications.registration_created(reg)
 
     audit(request, 'TURA_PRIJAVA', 'tour_registration', reg.pk, details=f'tura={tour.pk} status={status}')
-    notify_badges(badge_events.REGISTRATION, [user, *club_admin_users(tour.club)])
+    notify_badges(badge_events.REGISTRATION, [user, *managers(tour)])
     return reg
 
 
@@ -102,5 +102,5 @@ def cancel(request, registration_id):
     if promoted:
         audit(request, 'TURA_SA_LISTE_CEKANJA', 'tour_registration', promoted.pk, user=promoted.user,
               details=f'tura={tour.pk}')
-        notify_badges(badge_events.REGISTRATION, club_admin_users(tour.club))
+        notify_badges(badge_events.REGISTRATION, managers(tour))
     return reg

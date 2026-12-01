@@ -43,7 +43,7 @@ def tour_ics(tour, now=None):
     url = f'{base}/ture/{tour.pk}'
     end = tour.start_at + timedelta(hours=float(tour.duration_h or 1) or 1)
     desc = '\n'.join(filter(None, [
-        f'Društvo: {tour.club.name}',
+        f'Društvo: {tour.club.name}' if tour.club_id else f'Vodič: {tour.host_name}',
         f'Težina: {tour.get_difficulty_display()} · {tour.length_km} km · uspon {tour.elevation_gain_m} m',
         f'Okupljanje: {tour.meeting_point}',
         f'Potrebna oprema: {tour.required_equipment}' if tour.required_equipment else '',

@@ -104,7 +104,7 @@ class Facts:
 def facts(tour):
     stats = f'{_num(tour.length_km)} km · uspon {_num(tour.elevation_gain_m)} m · oko {_num(tour.duration_h)} h'
     return Facts(
-        name=clean(tour.name), club=clean(tour.club.name), region=clean(tour.region),
+        name=clean(tour.name), club=clean(tour.host_name), region=clean(tour.region),
         date=when(tour.start_at), deadline=when(tour.registration_deadline),
         meeting=clean(tour.meeting_point), difficulty=tour.get_difficulty_display().lower(),
         stats=stats, price=price_text(tour.price), members_only=tour.members_only,

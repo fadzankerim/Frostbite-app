@@ -43,7 +43,10 @@ class Tour(models.Model):
         HARD = 'TESKA', 'Teška'
         VERY_HARD = 'VRLO_TESKA', 'Vrlo teška'
 
-    club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name='tours')
+    # domaćin ture: društvo ILI samostalni vodič (organizer, P34) - tačno jedno od ta dva
+    club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name='tours', null=True, blank=True)
+    organizer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='organized_tours',
+                                  null=True, blank=True)
     name = models.CharField('naziv', max_length=150)
     description = models.TextField('opis', max_length=4000, blank=True)
     region = models.CharField('regija', max_length=80, blank=True)
@@ -77,10 +80,26 @@ class Tour(models.Model):
             models.CheckConstraint(condition=Q(max_participants__gte=1), name='tour_max_participants_pos'),
             models.CheckConstraint(condition=Q(price__gte=0), name='tour_price_nonneg'),
             models.CheckConstraint(condition=Q(registration_deadline__lte=F('start_at')), name='tour_deadline_before_start'),
+            models.CheckConstraint(condition=(Q(club__isnull=False, organizer__isnull=True)
+                                              | Q(club__isnull=True, organizer__isnull=False)), name='tour_one_host'),
         ]
 
     def __str__(self):
         return self.name
+
+    @property
+    def is_solo(self):
+        """Tura samostalnog vodiča (bez društva)."""
+        return self.club_id is None
+
+    @property
+    def host_name(self):
+        """Naziv društva, ili ime organizatora u obliku „Ime P.“ (kao na javnom profilu)."""
+        if self.club_id is not None:
+            return self.club.name
+        u = self.organizer
+        last = u.last_name.strip()
+        return f'{u.first_name.strip()} {last[0]}.' if last else u.first_name.strip()
 
 
 class TourGuide(models.Model):

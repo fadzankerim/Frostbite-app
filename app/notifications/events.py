@@ -18,6 +18,7 @@ from django.utils import timezone
 from accounts.models import User
 from badges.rules import club_admin_users
 from clubs.models import ClubGuide, ClubMembership
+from tours.hosts import manage_path, managers
 from tours.models import TourGuide, TourRegistration
 
 from .models import Outbox
@@ -79,8 +80,7 @@ def registration_created(reg):
     if reg.status == R.REGISTERED:
         _participants_change(reg, 'Prijava')
         if _registered(tour) >= tour.max_participants:
-            notify(club_admin_users(tour.club), 'drustvo', 'tura_popunjena',
-                   tour_context(tour, url=link(f'/upravljanje/{tour.club_id}/ture/{tour.pk}')))
+            notify(managers(tour), 'drustvo', 'tura_popunjena', tour_context(tour, url=link(manage_path(tour))))
 
 
 @safe
@@ -95,6 +95,8 @@ def registration_cancelled(reg, was_registered, promoted):
 @safe
 def tour_published(tour):
     ctx = tour_context(tour, url=link(f'/ture/{tour.pk}'))
+    if tour.club_id is None:            # tura samostalnog vodiča: nema članova ni vodiča društva
+        return
     notify(_valid_members(tour.club), 'nove_ture', 'nova_tura', ctx)
     if not TourGuide.objects.filter(tour=tour, status=TourGuide.Status.APPROVED).exists():
         guides = [g.user for g in ClubGuide.objects.filter(club=tour.club, is_active=True, user__is_active=True)
@@ -142,8 +144,8 @@ def membership_decided(m):
 @safe
 def guide_applied(tg):
     tour = tg.tour
-    notify(club_admin_users(tour.club), 'drustvo', 'vodic_prijava',
-           tour_context(tour, name=tg.user.get_full_name(), url=link(f'/upravljanje/{tour.club_id}/ture/{tour.pk}')))
+    notify(managers(tour), 'drustvo', 'vodic_prijava',
+           tour_context(tour, name=tg.user.get_full_name(), url=link(manage_path(tour))))
 
 
 @safe

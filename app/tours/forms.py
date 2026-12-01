@@ -14,6 +14,8 @@ class TourSearchForm(forms.Form):
                                    choices=[('', 'Sve težine')] + list(Tour.Difficulty.choices))
     club = forms.ModelChoiceField(label='Društvo', required=False, empty_label='Sva društva',
                                   queryset=Club.objects.filter(status=Club.Status.APPROVED))
+    host = forms.ChoiceField(label='Domaćin', required=False,
+                             choices=[('', 'Svi'), ('drustva', 'Društva'), ('samostalni', 'Samostalni vodiči')])
     date_from = forms.DateField(label='Od', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
     date_to = forms.DateField(label='Do', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
 
@@ -27,6 +29,10 @@ class TourSearchForm(forms.Form):
             qs = qs.filter(difficulty=d['difficulty'])
         if d['club']:
             qs = qs.filter(club=d['club'])
+        if d.get('host') == 'samostalni':
+            qs = qs.filter(club__isnull=True)
+        elif d.get('host') == 'drustva':
+            qs = qs.filter(club__isnull=False)
         if d['date_from']:
             qs = qs.filter(start_at__date__gte=d['date_from'])
         if d['date_to']:

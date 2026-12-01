@@ -16,11 +16,11 @@ from django.utils import timezone
 from accounts.models import User
 from audit.log import audit
 from badges import rules as badge_events
-from badges.rules import club_admin_users
 from badges.services import notify as notify_badges
 from notifications import events as notifications
 from terrain import services as terrain
-from clubs.models import ClubGuide, ClubMembership
+from clubs.models import Club, ClubGuide, ClubMembership
+from tours.hosts import managers
 from tours.models import Tour, TourGuide, TourRegistration
 
 from .charts import MONTHS, last_months
@@ -41,8 +41,15 @@ class ClubError(Exception):
     pass
 
 
-def club_tour(club, pk, lock=False):
-    qs = Tour.objects.filter(club=club)
+def scope_tours(scope):
+    """Ture opsega: društva (Club) ili samostalnog vodiča (User, P34). Isti tok za oboje."""
+    if isinstance(scope, Club):
+        return Tour.objects.filter(club=scope)
+    return Tour.objects.filter(club__isnull=True, organizer=scope)
+
+
+def club_tour(scope, pk, lock=False):
+    qs = scope_tours(scope)
     if lock:
         qs = qs.select_for_update()
     return get_object_or_404(qs, pk=pk)
@@ -104,7 +111,7 @@ def dashboard(club):
 
 def tours_overview(club):
     """Sve ture društva sa brojem prijavljenih, liste čekanja i prijava vodiča (F23, F24, F27)."""
-    tours = (Tour.objects.filter(club=club)
+    tours = (scope_tours(club)
              .annotate(taken=Count('registrations', filter=Q(registrations__status=TourRegistration.Status.REGISTERED)),
                        waiting=Count('registrations', filter=Q(registrations__status=TourRegistration.Status.WAITLIST)),
                        guide_apps=Count('guide_assignments', filter=Q(guide_assignments__status=TourGuide.Status.APPLIED)))
@@ -117,7 +124,7 @@ def calendar(club, year, month):
     """Kalendar društva za jedan mjesec: sve ture (i nacrti i otkazane) sa popunjenošću i vodičima."""
     start, end = month_range(year, month)
     approved = TourGuide.objects.filter(status=TourGuide.Status.APPROVED).select_related('user')
-    return list(Tour.objects.filter(club=club, start_at__gte=start, start_at__lt=end)
+    return list(scope_tours(club).filter(start_at__gte=start, start_at__lt=end)
                 .annotate(taken=Count('registrations', filter=Q(registrations__status=TourRegistration.Status.REGISTERED), distinct=True),
                           waiting=Count('registrations', filter=Q(registrations__status=TourRegistration.Status.WAITLIST), distinct=True),
                           guide_apps=Count('guide_assignments', filter=Q(guide_assignments__status=TourGuide.Status.APPLIED), distinct=True))
@@ -159,11 +166,20 @@ def remove_guide(request, club, pk):
 
 
 # --- F23, F24 ture -------------------------------------------------------------------
-def create_tour(request, club, form):
+def create_tour(request, scope, form):
+    """Nova tura (uvijek NACRT). Tura samostalnog vodiča: on je organizator i odobreni vodič, bez
+    ograničenja na članove (nema društva)."""
     tour = form.save(commit=False)
-    tour.club, tour.created_by, tour.status = club, request.user, Tour.Status.DRAFT
+    tour.created_by, tour.status = request.user, Tour.Status.DRAFT
+    if isinstance(scope, Club):
+        tour.club = scope
+    else:
+        tour.club, tour.organizer, tour.members_only = None, scope, False
     terrain.refresh(tour, save=False)
-    tour.save()
+    with transaction.atomic():
+        tour.save()
+        if tour.organizer_id:
+            TourGuide.objects.create(tour=tour, user=scope, status=TourGuide.Status.APPROVED, decided_at=timezone.now())
     audit(request, 'TURA_KREIRANA', 'tour', tour.pk)
     return tour
 
@@ -173,12 +189,14 @@ def ensure_editable(tour):
         raise ClubError('Održane i otkazane ture se ne mogu mijenjati.')
 
 
-def edit_tour(request, club, pk, form):
+def edit_tour(request, scope, pk, form):
     with transaction.atomic():
-        locked = club_tour(club, pk, lock=True)
+        locked = club_tour(scope, pk, lock=True)
         if locked.status not in EDITABLE:
             raise ClubError('Tura je u međuvremenu promijenila status.')
         tour = form.save(commit=False)
+        if tour.club_id is None:
+            tour.members_only = False
         if tour.route != locked.route or not locked.terrain:      # visine samo kad se ruta promijeni
             terrain.refresh(tour, save=False)
         else:
@@ -189,13 +207,13 @@ def edit_tour(request, club, pk, form):
     audit(request, 'TURA_IZMJENA', 'tour', pk)
 
 
-def transition(request, club, pk, action):
+def transition(request, scope, pk, action):
     """F24 (objava, otkazivanje) i F18 (zatvaranje prijava). Nepoznata akcija = 404."""
     if action not in TRANSITIONS:
         raise Http404
     allowed, new, audit_action, msg = TRANSITIONS[action]
     with transaction.atomic():
-        tour = club_tour(club, pk, lock=True)
+        tour = club_tour(scope, pk, lock=True)
         if tour.status not in allowed:
             raise ClubError('Ova promjena statusa nije dozvoljena.')
         if action == 'publish' and tour.registration_deadline <= timezone.now():
@@ -208,7 +226,7 @@ def transition(request, club, pk, action):
             notifications.tour_cancelled(tour)
     audit(request, audit_action, 'tour', tour.pk)
     if action == 'publish':
-        notify_badges(badge_events.PUBLISH, club_admin_users(club))
+        notify_badges(badge_events.PUBLISH, managers(tour))
     return msg
 
 
@@ -216,9 +234,9 @@ def available_transitions(tour):
     return [a for a, (allowed, *_rest) in TRANSITIONS.items() if tour.status in allowed]
 
 
-def tour_detail(club, pk):
+def tour_detail(scope, pk):
     """F25 (prijave vodiča) i F27 (prijave na turu: ime, prezime, status - BEZ ličnih podataka)."""
-    tour = club_tour(club, pk)
+    tour = club_tour(scope, pk)
     regs = (TourRegistration.objects.filter(tour=tour).select_related('user')
             .only('status', 'attendance', 'created_at', 'user__first_name', 'user__last_name')
             .order_by('status', 'created_at'))
@@ -227,8 +245,8 @@ def tour_detail(club, pk):
     participant_ids = TourRegistration.objects.filter(tour=tour).exclude(
         status=TourRegistration.Status.CANCELLED).values_list('user_id', flat=True)
     assignable = []
-    if tour.status in EDITABLE and tour.start_at > timezone.now():
-        assignable = (ClubGuide.objects.filter(club=club, is_active=True).exclude(user_id__in=approved_ids)
+    if isinstance(scope, Club) and tour.status in EDITABLE and tour.start_at > timezone.now():
+        assignable = (ClubGuide.objects.filter(club=scope, is_active=True).exclude(user_id__in=approved_ids)
                       .exclude(user_id__in=participant_ids).select_related('user').order_by('user__last_name'))
     return tour, regs, apps, assignable
 

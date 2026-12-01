@@ -9,7 +9,7 @@ import { Frosti } from '../components/Frosti';
 import { AltitudeTicker } from '../components/AltitudeTicker';
 import { Notice } from '../components/forms';
 import { Loading } from '../components/guards';
-import { PeopleList } from '../components/PersonLink';
+import { PeopleList, PersonLink } from '../components/PersonLink';
 import { SceneArt } from '../components/SceneArt';
 import { ShareTour } from '../components/ShareTour';
 import { ElevationProfile } from '../components/ElevationProfile';
@@ -124,12 +124,14 @@ export function TourDetailPage() {
         <div className="detail-badges">
           <DifficultyBadge code={t.difficulty.code} label={t.difficulty.label} />
           {t.membersOnly && <span className="label-mono tag">Samo za članove</span>}
+          {t.organizer && <span className="label-mono tag tag-fun">Samostalni vodič</span>}
           {left && <span className="label-mono tag tag-accent">Polazak za {left}</span>}
           <FitTag tourId={t.id} />
         </div>
         <h1 className="detail-title">{t.name}</h1>
         <p className="muted">
-          <Link className="link" to={`/drustva/${t.club.id}`}>{t.club.name}</Link>
+          {t.organizer ? <PersonLink person={t.organizer} size={24} />
+            : <Link className="link" to={`/drustva/${t.club.id}`}>{t.club.name}</Link>}
           {t.region ? ` · ${t.region}` : ''}
         </p>
       </header>
@@ -202,6 +204,13 @@ export function TourDetailPage() {
               <div><dt className="label-mono">Vodič</dt><dd>{t.guidePeople.length ? <PeopleList people={t.guidePeople} /> : 'Još nije određen'}</dd></div>
             </dl>
             <SpotsBar free={t.freeSpots} max={t.maxParticipants} />
+            {t.paymentInfo && (
+              <div className="payment-info">
+                <span className="label-mono">Plaćanje vodiču</span>
+                <p>{t.paymentInfo}</p>
+                <span className="field-hint">Plaća se direktno vodiču, ne kroz aplikaciju.</span>
+              </div>
+            )}
 
             <RegisterPanel t={t} />
           </div>

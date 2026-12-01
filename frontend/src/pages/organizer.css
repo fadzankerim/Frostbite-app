@@ -30,3 +30,4 @@
   .org-facts { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .org-steps li.is-now .org-step-num { animation: none; } }
+.org-head-link { margin-left: auto; align-self: center; }

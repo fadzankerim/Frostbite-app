@@ -69,7 +69,7 @@ def _depart(value, tour):
 
 def _tour_for(user, tour_pk):
     """Tura na kojoj je korisnik suučesnik ili vodič, prije kraja; inače 404."""
-    tour = Tour.objects.select_related('club').filter(pk=tour_pk).first()
+    tour = Tour.objects.select_related('club', 'organizer').filter(pk=tour_pk).first()
     if tour is None or not can_see_participants(user, tour) or tour_end(tour) + KEEP_AFTER < timezone.now():
         raise Http404
     return tour

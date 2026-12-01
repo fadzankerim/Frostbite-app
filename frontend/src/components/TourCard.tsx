@@ -95,6 +95,7 @@ export function TourCard({ tour, onHover, index = 0 }: Props) {
           <div className="tour-card-top">
             <DifficultyBadge code={tour.difficulty.code} label={tour.difficulty.label} />
             {tour.membersOnly && <span className="label-mono tag">Samo članovi</span>}
+            {tour.organizer && <span className="label-mono tag tag-fun">Samostalni vodič</span>}
             <FitTag tourId={tour.id} />
           </div>
           <h3 className="tour-card-title">{tour.name}</h3>

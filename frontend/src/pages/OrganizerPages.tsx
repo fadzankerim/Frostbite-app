@@ -1,18 +1,22 @@
 // Samostalni vodič (P33): zahtjev s licencom i iskustvom (/vodic/samostalno) i odluke sistemskog
 // admina (/sistem/vodici). Tek odobren vodič organizuje vlastite ture; plaćanje je van aplikacije.
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 
+import { useMe } from '../api/auth';
 import { ApiError } from '../api/client';
+import { ORGANIZER } from '../api/manage';
 import {
   useDecideOrganizer, useEditOrganizer, useMyOrganizer, useOrganizerRequests, useSubmitOrganizer,
   type OrganizerAction, type OrganizerInput, type OrganizerProfile, type OrganizerRow,
 } from '../api/organizer';
+import { AvatarArt } from '../components/AvatarArt';
 import { Field, Notice, SubmitButton } from '../components/forms';
 import { Frosti } from '../components/Frosti';
 import { Loading } from '../components/guards';
 import { PersonLink } from '../components/PersonLink';
 import { formatLong } from '../lib/format';
+import type { Ctx } from './ManagePages';
 import './pages.css';
 import './organizer.css';
 
@@ -179,5 +183,36 @@ export function SystemOrganizersTab() {
         </>
       )}
     </div>
+  );
+}
+
+// --- panel organizatora (P34): isti ekrani kao panel društva, opseg je samostalni vodič ---------
+const ORG_TABS: { to: string; label: string; end?: boolean }[] = [
+  { to: 'ture', label: 'Ture' },
+  { to: 'kalendar', label: 'Kalendar' },
+];
+
+export function OrganizerLayout() {
+  const { data: me } = useMe();
+  const profile = useMyOrganizer();
+  if (!me?.authenticated) return null;
+  const name = `${me.user.firstName} ${me.user.lastName}`.trim();
+  const club = { id: ORGANIZER, name, city: '' };
+  return (
+    <section className="container page manage">
+      <div className="manage-head">
+        <AvatarArt code={me.user.avatar} size={72} className="avatar-pop" />
+        <div>
+          <span className="label-mono">Samostalni vodič{profile.data?.regions ? ` · ${profile.data.regions}` : ''}</span>
+          <h1 className="page-title">{name}</h1>
+        </div>
+        <Link className="btn btn-ghost btn-sm org-head-link" to={`/planinari/${me.user.id}`}>Moj javni profil</Link>
+      </div>
+      <nav className="tabs" aria-label="Panel samostalnog vodiča">
+        {ORG_TABS.map((t) => <NavLink key={t.label} to={`/organizator${t.to ? `/${t.to}` : ''}`} end={t.end ?? false} className="tab">{t.label}</NavLink>)}
+        <NavLink to="/vodic/samostalno" className="tab">Podaci i plaćanje</NavLink>
+      </nav>
+      <Outlet context={{ club, base: '/organizator' } satisfies Ctx} />
+    </section>
   );
 }

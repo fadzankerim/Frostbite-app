@@ -12,7 +12,10 @@ export type DifficultyCode = 'LAKA' | 'SREDNJA' | 'TESKA' | 'VRLO_TESKA';
 export type TourSummary = {
   id: number;
   name: string;
-  club: { id: number; name: string };
+  /** domaćin: društvo, ili samostalni vodič (id null, name je ime vodiča) */
+  club: { id: number | null; name: string };
+  /** samostalni vodič (P34); null za turu društva */
+  organizer: Person | null;
   region: string;
   startAt: string;
   difficulty: { code: DifficultyCode; label: string };
@@ -49,13 +52,15 @@ export type TourDetail = TourSummary & {
   myRegistration: { id: number; status: 'PRIJAVLJEN' | 'NA_LISTI_CEKANJA'; label: string } | null;
   inSelection: boolean;
   canRegister: boolean;
+  /** način plaćanja samostalnog vodiča: samo prijavljenom učesniku njegove ture, inače null */
+  paymentInfo: string | null;
   /** tura samo za članove, a prijavljeni korisnik nema važeće članstvo */
   membersOnlyBlocked: boolean;
   /** spisak učesnika vide samo suučesnici i vodič ture */
   canSeeParticipants: boolean;
 };
 
-export type TourFilters = { q?: string; difficulty?: string; club?: string; date_from?: string; date_to?: string };
+export type TourFilters = { q?: string; difficulty?: string; club?: string; host?: string; date_from?: string; date_to?: string };
 export type FilterOptions = { difficulties: { code: DifficultyCode; label: string }[]; clubs: { id: number; name: string }[] };
 export type Stats = { tours: number; clubs: number; km: number; elevation: number };
 
@@ -71,7 +76,7 @@ export type ClubDetail = ClubSummary & {
   canRequest: boolean;
 };
 
-const FILTER_KEYS = ['q', 'difficulty', 'club', 'date_from', 'date_to'] as const;
+const FILTER_KEYS = ['q', 'difficulty', 'club', 'host', 'date_from', 'date_to'] as const;
 const DIFFICULTIES: readonly string[] = ['LAKA', 'SREDNJA', 'TESKA', 'VRLO_TESKA'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -84,6 +89,8 @@ export function cleanFilters(params: URLSearchParams): TourFilters {
   if (d && DIFFICULTIES.includes(d)) out.difficulty = d;
   const club = params.get('club');
   if (club && /^\d{1,9}$/.test(club)) out.club = club;
+  const host = params.get('host');
+  if (host === 'samostalni' || host === 'drustva') out.host = host;
   for (const k of ['date_from', 'date_to'] as const) {
     const v = params.get(k);
     if (v && DATE_RE.test(v)) out[k] = v;

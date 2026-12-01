@@ -76,7 +76,7 @@ def tour_context(tour, **extra):
     """Podaci o turi koji smiju u email."""
     start = timezone.localtime(tour.start_at)
     return {
-        'tour': tour.name, 'club': tour.club.name, 'start': start.strftime('%d.%m.%Y. u %H:%M'),
+        'tour': tour.name, 'club': tour.host_name, 'start': start.strftime('%d.%m.%Y. u %H:%M'),
         'meeting_point': tour.meeting_point, **extra,
     }
 

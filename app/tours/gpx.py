@@ -18,7 +18,7 @@ def tour_gpx(request, pk):
     lat0, lng0 = tour.route[0]
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<gpx version="1.1" creator="Frostbite" xmlns="http://www.topografix.com/GPX/1/1">'
-           f'<metadata><name>{escape(tour.name)}</name><desc>{escape(tour.club.name)}</desc></metadata>'
+           f'<metadata><name>{escape(tour.name)}</name><desc>{escape(tour.host_name)}</desc></metadata>'
            f'<wpt lat="{float(lat0):.6f}" lon="{float(lng0):.6f}"><name>Polazak: {escape(tour.meeting_point)}</name></wpt>'
            f'<trk><name>{escape(tour.name)}</name><trkseg>{pts}</trkseg></trk></gpx>')
     resp = HttpResponse(xml, content_type='application/gpx+xml; charset=utf-8')

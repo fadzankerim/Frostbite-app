@@ -33,7 +33,7 @@ def _tour_brief(t):
     start = t.route[0] if isinstance(t.route, list) and len(t.route) >= 2 else None
     return {
         'id': t.pk, 'name': t.name, 'startAt': t.start_at.isoformat(),
-        'club': {'id': t.club_id, 'name': t.club.name},
+        'club': {'id': t.club_id, 'name': t.host_name},
         'status': {'code': t.status, 'label': t.get_status_display()},
         'difficulty': {'code': t.difficulty, 'label': t.get_difficulty_display()},
         'meetingPoint': t.meeting_point,

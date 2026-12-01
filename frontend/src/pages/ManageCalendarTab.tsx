@@ -10,7 +10,7 @@ import {
 } from '../components/TourCalendar';
 import { visibleMonths } from '../lib/calendar';
 import { formatNumber, formatPrice, plural } from '../lib/format';
-import { useClub } from './ManagePages';
+import { useClub, usePanelBase } from './ManagePages';
 import './pages.css';
 
 const CATEGORIES: CalCategory[] = [
@@ -31,7 +31,7 @@ const toEvent = (t: ClubCalendarTour): CalEvent => ({
   cancelled: t.status.code === 'OTKAZANA',
 });
 
-function Detail({ t, clubId }: { t: ClubCalendarTour; clubId: number }) {
+function Detail({ t, base }: { t: ClubCalendarTour; base: string }) {
   return (
     <>
       <CalFacts items={[
@@ -44,12 +44,12 @@ function Detail({ t, clubId }: { t: ClubCalendarTour; clubId: number }) {
       ]} />
       {t.status.code !== 'NACRT' && <CalFill taken={t.taken} max={t.maxParticipants} waiting={t.waiting} />}
       <div className="tcal-actions">
-        <Link className="btn btn-sm btn-accent" to={`/upravljanje/${clubId}/ture/${t.id}`}>
+        <Link className="btn btn-sm btn-accent" to={`${base}/ture/${t.id}`}>
           {needsGuide(t) && t.guideApps ? 'Odluči o vodičima' : 'Upravljaj turom'} <span className="arrow" aria-hidden="true">→</span>
         </Link>
-        {t.status.code === 'NACRT' && <Link className="btn btn-sm btn-ghost" to={`/upravljanje/${clubId}/ture/${t.id}/uredi`}>Uredi</Link>}
+        {t.status.code === 'NACRT' && <Link className="btn btn-sm btn-ghost" to={`${base}/ture/${t.id}/uredi`}>Uredi</Link>}
         {['OBJAVLJENA', 'PRIJAVE_ZATVORENE'].includes(t.status.code) && (
-          <Link className="btn btn-sm btn-ghost" to={`/upravljanje/${clubId}/ture/${t.id}/podijeli`}>Podijeli</Link>
+          <Link className="btn btn-sm btn-ghost" to={`${base}/ture/${t.id}/podijeli`}>Podijeli</Link>
         )}
       </div>
     </>
@@ -72,6 +72,7 @@ function Summary({ tours }: { tours: ClubCalendarTour[] }) {
 
 export function ManageCalendarTab() {
   const club = useClub();
+  const base = usePanelBase();
   const { view, day, go } = useCalendarParams();
   const months = visibleMonths(view, day);
   const a = useClubCalendar(club.id, months[0] ?? day.slice(0, 7));
@@ -85,9 +86,9 @@ export function ManageCalendarTab() {
         loading={data.loading} refreshing={data.refreshing}
         error={data.error ? <Notice kind="error">Kalendar nije moguće učitati.</Notice> : null}
         summary={(tours) => <Summary tours={tours} />}
-        renderDetail={(t) => <Detail t={t} clubId={club.id} />}
+        renderDetail={(t) => <Detail t={t} base={base} />}
         empty="U ovom mjesecu društvo nema tura."
-        action={<Link className="btn btn-sm btn-accent" to={`/upravljanje/${club.id}/ture/nova`}>+ Nova tura</Link>}
+        action={<Link className="btn btn-sm btn-accent" to={`${base}/ture/nova`}>+ Nova tura</Link>}
       />
     </div>
   );

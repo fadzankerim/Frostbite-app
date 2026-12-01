@@ -17,7 +17,7 @@ from terrain.services import elevation_for
 from weather.services import tour_weather
 from frostbite.api import ApiView, form_errors
 
-from . import services
+from . import hosts, services
 from .forms import TourSearchForm
 from .models import Tour, TourGuide, TourRegistration
 from .queries import public_tours, selection as _selection
@@ -48,7 +48,7 @@ def tour_summary(tour):
     return {
         'id': tour.pk,
         'name': tour.name,
-        'club': {'id': tour.club_id, 'name': tour.club.name},
+        **hosts.host(tour),
         'region': tour.region,
         'startAt': tour.start_at.isoformat(),
         'difficulty': {'code': tour.difficulty, 'label': tour.get_difficulty_display()},
@@ -64,13 +64,20 @@ def tour_summary(tour):
     }
 
 
+def _payment_info(tour):
+    if tour.club_id is not None:
+        return None
+    gp = getattr(tour.organizer, 'guide_profile', None)
+    return gp.payment_info or None if gp else None
+
+
 class TourListView(ApiView):
-    """F01 + F02 - javne ture sa filterima (?q, difficulty, club, date_from, date_to)."""
+    """F01 + F02 - javne ture sa filterima (?q, difficulty, club, host, date_from, date_to)."""
     permission_classes = [AllowAny]
 
     def get(self, request):
         params = request.query_params
-        allowed = {'q', 'difficulty', 'club', 'date_from', 'date_to'}
+        allowed = {'q', 'difficulty', 'club', 'host', 'date_from', 'date_to'}
         data = {k: params.get(k) for k in allowed if params.get(k)}
         qs = public_tours()
         if data:
@@ -137,6 +144,8 @@ class TourDetailView(ApiView):
             # vodiči s linkom na profil (profil vodiča je uvijek javan prijavljenima)
             'guidePeople': list(persons([g.user for g in guides], user).values()),
             'myRegistration': my_reg,
+            # način plaćanja samostalnog vodiča vidi samo prijavljeni učesnik (P34; plaćanje je van aplikacije)
+            'paymentInfo': _payment_info(tour) if my_reg else None,
             # spisak učesnika (/participants/) vide samo suučesnici i vodič ture (profiles/people.py)
             'canSeeParticipants': can_see_participants(user, tour),
             'inSelection': tour.pk in _selection(request._request),
@@ -145,7 +154,7 @@ class TourDetailView(ApiView):
             # tura samo za članove, a prijavljeni korisnik nema važeće članstvo: umjesto dugmeta
             # za prijavu prikazuje se objašnjenje (register() to ionako odbija)
             'membersOnlyBlocked': bool(tour.members_only and user.is_authenticated and not user.is_system_admin
-                                       and not services.has_valid_membership(user, tour.club)),
+                                       and tour.club_id is not None and not services.has_valid_membership(user, tour.club)),
         })
 
 

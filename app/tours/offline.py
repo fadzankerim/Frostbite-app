@@ -33,7 +33,7 @@ def _allowed(user, tour):
 
 def package(user, pk, now=None):
     now = now or timezone.now()
-    tour = (Tour.objects.select_related('club')
+    tour = (Tour.objects.select_related('club', 'organizer')
             .filter(pk=pk, status__in=(Tour.Status.PUBLISHED, Tour.Status.CLOSED)).first())
     if tour is None or expires_at(tour) < now or not _allowed(user, tour):
         raise Http404
@@ -43,7 +43,7 @@ def package(user, pk, now=None):
     return {
         'id': tour.pk,
         'name': tour.name,
-        'club': tour.club.name,
+        'club': tour.host_name,
         'region': tour.region,
         'startAt': tour.start_at.isoformat(),
         'durationH': float(tour.duration_h),

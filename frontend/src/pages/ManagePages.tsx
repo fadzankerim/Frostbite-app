@@ -8,7 +8,7 @@ import {
   useAddGuide, useAssignGuide, useClubGuides, useClubProfile, useCreateTour, useDashboard, useDecideGuide,
   useDecideMember, useManagedClubs, useManageTour, useManageTours, useMembers, useRemoveGuide, useSaveClubProfile,
   useClubAvatar, useRouteStats, useSetClubAvatar, useTransition, useUpdateTour, type ClubProfile, type ManagedClub, type SourceCount, type TourFeedbackSummary,
-  type RouteStats, type TourFormData, type TourRow,
+  type RouteStats, type TourFormData, type TourRow, apiBase, ORGANIZER,
 } from '../api/manage';
 import { parseId, type DifficultyCode } from '../api/public';
 import { ClubEmblem } from '../components/ClubEmblem';
@@ -36,8 +36,11 @@ import './pages.css';
 import './settings.css';
 import './share.css';
 
-type Ctx = { club: ManagedClub };
+/** club: društvo ili pseudo-društvo samostalnog vodiča (id ORGANIZER); base: URL panela u frontendu. */
+export type Ctx = { club: ManagedClub; base: string };
 export const useClub = () => useOutletContext<Ctx>().club;
+export const usePanelBase = () => useOutletContext<Ctx>().base;
+export const isOrganizer = (club: ManagedClub) => club.id === ORGANIZER;
 
 function ErrorNotice({ error }: { error: unknown }) {
   return error instanceof ApiError ? <Notice kind="error">{error.detail}</Notice> : null;
@@ -103,7 +106,7 @@ export function ManageLayout() {
           <NavLink key={t.label} to={`/upravljanje/${club.id}${t.to ? `/${t.to}` : ''}`} end={t.end ?? false} className="tab">{t.label}</NavLink>
         ))}
       </nav>
-      <Outlet context={{ club } satisfies Ctx} />
+      <Outlet context={{ club, base: `/upravljanje/${club.id}` } satisfies Ctx} />
     </section>
   );
 }
@@ -118,10 +121,10 @@ function StatTile({ value, label, unit, accent }: { value: string | number; labe
   );
 }
 
-function TourMiniRow({ t, clubId }: { t: TourRow; clubId: number }) {
+function TourMiniRow({ t, base }: { t: TourRow; base: string }) {
   return (
     <li>
-      <Link className="mini-row" to={`/upravljanje/${clubId}/ture/${t.id}`}>
+      <Link className="mini-row" to={`${base}/ture/${t.id}`}>
         <span className="mini-art"><SceneArt seed={t.id} difficulty={t.difficulty.code} /></span>
         <span className="mini-main"><strong>{t.name}</strong><span className="muted">{formatDateTime(t.startAt)}</span></span>
         {t.taken !== null && <span className="mono muted">{t.taken}/{t.maxParticipants}</span>}
@@ -166,7 +169,7 @@ export function ManageDashboardTab() {
       <div className="two-col">
         <section>
           <h2 className="section-title">Predstojeće ture</h2>
-          {x.upcoming.length ? <ul className="mini-list">{x.upcoming.map((t) => <TourMiniRow key={t.id} t={t} clubId={club.id} />)}</ul>
+          {x.upcoming.length ? <ul className="mini-list">{x.upcoming.map((t) => <TourMiniRow key={t.id} t={t} base={`/upravljanje/${club.id}`} />)}</ul>
             : <p className="muted">Nema aktivnih tura.</p>}
         </section>
         <section>
@@ -228,7 +231,7 @@ function SourceBars({ sources }: { sources: SourceCount[] }) {
 }
 
 // --- ture -----------------------------------------------------------------------------
-function TourTable({ rows, clubId }: { rows: TourRow[]; clubId: number }) {
+function TourTable({ rows, base }: { rows: TourRow[]; base: string }) {
   return (
     <ul className="reg-list">
       {rows.map((t) => (
@@ -236,7 +239,7 @@ function TourTable({ rows, clubId }: { rows: TourRow[]; clubId: number }) {
           <div className="reg-art"><SceneArt seed={t.id} difficulty={t.difficulty.code} /></div>
           <div className="reg-main">
             <DifficultyBadge code={t.difficulty.code} label={t.difficulty.label} />
-            <Link className="row-title" to={`/upravljanje/${clubId}/ture/${t.id}`}>{t.name}</Link>
+            <Link className="row-title" to={`${base}/ture/${t.id}`}>{t.name}</Link>
             <span className="muted reg-meta">{formatDateTime(t.startAt)} · {t.taken}/{t.maxParticipants} prijavljenih{t.waiting ? ` · ${t.waiting} čeka` : ''}</span>
           </div>
           <div className="reg-side">
@@ -251,6 +254,7 @@ function TourTable({ rows, clubId }: { rows: TourRow[]; clubId: number }) {
 
 export function ManageToursTab() {
   const club = useClub();
+  const base = usePanelBase();
   const tours = useManageTours(club.id);
   if (tours.isPending) return <Loading label="Učitavanje tura" />;
   if (tours.isError) return <Notice kind="error">Ture nije moguće učitati.</Notice>;
@@ -258,11 +262,11 @@ export function ManageToursTab() {
     <div className="manage-body">
       <div className="section-head">
         <h2 className="section-title">Predstojeće</h2>
-        <Link className="btn btn-accent btn-sm" to={`/upravljanje/${club.id}/ture/nova`}>+ Nova tura</Link>
+        <Link className="btn btn-accent btn-sm" to={`${base}/ture/nova`}>+ Nova tura</Link>
       </div>
-      {tours.data.upcoming.length ? <TourTable rows={tours.data.upcoming} clubId={club.id} />
+      {tours.data.upcoming.length ? <TourTable rows={tours.data.upcoming} base={base} />
         : <div className="empty"><Frosti mood="think" size={88} /><p className="muted">Nema predstojećih tura. Kreirajte prvu!</p></div>}
-      {tours.data.past.length > 0 && (<><h2 className="section-title">Prošle</h2><TourTable rows={tours.data.past} clubId={club.id} /></>)}
+      {tours.data.past.length > 0 && (<><h2 className="section-title">Prošle</h2><TourTable rows={tours.data.past} base={base} /></>)}
     </div>
   );
 }
@@ -408,10 +412,12 @@ function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel, dead
         <div className="form-row form-row-3">
           {text('maxParticipants', 'Maks. učesnika', { type: 'number', step: '1', min: 1 })}
           {text('price', 'Cijena (KM)', { type: 'number', step: '0.5', min: 0 })}
-          <label className="check-field">
-            <input type="checkbox" checked={f.membersOnly} onChange={(e) => set('membersOnly')(e.target.checked)} />
-            <span>Samo za članove</span>
-          </label>
+          {clubId !== ORGANIZER && (
+            <label className="check-field">
+              <input type="checkbox" checked={f.membersOnly} onChange={(e) => set('membersOnly')(e.target.checked)} />
+              <span>Samo za članove</span>
+            </label>
+          )}
         </div>
         <Field label="Potrebna oprema" errors={errors.requiredEquipment}>
           {(p) => <textarea {...p} className="input textarea" rows={f.requiredEquipment.includes('\n') ? 6 : 2} maxLength={1000} value={f.requiredEquipment} onChange={(e) => set('requiredEquipment')(e.target.value)} />}
@@ -444,6 +450,7 @@ function copyOf(form: TourFormData, now: Date): { initial: TourFormData; offset:
 
 export function ManageTourCreate() {
   const club = useClub();
+  const base = usePanelBase();
   const create = useCreateTour(club.id);
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -466,13 +473,13 @@ export function ManageTourCreate() {
         <TourForm key={copy ? `copy-${fromId}` : 'new'} clubId={club.id} initial={copy?.initial ?? EMPTY_TOUR}
           autoDeadline={!!copy} deadlineOffsetMs={copy?.offset ?? DEFAULT_DEADLINE_MS}
           pending={create.isPending} error={create.error} submitLabel="Sačuvaj nacrt"
-          onSubmit={(d) => create.mutate(d, { onSuccess: (r) => navigate(`/upravljanje/${club.id}/ture/${r.id}`, { state: { notice: r.detail } }) })} />
+          onSubmit={(d) => create.mutate(d, { onSuccess: (r) => navigate(`${base}/ture/${r.id}`, { state: { notice: r.detail } }) })} />
       </>
     );
   }
   return (
     <div className="manage-body">
-      <Link to={`/upravljanje/${club.id}/ture`} className="back label-mono">← Ture</Link>
+      <Link to={`${base}/ture`} className="back label-mono">← Ture</Link>
       <h2 className="section-title">{fromId !== null ? 'Ponovi turu' : 'Nova tura'}</h2>
       <p className="muted field-hint">Tura se čuva kao nacrt; objavljujete je kada bude spremna.</p>
       {body}
@@ -482,6 +489,7 @@ export function ManageTourCreate() {
 
 export function ManageTourEdit() {
   const club = useClub();
+  const base = usePanelBase();
   const { tourId } = useParams();
   const id = parseId(tourId);
   const tour = useManageTour(club.id, id);
@@ -493,10 +501,10 @@ export function ManageTourEdit() {
   if (!tour.data.editable) return <Notice>Održane i otkazane ture se ne mogu mijenjati.</Notice>;
   return (
     <div className="manage-body">
-      <Link to={`/upravljanje/${club.id}/ture/${id}`} className="back label-mono">← {tour.data.name}</Link>
+      <Link to={`${base}/ture/${id}`} className="back label-mono">← {tour.data.name}</Link>
       <h2 className="section-title">Uredi turu</h2>
       <TourForm clubId={club.id} initial={tour.data.form} pending={update.isPending} error={update.error} submitLabel="Sačuvaj izmjene"
-        onSubmit={(d) => update.mutate(d, { onSuccess: (r) => navigate(`/upravljanje/${club.id}/ture/${id}`, { state: { notice: r.detail } }) })} />
+        onSubmit={(d) => update.mutate(d, { onSuccess: (r) => navigate(`${base}/ture/${id}`, { state: { notice: r.detail } }) })} />
     </div>
   );
 }
@@ -509,6 +517,7 @@ const TRANSITION_UI = {
 
 export function ManageTourDetail() {
   const club = useClub();
+  const base = usePanelBase();
   const { tourId } = useParams();
   const id = parseId(tourId);
   const tour = useManageTour(club.id, id);
@@ -530,7 +539,7 @@ export function ManageTourDetail() {
 
   return (
     <div className="manage-body">
-      <Link to={`/upravljanje/${club.id}/ture`} className="back label-mono">← Ture</Link>
+      <Link to={`${base}/ture`} className="back label-mono">← Ture</Link>
       <div className="banner banner-sm has-scene"><SceneArt seed={t.id} difficulty={t.difficulty.code} width={800} /></div>
       <div className="detail-badges">
         <DifficultyBadge code={t.difficulty.code} label={t.difficulty.label} />
@@ -542,8 +551,8 @@ export function ManageTourDetail() {
       <ErrorNotice error={err} />
 
       <div className="action-bar">
-        {t.editable && <Link className="btn btn-ghost btn-sm" to={`/upravljanje/${club.id}/ture/${t.id}/uredi`}>Uredi</Link>}
-        <Link className="btn btn-ghost btn-sm" to={`/upravljanje/${club.id}/ture/nova?od=${t.id}`}>Ponovi turu</Link>
+        {t.editable && <Link className="btn btn-ghost btn-sm" to={`${base}/ture/${t.id}/uredi`}>Uredi</Link>}
+        <Link className="btn btn-ghost btn-sm" to={`${base}/ture/nova?od=${t.id}`}>Ponovi turu</Link>
         {t.transitions.map((a) => (
           confirm === a ? (
             <span key={a} className="confirm-inline">
@@ -557,51 +566,55 @@ export function ManageTourDetail() {
           )
         ))}
         {t.status.code === 'OBJAVLJENA' && <Link className="btn btn-ghost btn-sm" to={`/ture/${t.id}`}>Javni prikaz ↗</Link>}
-        {t.status.code === 'OBJAVLJENA' && <Link className="btn btn-ghost btn-sm" to={`/upravljanje/${club.id}/ture/${t.id}/podijeli`}>Podijeli turu</Link>}
+        {t.status.code === 'OBJAVLJENA' && <Link className="btn btn-ghost btn-sm" to={`${base}/ture/${t.id}/podijeli`}>Podijeli turu</Link>}
       </div>
       {t.status.code === 'OBJAVLJENA' && last === transition && transition.isSuccess && (
         <div className="share-nudge sticker">
           <span>Javite pratiocima društva da je nova tura spremna!</span>
-          <Link className="btn btn-sm btn-accent" to={`/upravljanje/${club.id}/ture/${t.id}/podijeli`}>Pripremi objavu za mreže</Link>
+          <Link className="btn btn-sm btn-accent" to={`${base}/ture/${t.id}/podijeli`}>Pripremi objavu za mreže</Link>
         </div>
       )}
 
       {['NACRT', 'OBJAVLJENA', 'PRIJAVE_ZATVORENE'].includes(t.status.code) && (
-        <TourWeather path={`/api/manage/${club.id}/tours/${t.id}/weather/`} />
+        <TourWeather path={`${apiBase(club.id)}/tours/${t.id}/weather/`} />
       )}
 
       <div className="two-col">
-        <section>
-          <h2 className="section-title">Vodiči</h2>
-          {t.guideApplications.length ? (
-            <ul className="mini-list">
-              {t.guideApplications.map((a) => (
-                <li key={a.id} className="mini-row">
-                  <span className="mini-main"><strong><PersonLink person={a.person} label={a.name} /></strong></span>
-                  {a.status.code === 'PRIJAVIO_SE' ? (
-                    <span className="row-actions">
-                      <button type="button" className="btn btn-sm btn-accent" disabled={decide.isPending} onClick={() => decide.mutate({ appId: a.id, decision: 'approve' })}>Odobri</button>
-                      <button type="button" className="btn btn-sm btn-ghost" disabled={decide.isPending} onClick={() => decide.mutate({ appId: a.id, decision: 'reject' })}>Odbij</button>
-                    </span>
-                  ) : <span className={`status-chip ${a.status.code === 'ODOBREN' ? 'status-ok' : 'status-off'}`}>{a.status.label}</span>}
-                </li>
-              ))}
-            </ul>
-          ) : <p className="muted">Nema prijava vodiča.</p>}
-          {t.assignable.length > 0 && (
-            <form className="assign-form" onSubmit={(e) => { e.preventDefault(); if (guide) assign.mutate(Number(guide)); }}>
-              <label className="sr-only" htmlFor="assign">Dodijeli vodiča</label>
-              <select id="assign" className="input" value={guide} onChange={(e) => setGuide(e.target.value)}>
-                <option value="">Dodijeli vodiča društva…</option>
-                {t.assignable.map((g) => <option key={g.id} value={String(g.id)}>{g.name}</option>)}
-              </select>
-              <button type="submit" className="btn btn-sm" disabled={!guide || assign.isPending}>Dodijeli</button>
-            </form>
-          )}
-        </section>
+        {!isOrganizer(club) && (
+          <section>
+            <h2 className="section-title">Vodiči</h2>
+            {t.guideApplications.length ? (
+              <ul className="mini-list">
+                {t.guideApplications.map((a) => (
+                  <li key={a.id} className="mini-row">
+                    <span className="mini-main"><strong><PersonLink person={a.person} label={a.name} /></strong></span>
+                    {a.status.code === 'PRIJAVIO_SE' ? (
+                      <span className="row-actions">
+                        <button type="button" className="btn btn-sm btn-accent" disabled={decide.isPending} onClick={() => decide.mutate({ appId: a.id, decision: 'approve' })}>Odobri</button>
+                        <button type="button" className="btn btn-sm btn-ghost" disabled={decide.isPending} onClick={() => decide.mutate({ appId: a.id, decision: 'reject' })}>Odbij</button>
+                      </span>
+                    ) : <span className={`status-chip ${a.status.code === 'ODOBREN' ? 'status-ok' : 'status-off'}`}>{a.status.label}</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="muted">Nema prijava vodiča.</p>}
+            {t.assignable.length > 0 && (
+              <form className="assign-form" onSubmit={(e) => { e.preventDefault(); if (guide) assign.mutate(Number(guide)); }}>
+                <label className="sr-only" htmlFor="assign">Dodijeli vodiča</label>
+                <select id="assign" className="input" value={guide} onChange={(e) => setGuide(e.target.value)}>
+                  <option value="">Dodijeli vodiča društva…</option>
+                  {t.assignable.map((g) => <option key={g.id} value={String(g.id)}>{g.name}</option>)}
+                </select>
+                <button type="submit" className="btn btn-sm" disabled={!guide || assign.isPending}>Dodijeli</button>
+              </form>
+            )}
+          </section>
+        )}
         <section>
           <h2 className="section-title">Prijave <span className="mono muted">({t.taken ?? 0}/{t.maxParticipants})</span></h2>
-          <p className="field-hint">Admin vidi samo ime i status; kontakt i zdravstvene podatke vidi samo vodič ture.</p>
+          {isOrganizer(club) ? (
+            <p className="field-hint">Kontakt i zdravstvene napomene (uz saglasnost) su u <Link className="link" to={`/vodic/ture/${t.id}`}>panelu vodiča</Link>, gdje bilježiš i prisustvo.</p>
+          ) : <p className="field-hint">Admin vidi samo ime i status; kontakt i zdravstvene podatke vidi samo vodič ture.</p>}
           {t.sources.some((s) => s.count > 0) && (
             <p className="source-inline mono">
               {t.sources.filter((s) => s.count > 0).map((s) => `${s.code === 'direktno' ? 'direktno' : s.label} ${s.count}`).join(' · ')}

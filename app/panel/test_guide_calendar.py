@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from django.urls import reverse
 from django.utils import timezone
 
-from tours.models import Tour, TourGuide
+from tours.models import Tour, TourGuide, TourRegistration
 
 from .test_base import Base
 
@@ -66,3 +66,37 @@ class GuideCalendarTests(Base):
             self.assertEqual(self.get(user=u).status_code, 403)
         self.client.logout()
         self.assertEqual(self.client.get(reverse('api_guide:calendar')).status_code, 403)
+
+    def test_fill_and_region(self):
+        Tour.objects.filter(pk=self.tA.pk).update(region='Bjelašnica', max_participants=1)
+        TourRegistration.objects.create(tour=self.tA, user=self.adminB, status=TourRegistration.Status.WAITLIST)
+        t = self.get(f'{self.year}-03').json()['tours'][0]
+        self.assertEqual((t['region'], t['maxParticipants'], t['taken'], t['waiting']), ('Bjelašnica', 1, 1, 1))
+
+
+class ClubCalendarTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.year = timezone.localdate().year + 1
+        Tour.objects.filter(pk=self.tA.pk).update(start_at=at(self.year, 5, 9), registration_deadline=at(self.year, 5, 8))
+
+    def get(self, month=None, user=None, club=None):
+        self.client.force_login(user or self.adminA)
+        url = reverse('api_manage:calendar', args=[(club or self.A).pk]) + (f'?month={month}' if month is not None else '')
+        return self.client.get(url)
+
+    def test_month(self):
+        y = self.year
+        self.tour(self.A, name='Nacrt', start_at=at(y, 5, 20), registration_deadline=at(y, 5, 19), status=Tour.Status.DRAFT)
+        self.tour(self.A, name='Bez vodiča', start_at=at(y, 5, 21), registration_deadline=at(y, 5, 20))
+        self.tour(self.A, name='Juni', start_at=at(y, 6, 1), registration_deadline=at(y, 5, 30))
+        d = self.get(f'{y}-05').json()
+        self.assertEqual([t['name'] for t in d['tours']], ['Tura PD A', 'Nacrt', 'Bez vodiča'])
+        first = d['tours'][0]
+        self.assertEqual((first['taken'], first['guides'], first['maxParticipants']), (1, ['VodicA Test'], 10))
+        self.assertEqual(d['summary'], {'tours': 2, 'taken': 1, 'capacity': 20, 'noGuide': 1})
+
+    def test_access(self):
+        self.assertEqual(self.get(club=self.B).status_code, 404)          # tuđe društvo
+        self.assertEqual(self.get(user=self.guideA).status_code, 404)
+        self.assertEqual(self.get('2026-13').status_code, 400)

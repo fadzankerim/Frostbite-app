@@ -4,8 +4,6 @@ Lični podaci učesnika (telefon, hitni kontakt, zdravstvene napomene) izlaze SA
 vodiču te ture, najviše 7 dana nakon ture, i svaki pristup se bilježi (PRISTUP_LICNIM_PODACIMA).
 Tuđe ture daju 404, isto kao nepostojeće.
 """
-import re
-
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.permissions import BasePermission
@@ -19,8 +17,6 @@ from weather.services import tour_weather
 
 from . import guide_service as svc
 
-
-_MONTH = re.compile(r'^(\d{4})-(\d{2})$')
 
 
 class IsGuide(BasePermission):
@@ -72,18 +68,21 @@ class GuideCalendarView(ApiView):
             today = timezone.localdate()
             year, month = today.year, today.month
         else:
-            m = _MONTH.match(raw)
-            if not m or not (2000 <= int(m[1]) <= 2100 and 1 <= int(m[2]) <= 12):
+            parsed = svc.parse_month(raw)
+            if parsed is None:
                 return Response({'detail': 'Neispravan mjesec (očekuje se YYYY-MM).'}, status=status.HTTP_400_BAD_REQUEST)
-            year, month = int(m[1]), int(m[2])
+            year, month = parsed
         rows = svc.calendar(request.user, year, month)
+        counts = svc.registration_counts([t.pk for t, _ in rows])
         now = timezone.now()
         led = [t for t, role in rows if role == 'led' and t.status != Tour.Status.CANCELLED]
         return Response({
             'month': f'{year:04d}-{month:02d}',
             'tours': [{
                 **_tour_brief(t), 'role': role, 'durationH': float(t.duration_h),
-                'lengthKm': float(t.length_km), 'elevationGainM': t.elevation_gain_m,
+                'lengthKm': float(t.length_km), 'elevationGainM': t.elevation_gain_m, 'region': t.region,
+                'maxParticipants': t.max_participants, 'taken': counts.get(t.pk, (0, 0))[0],
+                'waiting': counts.get(t.pk, (0, 0))[1],
                 'canOpen': role == 'led' and svc.can_open(t, now),
                 'canApply': role == 'open' and t.start_at > now and not getattr(t, 'applied', False),
             } for t, role in rows],

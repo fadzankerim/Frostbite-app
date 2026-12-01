@@ -74,6 +74,7 @@ export function ManageIndexPage() {
 const TABS = [
   { to: '', label: 'Pregled', end: true },
   { to: 'ture', label: 'Ture' },
+  { to: 'kalendar', label: 'Kalendar' },
   { to: 'vodici', label: 'Vodiči' },
   { to: 'clanovi', label: 'Članovi' },
   { to: 'profil', label: 'Profil' },

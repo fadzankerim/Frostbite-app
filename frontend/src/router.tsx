@@ -18,6 +18,7 @@ const guide = () => import('./pages/GuidePages');
 const hikerProfile = () => import('./pages/HikerProfilePage');
 const manage = () => import('./pages/ManagePages');
 const manageShare = () => import('./pages/ManageSharePage');
+const manageCalendar = () => import('./pages/ManageCalendarTab');
 const system = () => import('./pages/SystemPages');
 const hiker = () => import('./pages/HikerPages');
 const profile = () => import('./pages/ProfilePage');
@@ -32,6 +33,7 @@ const GuideDashboardPage = page(guide, 'GuideDashboardPage');
 const GuideTourPage = page(guide, 'GuideTourPage');
 const HikerProfilePage = page(hikerProfile, 'HikerProfilePage');
 const ManageDashboardTab = page(manage, 'ManageDashboardTab');
+const ManageCalendarTab = page(manageCalendar, 'ManageCalendarTab');
 const ManageGuidesTab = page(manage, 'ManageGuidesTab');
 const ManageIndexPage = page(manage, 'ManageIndexPage');
 const ManageLayout = page(manage, 'ManageLayout');
@@ -110,6 +112,7 @@ export const router = createBrowserRouter(
           children: [
             { index: true, element: <ManageDashboardTab /> },
             { path: 'ture', element: <ManageToursTab /> },
+            { path: 'kalendar', element: <ManageCalendarTab /> },
             { path: 'ture/nova', element: <ManageTourCreate /> },
             { path: 'ture/:tourId', element: <ManageTourDetail /> },
             { path: 'ture/:tourId/uredi', element: <ManageTourEdit /> },

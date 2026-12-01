@@ -1,6 +1,6 @@
 // Panel admina društva (F18, F21-F28). Društvo iz URL-a server traži samo među društvima
 // kojima korisnik upravlja; ovdje se samo pozivaju endpointi i osvježava keš.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { ShareNetwork } from '../lib/share';
 import type { SocialNetwork } from '../lib/social';
@@ -78,6 +78,20 @@ export const useDashboard = (clubId: number) =>
 
 export const useManageTours = (clubId: number) =>
   useQuery({ queryKey: k(clubId, 'tours'), queryFn: () => api.get<{ upcoming: TourRow[]; past: TourRow[] }>(`${base(clubId)}/tours/`) });
+
+export type ClubCalendarTour = TourRow & {
+  durationH: number; lengthKm: number; elevationGainM: number; region: string; meetingPoint: string; price: number;
+  guides: string[]; taken: number; waiting: number; guideApps: number;
+};
+export type ClubCalendar = { month: string; tours: ClubCalendarTour[] };
+
+/** Kalendar društva za mjesec "YYYY-MM": sve ture (i nacrti i otkazane). */
+export const useClubCalendar = (clubId: number, month: string) =>
+  useQuery({
+    queryKey: k(clubId, 'calendar', month),
+    queryFn: () => api.get<ClubCalendar>(`${base(clubId)}/calendar/?month=${encodeURIComponent(month)}`),
+    placeholderData: keepPreviousData,
+  });
 
 export const useManageTour = (clubId: number, tourId: number | null) =>
   useQuery({

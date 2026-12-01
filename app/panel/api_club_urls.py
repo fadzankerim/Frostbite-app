@@ -16,6 +16,7 @@ urlpatterns = [
     path('<int:club_pk>/route-stats/', api.RouteStatsView.as_view(), name='route_stats'),
     path('<int:club_pk>/trails/', api.TrailsView.as_view(), name='trails'),
     path('<int:club_pk>/trails/<int:pk>/', api.TrailView.as_view(), name='trail'),
+    path('<int:club_pk>/calendar/', api.CalendarView.as_view(), name='calendar'),
     path('<int:club_pk>/tours/', api.ToursView.as_view(), name='tours'),
     path('<int:club_pk>/tours/<int:pk>/', api.TourView.as_view(), name='tour'),
     path('<int:club_pk>/tours/<int:pk>/share/', social_api.TourShareView.as_view(), name='tour_share'),

@@ -32,6 +32,7 @@ export function useGuideDashboard() {
 export type CalendarRole = 'led' | 'applied' | 'open';
 export type CalendarTour = GuideTourBrief & {
   role: CalendarRole; durationH: number; lengthKm: number; elevationGainM: number; canOpen: boolean; canApply: boolean;
+  region: string; maxParticipants: number; taken: number; waiting: number;
 };
 export type GuideCalendar = { month: string; tours: CalendarTour[]; summary: { led: number; km: number; elevation: number } };
 

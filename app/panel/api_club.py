@@ -24,11 +24,12 @@ from terrain.stats import route_stats
 from tours import feedback
 from trails import osm
 from trails.models import Trail
-from tours.models import validate_route
+from tours.models import Tour, validate_route
 from tours.sources import club_source_counts, source_counts
 from weather.services import tour_weather
 
 from . import club_service as svc
+from .guide_service import parse_month
 from .forms import DT_FORMAT, AddGuideForm, ClubProfileForm, TourForm
 
 
@@ -199,6 +200,36 @@ def _tour_form(request, instance=None):
 def _form_error_response(form):
     return Response({'errors': {_FORM_TO_API.get(k, k): v for k, v in form_errors(form).items()}},
                     status=status.HTTP_400_BAD_REQUEST)
+
+
+class CalendarView(ClubAdminView):
+    """Kalendar društva: ?month=YYYY-MM (zadano: tekući mjesec u Sarajevu). Sve ture društva u mjesecu."""
+
+    def get(self, request, club_pk):
+        raw = request.query_params.get('month')
+        if raw is None:
+            today = timezone.localdate()
+            year, month = today.year, today.month
+        else:
+            parsed = parse_month(raw)
+            if parsed is None:
+                return Response({'detail': 'Neispravan mjesec (očekuje se YYYY-MM).'}, status=status.HTTP_400_BAD_REQUEST)
+            year, month = parsed
+        tours = svc.calendar(self.club, year, month)
+        active = [t for t in tours if t.status not in (Tour.Status.CANCELLED, Tour.Status.DRAFT)]
+        return Response({
+            'month': f'{year:04d}-{month:02d}',
+            'tours': [{
+                **_tour_row(t), 'durationH': float(t.duration_h), 'lengthKm': float(t.length_km),
+                'elevationGainM': t.elevation_gain_m, 'region': t.region, 'meetingPoint': t.meeting_point,
+                'price': float(t.price), 'guides': [g.user.get_full_name() for g in t.approved_guides],
+            } for t in tours],
+            'summary': {
+                'tours': len(active), 'taken': sum(t.taken for t in active),
+                'capacity': sum(t.max_participants for t in active),
+                'noGuide': sum(1 for t in active if not t.approved_guides and t.status != Tour.Status.DONE),
+            },
+        })
 
 
 class ToursView(ClubAdminView):

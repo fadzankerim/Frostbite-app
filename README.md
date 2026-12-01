@@ -226,13 +226,14 @@ osim endpointa koji to izričito dozvoljavaju.
 | GET | `/api/me/badges/` | vlastiti bedževi uloga korisnika: `earned`, `seen`, `progress`/`goal` |
 | POST | `/api/me/badges/seen/` | označi nove bedževe kao viđene |
 | GET | `/api/guide/` | ture koje vodič vodi i ture vlastitih društava bez vodiča · vodič |
-| GET | `/api/guide/calendar/?month=YYYY-MM` | kalendar vodiča za mjesec (zadano tekući, Sarajevo): ture koje vodi, prijave za vođenje i ture društava bez vodiča (`role`, `canOpen`, `canApply`), zbir km i uspona · vodič |
+| GET | `/api/guide/calendar/?month=YYYY-MM` | kalendar vodiča za mjesec (zadano tekući, Sarajevo): ture koje vodi, prijave za vođenje i ture društava bez vodiča (`role`, `canOpen`, `canApply`), regija i popunjenost, zbir km i uspona · vodič |
 | GET | `/api/guide/tours/<id>/` | učesnici sa ličnim podacima (samo odobreni vodič, do 7 dana nakon ture; pristup se bilježi) |
 | GET | `/api/guide/tours/<id>/weather/` | prognoza za turu koju vodič vodi (i kad prijave nisu otvorene) · vodič |
 | POST | `/api/guide/tours/<id>/apply/` · `close/` · `attendance/` · `report/` | prijava za vođenje, zatvaranje prijava, prisustvo `{"present": [id]}`, izvještaj `{"text"}` |
 | POST | `/api/guide/tours/<id>/checkin/` | `{"code"}`: QR kod planinara (potpisan, `tours/checkin.py`) → prisutan; samo vodič ture, na dan ture; kod tuđe ture 400 bez podataka o osobi |
 | GET | `/api/manage/` | društva kojima korisnik upravlja · admin društva |
 | GET | `/api/manage/<c>/` | analitika društva (faze, popunjenost, procjena prihoda, serije po mjesecu, prijave po izvoru i prosjek ocjena u 90 dana) |
+| GET | `/api/manage/<c>/calendar/?month=YYYY-MM` | kalendar društva za mjesec (zadano tekući, Sarajevo): sve ture uključujući nacrte i otkazane, popunjenost, lista čekanja, odobreni vodiči i prijave vodiča · admin društva |
 | GET | `/api/manage/<c>/trails/?q=` | katalog planinarskih staza iz OpenStreetMapa (pretraga bez dijakritika, najviše 20; bez rute) · admin društva |
 | GET | `/api/manage/<c>/trails/<id>/` | staza s rutom (do 500 tačaka) i linkom na OSM relaciju · admin društva |
 | POST | `/api/manage/<c>/route-stats/` | proračun iz rute za formu ture: dužina, uspon i spust, najviša i najniža tačka, najstrmiji dio, profil visine, prijedlog trajanja (DIN 33466) i težine s razlozima (`terrain/difficulty.py`); ništa se ne čuva; `elevation` je `null` bez pločica visina |
@@ -406,7 +407,7 @@ cd frontend && npx playwright show-report e2e-report    # izvještaj s tragovima
 | `auth.spec.ts` | generička poruka greške, zaključavanje naloga, registracija bez otkrivanja naloga, odjava gasi sesiju, promjena lozinke gasi ostale sesije, `?next=` ne vodi na drugi domen |
 | `security.spec.ts` | HTTP→HTTPS, sigurnosna zaglavlja (bez duplikata), kolačići, CSRF i Origin, samo JSON, prava po ulogama, IDOR (404), nacrt nije javan, sistemski admin ne vidi lične podatke, nema source mapa ni skrivenih datoteka |
 | `hiker.spec.ts`, `guide.spec.ts`, `admin.spec.ts`, `system.spec.ts` | glavni tokovi svake uloge u pregledaču i zabranjene stranice za tu ulogu |
-| `calendar.spec.ts` | kalendar vodiča: mjesec u URL-u, odabir dana, otvaranje učesnika, prijava za vođenje iz kalendara |
+| `calendar.spec.ts` | kalendar vodiča i društva: prikazi Dan/Sedmica/Mjesec/Lista u URL-u, detalji ture u bočnom panelu, otvaranje učesnika, prijava za vođenje, filteri, pristup tuđem društvu |
 | `checkin.spec.ts` | QR kod za prisustvo s lažnom kamerom (Chromium čita y4m video s kodom planinara); `Permissions-Policy` dozvoljava kameru samo vlastitom originu |
 
 `seed_e2e` odbija da radi bez `FROSTBITE_E2E=1` i nad bazom čije ime ne završava na `_e2e`, pa se

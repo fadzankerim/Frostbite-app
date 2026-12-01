@@ -3,10 +3,11 @@
 Jedno mjesto za pravila, transakcije i audit; koristi ga JSON API (api_guide). Funkcije bacaju Http404 za ture koje korisnik ne smije vidjeti
 (isto kao nepostojeće) i GuideError za radnje koje nisu dozvoljene u trenutnom stanju.
 """
+import re
 from datetime import datetime, timedelta
 
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -77,6 +78,22 @@ def month_range(year, month):
     start = timezone.make_aware(datetime(year, month, 1))
     end = timezone.make_aware(datetime(year + (month == 12), month % 12 + 1, 1))
     return start, end
+
+
+def parse_month(raw):
+    """"YYYY-MM" -> (godina, mjesec); neispravno ili van 2000-2100 -> None."""
+    m = re.fullmatch(r'(\d{4})-(\d{2})', raw or '')
+    if not m or not (2000 <= int(m[1]) <= 2100 and 1 <= int(m[2]) <= 12):
+        return None
+    return int(m[1]), int(m[2])
+
+
+def registration_counts(tour_ids):
+    """{tura: (prijavljeni, lista čekanja)} jednim upitom (za kalendare)."""
+    rows = (TourRegistration.objects.filter(tour_id__in=tour_ids).values('tour_id').annotate(
+        taken=Count('pk', filter=Q(status=TourRegistration.Status.REGISTERED)),
+        waiting=Count('pk', filter=Q(status=TourRegistration.Status.WAITLIST))))
+    return {r['tour_id']: (r['taken'], r['waiting']) for r in rows}
 
 
 def calendar(user, year, month):

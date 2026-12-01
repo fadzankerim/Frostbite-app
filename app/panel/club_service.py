@@ -8,7 +8,7 @@ Radnje koje nisu dozvoljene u trenutnom stanju bacaju ClubError sa porukom za ko
 from datetime import date
 
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -24,6 +24,7 @@ from clubs.models import ClubGuide, ClubMembership
 from tours.models import Tour, TourGuide, TourRegistration
 
 from .charts import MONTHS, last_months
+from .guide_service import month_range
 
 EDITABLE = [Tour.Status.DRAFT, Tour.Status.PUBLISHED, Tour.Status.CLOSED]
 ADD_GUIDE_MSG = 'Ako postoji aktivan nalog planinara sa tim emailom, dodan je kao vodič.'
@@ -110,6 +111,18 @@ def tours_overview(club):
              .order_by('-start_at'))
     now = timezone.now()
     return [t for t in tours if t.start_at >= now], [t for t in tours if t.start_at < now][:20]
+
+
+def calendar(club, year, month):
+    """Kalendar društva za jedan mjesec: sve ture (i nacrti i otkazane) sa popunjenošću i vodičima."""
+    start, end = month_range(year, month)
+    approved = TourGuide.objects.filter(status=TourGuide.Status.APPROVED).select_related('user')
+    return list(Tour.objects.filter(club=club, start_at__gte=start, start_at__lt=end)
+                .annotate(taken=Count('registrations', filter=Q(registrations__status=TourRegistration.Status.REGISTERED), distinct=True),
+                          waiting=Count('registrations', filter=Q(registrations__status=TourRegistration.Status.WAITLIST), distinct=True),
+                          guide_apps=Count('guide_assignments', filter=Q(guide_assignments__status=TourGuide.Status.APPLIED), distinct=True))
+                .prefetch_related(Prefetch('guide_assignments', queryset=approved, to_attr='approved_guides'))
+                .order_by('start_at'))
 
 
 # --- F21 profil ----------------------------------------------------------------

@@ -86,6 +86,16 @@
   --badge-locked: #d9dcd6;
   --badge-locked-ink: #a3a9ad;
 
+  /* kalendar tura (TourCalendar): traka, meka podloga i tekst događaja, kao u Teamsu */
+  --cal-green: #1f9d6a;  --cal-green-soft: #e3f5ec;  --cal-green-ink: #0c5537;
+  --cal-amber: #e09b12;  --cal-amber-soft: #fdf2db;  --cal-amber-ink: #6e4a00;
+  --cal-blue: #2b59ff;   --cal-blue-soft: #e8eeff;   --cal-blue-ink: #1b3aa6;
+  --cal-lilac: #7d68f0;  --cal-lilac-soft: #efecff;  --cal-lilac-ink: #3f3394;
+  --cal-coral: #e5533f;  --cal-coral-soft: #fdeae6;  --cal-coral-ink: #8a2717;
+  --cal-gray: #a3a9ad;   --cal-gray-soft: #eff0ed;   --cal-gray-ink: #5a6166;
+  --cal-now: #e5533f;
+  --cal-weekend: #f9faf7;
+
   --radius: 8px;
   --radius-sm: 6px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -137,6 +147,14 @@
   --badge-system: #ff8173;
   --badge-locked: #2a3134;
   --badge-locked-ink: #586065;
+  --cal-green: #4fd29a;  --cal-green-soft: #11281e;  --cal-green-ink: #a8ecca;
+  --cal-amber: #f0b44a;  --cal-amber-soft: #2b2110;  --cal-amber-ink: #f7d796;
+  --cal-blue: #7b9bff;   --cal-blue-soft: #172041;   --cal-blue-ink: #c2d0ff;
+  --cal-lilac: #a596ff;  --cal-lilac-soft: #221d3f;  --cal-lilac-ink: #d4cdff;
+  --cal-coral: #ff8173;  --cal-coral-soft: #2e1714;  --cal-coral-ink: #ffc2b9;
+  --cal-gray: #6d7479;   --cal-gray-soft: #1b1f21;   --cal-gray-ink: #a5abaf;
+  --cal-now: #ff8173;
+  --cal-weekend: #101315;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -182,6 +200,14 @@
     --badge-system: #ff8173;
     --badge-locked: #2a3134;
     --badge-locked-ink: #586065;
+    --cal-green: #4fd29a;  --cal-green-soft: #11281e;  --cal-green-ink: #a8ecca;
+    --cal-amber: #f0b44a;  --cal-amber-soft: #2b2110;  --cal-amber-ink: #f7d796;
+    --cal-blue: #7b9bff;   --cal-blue-soft: #172041;   --cal-blue-ink: #c2d0ff;
+    --cal-lilac: #a596ff;  --cal-lilac-soft: #221d3f;  --cal-lilac-ink: #d4cdff;
+    --cal-coral: #ff8173;  --cal-coral-soft: #2e1714;  --cal-coral-ink: #ffc2b9;
+    --cal-gray: #6d7479;   --cal-gray-soft: #1b1f21;   --cal-gray-ink: #a5abaf;
+    --cal-now: #ff8173;
+    --cal-weekend: #101315;
   }
 }
 

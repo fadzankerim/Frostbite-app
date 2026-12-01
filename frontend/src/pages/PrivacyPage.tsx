@@ -60,6 +60,7 @@ export function PrivacyPage() {
             </li>
             <li><strong>Aktivnost u aplikaciji:</strong> prijave na ture i prisustvo, članstva u društvima, uloge (vodič, admin društva), bedževi, postavke obavještenja.</li>
             <li><strong>Profil planinara:</strong> izabrani avatar, nivo i iskustvo (računaju se iz potvrđenog prisustva i bedževa) i izbor da li je profil vidljiv suučesnicima.</li>
+            <li><strong>Dijeljenje prevoza (ako ga koristite):</strong> oglas (nudim ili trebam prevoz, odakle, broj mjesta, vrijeme polaska, napomena), javljanja na oglase i poruke u dogovoru.</li>
             <li><strong>Izvor prijave:</strong> ako ste na turu došli preko linka iz objave na mreži (npr. Facebook), bilježimo samo naziv mreže, za zbirnu statistiku društva.</li>
             <li><strong>Sigurnost:</strong> evidencija važnih radnji (prijava, izmjene, pristup ličnim podacima) s vremenom i IP adresom.</li>
           </ul>
@@ -86,6 +87,11 @@ export function PrivacyPage() {
               bedževe i održane ture na kojima ste bili (naziv, regija, mjesec i godina, polazna tačka). Nikad kontakt, zdravstvene
               napomene, članstva ni buduće prijave. Profil možete sakriti u <Link className="link" to="/postavke/privatnost">Postavke →
               Privatnost</Link>; tada ste na spisku učesnika anonimni „Planinar“.
+            </li>
+            <li>
+              <strong>Dijeljenje prevoza:</strong> oglas s vašim imenom u obliku „Ime I.“ vide učesnici i vodič te ture (i kad je
+              profil sakriven, jer je objava oglasa ili javljanje vaša svjesna radnja). Ko se javio vidi samo autor oglasa, a
+              poruke samo autor i prihvaćeni. Telefon se nikad ne prikazuje; tekst poruke ne ide u email.
             </li>
             <li><strong>Sistemski admin:</strong> podaci naloga i evidencija aktivnosti, radi sigurnosti platforme.</li>
             <li>
@@ -116,6 +122,7 @@ export function PrivacyPage() {
           <ul>
             <li>Podatke naloga dok nalog ne obrišete.</li>
             <li>Obavještenja u aplikaciji: pročitana 30 dana, ostala najviše 90 dana. Kod za obnavljanje lozinke: 15 minuta.</li>
+            <li>Oglasi, javljanja i poruke o prevozu: do dana nakon ture (ili ranije, kad se tura otkaže ili se odjavite s ture).</li>
             <li>
               Evidenciju aktivnosti čuvamo radi sigurnosti. Nakon brisanja naloga ostaje, ali više nije povezana s vašim
               imenom ni emailom.

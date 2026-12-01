@@ -1,0 +1,3 @@
+{% extends "email/base.txt" %}{% block body %}Imate novu poruku u dogovoru o prevozu za turu „{{ tour }}“ ({{ start }}). Tekst poruke je samo u aplikaciji.
+
+Poruke: {{ url }}{% endblock %}

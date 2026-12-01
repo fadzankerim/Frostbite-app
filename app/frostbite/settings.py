@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'profiles',
     'terrain',
     'trails',
+    'rides',
 ]
 
 MIDDLEWARE = [

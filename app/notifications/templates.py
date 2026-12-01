@@ -17,6 +17,10 @@ SUBJECTS = {
     'nova_tura': ('Nova tura društva {club}: {tour}', 'Nova tura „{tour}“ ({start}), {club}'),
     'clanstvo_odluka': ('Odluka o članstvu: {club}', 'Odluka o članstvu u društvu {club}'),
     'drustvo_odluka': ('Odluka o registraciji društva: {club}', 'Odluka o registraciji društva {club}'),
+    # dijeljenje prevoza (P29): imena kao „Ime I.“, nikad tekst poruke
+    'prevoz_zahtjev': ('Prevoz za turu {tour}: {name}', '{name} se javio/la na vaš oglas za prevoz („{tour}“)'),
+    'prevoz_odluka': ('Prevoz za turu {tour}: {decision}', '{name}: {decision_lower} („{tour}“)'),
+    'prevoz_poruka': ('Nova poruka o prevozu: {tour}', 'Nova poruka u dogovoru o prevozu („{tour}“)'),
     # vodič
     'tura_bez_vodica': ('Tura bez vodiča: {tour}', 'Tura bez vodiča „{tour}“ ({start})'),
     'vodjenje_odluka': ('Odluka o vođenju ture: {tour}', 'Odluka o vođenju ture „{tour}“'),

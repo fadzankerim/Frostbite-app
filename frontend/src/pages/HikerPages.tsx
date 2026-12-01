@@ -61,6 +61,7 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
               onClick={() => setShowQr((v) => !v)}>{showQr ? 'Sakrij QR' : 'QR za prisustvo'}</button>
           ))}
         {onCancel && r.status !== 'ODJAVLJEN' && !r.tour.cancelled && <SaveOffline tourId={r.tour.id} />}
+        {onCancel && r.status !== 'ODJAVLJEN' && !r.tour.cancelled && <Link className="btn btn-sm btn-ghost" to={`/prevoz/${r.tour.id}`}>Prevoz</Link>}
         {r.status !== 'ODJAVLJEN' && !r.tour.cancelled && <ParticipantsButton tourId={r.tour.id} tourName={r.tour.name} />}
         {onCancel && r.tour.public && r.status === 'PRIJAVLJEN' && (
           <a className="btn btn-sm btn-ghost" href={calendarHref(r.tour.id)} download>Kalendar</a>

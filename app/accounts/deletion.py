@@ -19,6 +19,7 @@ from badges.models import UserBadge
 from clubs.models import Club, ClubAdmin, ClubGuide, ClubMembership
 from notifications import events as notifications
 from notifications.models import InAppNotification, NotificationPreference, Outbox
+from rides.models import Ride, RideJoin, RideMessage
 from tours.models import Tour, TourFeedback, TourGuide, TourRegistration
 
 from .models import PasswordResetCode, User
@@ -93,6 +94,10 @@ def delete_account(request, user):
         Outbox.objects.filter(user=user).delete()
         InAppNotification.objects.filter(user=user).delete()
         PasswordResetCode.objects.filter(user=user).delete()
+        # dijeljenje prevoza (P29): oglasi, javljanja i poruke korisnika (i poruke u njegovim oglasima)
+        Ride.objects.filter(owner=user).delete()
+        RideJoin.objects.filter(user=user).delete()
+        RideMessage.objects.filter(author=user).delete()
 
         user.email = f'obrisan-{user.pk}@obrisani.invalid'
         user.first_name, user.last_name = DELETED_NAME

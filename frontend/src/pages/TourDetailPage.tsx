@@ -186,6 +186,9 @@ export function TourDetailPage() {
           <section className="prose-block" aria-label="Ko ide na turu">
             <h2>Ko ide</h2>
             <ParticipantsStrip tourId={t.id} tourName={t.name} count={t.maxParticipants - t.freeSpots} canSee={t.canSeeParticipants} />
+            {t.canSeeParticipants && (
+              <p><Link className="link" to={`/prevoz/${t.id}`}>Prevoz: ponudite ili potražite mjesto u autu →</Link></p>
+            )}
           </section>
         </div>
 

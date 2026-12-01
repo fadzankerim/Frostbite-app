@@ -241,7 +241,12 @@ export function GuideTourPage() {
       <h1 className="page-title">{t.name}</h1>
       <p className="muted">{formatLong(t.startAt)} · {t.meetingPoint} · {t.club.name}</p>
       {/* samo podaci o turi; spisak učesnika s ličnim podacima se NE čuva na uređaju (P28) */}
-      {(t.status.code === 'OBJAVLJENA' || t.status.code === 'PRIJAVE_ZATVORENE') && <SaveOffline tourId={t.id} />}
+      {(t.status.code === 'OBJAVLJENA' || t.status.code === 'PRIJAVE_ZATVORENE') && (
+        <div className="detail-badges">
+          <SaveOffline tourId={t.id} />
+          <Link className="btn btn-sm btn-ghost" to={`/prevoz/${t.id}`}>Prevoz učesnika</Link>
+        </div>
+      )}
 
       <div className="privacy-note sticker" role="note">
         <svg className="lock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

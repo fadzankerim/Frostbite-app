@@ -1,6 +1,7 @@
 from django.urls import path
 
 from profiles.api import TourParticipantsView
+from rides import api as rides_api
 
 from . import api, api_hiker
 from .gpx import tour_gpx
@@ -19,4 +20,9 @@ urlpatterns = [
     path('<int:pk>/participants/', TourParticipantsView.as_view(), name='participants'),
     path('<int:pk>/register/', api_hiker.TourRegisterView.as_view(), name='register'),
     path('<int:pk>/offline/', api_hiker.OfflinePackageView.as_view(), name='offline'),
+    path('<int:pk>/rides/', rides_api.RidesView.as_view(), name='rides'),
+    path('<int:pk>/rides/<int:ride_pk>/', rides_api.RideView.as_view(), name='ride'),
+    path('<int:pk>/rides/<int:ride_pk>/join/', rides_api.RideJoinView.as_view(), name='ride_join'),
+    path('<int:pk>/rides/<int:ride_pk>/joins/<int:join_pk>/decide/', rides_api.RideDecideView.as_view(), name='ride_decide'),
+    path('<int:pk>/rides/<int:ride_pk>/messages/', rides_api.RideMessagesView.as_view(), name='ride_messages'),
 ]

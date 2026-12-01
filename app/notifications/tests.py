@@ -312,7 +312,8 @@ class SenderTests(NotificationBase):
         from . import templates as tpl
         ctx = {**services.tour_context(self.tA), 'url': 'https://x/', 'name': 'Ime', 'action': 'Prijava',
                'action_lower': 'prijava', 'registered': 1, 'max': 2, 'approved': True, 'waitlist': False,
-               'city': 'Grad', 'minutes': 15, 'equipment': '', 'days': 30}
+               'city': 'Grad', 'minutes': 15, 'equipment': '', 'days': 30,
+               'decision': 'Prihvaćeno', 'decision_lower': 'prihvaćeno'}
         for name in tpl.SUBJECTS:
             self.assertTrue(tpl.subject(name, ctx))
             self.assertTrue(tpl.summary(name, ctx))

@@ -9,6 +9,7 @@ from clubs.models import ClubAdmin, ClubGuide, ClubMembership
 from notifications.categories import categories_for
 from notifications.models import InAppNotification
 from notifications.services import mode_for
+from rides.models import Ride, RideJoin, RideMessage
 from tours.models import TourFeedback, TourGuide, TourRegistration
 
 AUDIT_LIMIT = 1000
@@ -37,6 +38,15 @@ def export_data(user):
             'status': r.get_status_display(), 'prisustvo': r.get_attendance_display() if r.attendance else None,
             'izvor': r.source or None, 'prijavljeno': _dt(r.created_at),
         } for r in regs],
+        'prevoz': {
+            'oglasi': [{'tura': r.tour.name, 'vrsta': r.get_kind_display(), 'odakle': r.from_place,
+                        'mjesta': r.seats, 'napomena': r.note, 'polazak': _dt(r.depart_at)}
+                       for r in Ride.objects.filter(owner=user).select_related('tour')],
+            'javljanja': [{'tura': j.ride.tour.name, 'status': j.get_status_display()}
+                          for j in RideJoin.objects.filter(user=user).select_related('ride__tour')],
+            'poruke': [{'tura': m.ride.tour.name, 'tekst': m.text, 'poslano': _dt(m.created_at)}
+                       for m in RideMessage.objects.filter(author=user).select_related('ride__tour')],
+        },
         'ocjeneTura': [{
             'tura': f.registration.tour.name, 'ocjena': f.rating, 'komentar': f.comment,
             'tezina': f.get_perceived_difficulty_display() or None,

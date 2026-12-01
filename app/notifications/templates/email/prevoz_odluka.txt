@@ -1,0 +1,3 @@
+{% extends "email/base.txt" %}{% block body %}{{ name }}: {{ decision_lower }} (prevoz za turu „{{ tour }}“, {{ start }}).
+
+Dogovor i poruke: {{ url }}{% endblock %}

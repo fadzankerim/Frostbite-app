@@ -10,6 +10,7 @@ from django.core.management.base import BaseCommand
 from notifications import inbox
 from notifications.scheduled import schedule_due
 from notifications.sender import send_due
+from rides.services import purge as purge_rides
 
 
 class Command(BaseCommand):
@@ -18,6 +19,7 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         scheduled = schedule_due()
         inbox.purge()                    # zvono radi i bez SMTP-a, pa se čisti i kad je slanje isključeno
+        purge_rides()                    # dijeljenje prevoza: briše se dan nakon ture (P29)
         if not settings.NOTIFICATIONS_ENABLED:
             self.stdout.write(f'Slanje je isključeno (EMAIL_HOST nije postavljen). Zakazano: {scheduled}.')
             return

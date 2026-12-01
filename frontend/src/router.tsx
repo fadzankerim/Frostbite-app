@@ -25,6 +25,7 @@ const settings = () => import('./pages/SettingsPages');
 const unsubscribe = () => import('./pages/UnsubscribePage');
 const privacy = () => import('./pages/PrivacyPage');
 const field = () => import('./pages/FieldPages');
+const rides = () => import('./pages/RidesPage');
 const ClubRequestPage = page(clubRequest, 'ClubRequestPage');
 const GuideCalendarPage = page(guideCalendar, 'GuideCalendarPage');
 const GuideDashboardPage = page(guide, 'GuideDashboardPage');
@@ -62,6 +63,7 @@ const UnsubscribePage = page(unsubscribe, 'UnsubscribePage');
 const PrivacyPage = page(privacy, 'PrivacyPage');
 const FieldListPage = page(field, 'FieldListPage');
 const FieldTourPage = page(field, 'FieldTourPage');
+const RidesPage = page(rides, 'RidesPage');
 
 export const router = createBrowserRouter(
   [
@@ -130,6 +132,7 @@ export const router = createBrowserRouter(
         { path: 'zabranjeno', element: <ForbiddenPage /> },
         { path: 'privatnost', element: <PrivacyPage /> },
         // bez RequireAuth: radi i bez signala (sesija se tada ne može provjeriti); podaci su u kešu uređaja
+        { path: 'prevoz/:tourId', element: <RequireAuth><RidesPage /></RequireAuth> },
         { path: 'teren', element: <FieldListPage /> },
         { path: 'teren/:id', element: <FieldTourPage /> },
         { path: '*', element: <NotFoundPage /> },

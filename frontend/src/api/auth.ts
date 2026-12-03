@@ -10,6 +10,8 @@ export type User = {
   hasPassword: boolean;
   /** email povezanog Google naloga ili null */
   googleEmail: string | null;
+  /** false: novi korisnik još nije prošao onboarding „Prvi uspon“ (/dobrodosli) */
+  onboardingDone: boolean;
 };
 /** googleLogin: server ima podešenu prijavu Googleom (inače se dugme ne prikazuje) */
 export type Me = ({ authenticated: true; user: User } | { authenticated: false; user: null }) & { googleLogin?: boolean };
@@ -149,5 +151,14 @@ export type PasswordResetInput = { email: string; code: string; password: string
 export function usePasswordResetConfirm() {
   return useMutation({
     mutationFn: (input: PasswordResetInput) => api.post<{ detail: string }>('/api/auth/password-reset/confirm/', input),
+  });
+}
+
+/** Kraj onboardinga: server bilježi da je uspon završen (podatke koraka čuvaju postojeći endpointi). */
+export function useFinishOnboarding() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<Me>('/api/me/onboarding/'),
+    onSuccess: (res) => setMeUser(qc, res),
   });
 }

@@ -1,7 +1,7 @@
 // Politika privatnosti i izričita saglasnost za zdravstvene napomene.
 import { expect } from '@playwright/test';
 
-import { apiAs, loginApi, loginOk, type Json, test } from './helpers';
+import { loginApi, loginOk, registerOnboarded, type Json, test } from './helpers';
 
 test('politika privatnosti je javna i dostupna iz podnožja', async ({ page }) => {
   await page.goto('/ture');
@@ -16,10 +16,7 @@ test('politika privatnosti je javna i dostupna iz podnožja', async ({ page }) =
 test('zdravstvene napomene samo uz saglasnost; povlačenje ih briše', async ({ page }) => {
   const email = `saglasnost-${Date.now()}@primjer.ba`;
   const pw = 'Lozinka-Saglasnost-2026';
-  const anon = await apiAs(null);
-  expect((await anon.post('/api/auth/register/', {
-    email, firstName: 'Amila', lastName: 'Saglasnost', phone: '', password: pw, passwordConfirm: pw,
-  })).status()).toBe(201);
+  await registerOnboarded(email, pw, 'Amila', 'Saglasnost');
   await loginOk(page, email, pw, '/postavke/licni-podaci');
 
   const notes = page.getByLabel('Zdravstvene napomene', { exact: true });

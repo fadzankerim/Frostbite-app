@@ -1,7 +1,7 @@
 // Moji podaci: izvoz uz potvrdu lozinkom i trajno brisanje (anonimizacija) naloga.
 import { expect } from '@playwright/test';
 
-import { apiAs, loginOk, PASSWORD, statePath, type Json, test } from './helpers';
+import { apiAs, loginOk, PASSWORD, registerOnboarded, statePath, type Json, test } from './helpers';
 
 test.describe('izvoz', () => {
   test.use({ storageState: statePath('hiker') });
@@ -29,9 +29,7 @@ test.describe('izvoz', () => {
 test('brisanje naloga: anonimizacija, odjava i prijava više ne radi', async ({ page }) => {
   const email = `brisanje-${Date.now()}@primjer.ba`;
   const pw = 'Lozinka-Za-Brisanje-2026';
-  expect((await (await apiAs(null)).post('/api/auth/register/', {
-    email, firstName: 'Mirza', lastName: 'Brisanje', phone: '061 111 222', password: pw, passwordConfirm: pw,
-  })).status()).toBe(201);
+  await registerOnboarded(email, pw, 'Mirza', 'Brisanje', '061 111 222');
   await loginOk(page, email, pw, '/profil#moji-podaci');
 
   const card = page.locator('form').filter({ hasText: 'Obriši nalog' });

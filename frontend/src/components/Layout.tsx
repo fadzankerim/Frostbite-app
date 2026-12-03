@@ -7,7 +7,7 @@ import { AvatarArt } from './AvatarArt';
 import { BadgeNotifier } from './Badges';
 import { SessionIndicator } from './SessionIndicator';
 import { Bell } from './Bell';
-import { Loading } from './guards';
+import { Loading, OnboardingGate } from './guards';
 import { ThemeToggle } from './ThemeToggle';
 import './layout.css';
 
@@ -182,6 +182,7 @@ export function Layout() {
       <Header />
       <OfflineBanner />
       {me?.authenticated && <BadgeNotifier key={me.user.id} />}
+      <OnboardingGate />
       {/* Granica je oko <main>, ne unutar njega: prelaz na lijeno učitanu stranicu ide kroz
           tranziciju, pa ostaje prikazana prethodna stranica dok se novi dio builda ne preuzme. */}
       <Suspense fallback={<main id="main" className="site-main"><Loading /></main>}>

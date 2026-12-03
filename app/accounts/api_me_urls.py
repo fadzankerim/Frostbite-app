@@ -17,6 +17,7 @@ urlpatterns = [
     path('password/set/', api.PasswordSetView.as_view(), name='password_set'),
     path('export/', api.ExportView.as_view(), name='export'),
     path('delete/', api.DeleteAccountView.as_view(), name='delete'),
+    path('onboarding/', api.OnboardingView.as_view(), name='onboarding'),
     path('google/link/', api.GoogleLinkView.as_view(), name='google_link'),
     path('google/unlink/', api.GoogleUnlinkView.as_view(), name='google_unlink'),
     path('avatar/', profiles_api.MyAvatarView.as_view(), name='avatar'),

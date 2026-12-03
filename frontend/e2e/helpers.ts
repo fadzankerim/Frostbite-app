@@ -87,6 +87,16 @@ export async function loginApi(email: string, password = PASSWORD): Promise<Api>
   return api;
 }
 
+/** Novi nalog preko API-ja koji je već prošao onboarding (P39), za testove koji ne testiraju onboarding. */
+export async function registerOnboarded(email: string, password: string, firstName: string, lastName: string, phone = '') {
+  const anon = await apiAs(null);
+  expect((await anon.post('/api/auth/register/', {
+    email, firstName, lastName, phone, password, passwordConfirm: password,
+  })).status()).toBe(201);
+  const api = await loginApi(email, password);
+  expect((await api.post('/api/me/onboarding/', {})).status()).toBe(200);
+}
+
 /** Prijava kroz formu (kao korisnik). */
 export async function loginUi(page: Page, email: string, password = PASSWORD, next?: string) {
   await page.goto(next ? `/prijava?next=${encodeURIComponent(next)}` : '/prijava');

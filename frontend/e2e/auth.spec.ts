@@ -36,7 +36,7 @@ test('registracija: novi nalog, a postojeći email daje isti odgovor', async ({ 
     await expect(page.getByText('Registracija je završena.')).toBeVisible();
   }
   await loginOk(page, email, 'Snijeg-Na-Vrhu-2026');
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/dobrodosli');            // novi nalog prvo prolazi onboarding (P39)
   await expect(page.getByRole('button', { name: /Novi Planinar/ })).toBeVisible();
 });
 

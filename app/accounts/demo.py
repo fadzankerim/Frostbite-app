@@ -41,6 +41,7 @@ HISTORY_POINTS = {'Jahorina': (43.7383, 18.5647), 'Visočica': (43.5717, 18.2342
 @transaction.atomic
 def create_demo_data(password=DEMO_PASSWORD):
     def user(email, first, last, **kw):
+        kw.setdefault('onboarded_at', timezone.now())      # demo nalozi ne prolaze onboarding
         return User.objects.create_user(email, password, first_name=first, last_name=last, **kw)
 
     User.objects.create_system_admin('sysadmin@frostbite.ba', password, first_name='Sistemski', last_name='Admin')

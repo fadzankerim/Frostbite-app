@@ -11,6 +11,7 @@ Za razliku od seed_demo, radi i s produkcijskim postavkama (Nginx, HTTPS, __Host
 jer E2E testovi trebaju provjeriti upravo njih.
 """
 import os
+from datetime import UTC, datetime
 
 from django.conf import settings
 from django.core.management import call_command
@@ -49,7 +50,8 @@ class Command(BaseCommand):
             raise CommandError('Baza već ima korisnike. E2E stack se pokreće s praznom bazom (docker/e2e.sh).')
         create_demo_data()
         for email, first in E2E_USERS:
-            User.objects.create_user(email, DEMO_PASSWORD, first_name=first, last_name='E2E')
+            User.objects.create_user(email, DEMO_PASSWORD, first_name=first, last_name='E2E',
+                                     onboarded_at=datetime.now(UTC))
         # katalog staza (P27): jedna sintetička staza umjesto uvoza s Overpassa (E2E bez interneta)
         from django.utils import timezone
 

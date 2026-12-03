@@ -76,3 +76,17 @@ export function RequireHiker({ children }: { children: ReactNode }) {
     </RequireAuth>
   );
 }
+
+/** Stranice koje novi korisnik smije otvoriti prije kraja onboardinga. */
+const ONBOARDING_FREE = ['/dobrodosli', '/privatnost', '/zabranjeno'];
+
+/** Novi korisnik (onboardingDone: false) ide na /dobrodosli, uz ?next= na stranicu koju je htio.
+ *  Samo UX: server ne zavisi od onboardinga. */
+export function OnboardingGate() {
+  const { data } = useMe();
+  const location = useLocation();
+  if (!data?.authenticated || data.user.onboardingDone) return null;
+  if (ONBOARDING_FREE.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`))) return null;
+  const next = location.pathname + location.search;
+  return <Navigate to={next === '/' ? '/dobrodosli' : `/dobrodosli?next=${encodeURIComponent(next)}`} replace />;
+}

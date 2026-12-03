@@ -26,6 +26,7 @@ const profile = () => import('./pages/ProfilePage');
 const settings = () => import('./pages/SettingsPages');
 const unsubscribe = () => import('./pages/UnsubscribePage');
 const privacy = () => import('./pages/PrivacyPage');
+const onboarding = () => import('./pages/OnboardingPage');
 const field = () => import('./pages/FieldPages');
 const rides = () => import('./pages/RidesPage');
 const ClubRequestPage = page(clubRequest, 'ClubRequestPage');
@@ -69,6 +70,7 @@ const SettingsProfileTab = page(settings, 'SettingsProfileTab');
 const SettingsSecurityTab = page(settings, 'SettingsSecurityTab');
 const UnsubscribePage = page(unsubscribe, 'UnsubscribePage');
 const PrivacyPage = page(privacy, 'PrivacyPage');
+const OnboardingPage = page(onboarding, 'OnboardingPage');
 const FieldListPage = page(field, 'FieldListPage');
 const FieldTourPage = page(field, 'FieldTourPage');
 const RidesPage = page(rides, 'RidesPage');
@@ -90,6 +92,7 @@ export const router = createBrowserRouter(
         { path: 'registracija', element: <GuestOnly><RegisterPage /></GuestOnly> },
         { path: 'lozinka/zaboravljena', element: <GuestOnly><PasswordResetPage /></GuestOnly> },
         { path: 'profil', element: <RequireAuth><ProfilePage /></RequireAuth> },
+        { path: 'dobrodosli', element: <RequireAuth><OnboardingPage /></RequireAuth> },
         {
           path: 'postavke',
           element: <RequireAuth><SettingsLayout /></RequireAuth>,

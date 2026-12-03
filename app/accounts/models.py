@@ -55,6 +55,8 @@ class User(AbstractBaseUser):
     city = models.CharField('grad', max_length=80, blank=True)
     social = models.JSONField('mreže', default=dict, blank=True)          # profiles/about.py: samo provjereni https linkovi
     show_clubs = models.BooleanField('prikaži članstva na profilu', default=False)
+    # onboarding „Prvi uspon“ (P39): dok je prazno, frontend vodi korisnika na /dobrodosli
+    onboarded_at = models.DateTimeField(null=True, blank=True)
 
     objects = UserManager()
 

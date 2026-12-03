@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.http import HttpResponseRedirect
+from django.utils import timezone
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.utils.decorators import method_decorator
@@ -48,6 +49,8 @@ def user_payload(user):
             'lastName': user.last_name,
             'avatar': avatars.shown(user.avatar, avatars.HIKER_BY_CODE, avatars.DEFAULT_HIKER),
             'hasPassword': user.has_usable_password(),
+            # sistemski admin nema profil planinara, pa ni onboarding
+            'onboardingDone': user.onboarded_at is not None or user.is_system_admin,
             'googleEmail': google.linked_email(user),
             'roles': {
                 'systemAdmin': user.is_system_admin,
@@ -391,3 +394,19 @@ class PasswordSetView(ApiView):
         user.refresh_from_db()
         update_session_auth_hash(request._request, user)     # ova sesija ostaje, ostale se odjavljuju
         return Response({**user_payload(user), 'detail': 'Lozinka je postavljena.'})
+
+
+class OnboardingView(ApiView):
+    """POST /api/me/onboarding/: kraj onboardinga „Prvi uspon“. Podatke koraka čuvaju postojeći
+    endpointi (profil, avatar, privatnost, o meni); ovdje se samo bilježi da je uspon završen.
+    Ime i prezime su obavezni (nalog iz Googlea ponekad stigne bez prezimena)."""
+
+    def post(self, request):
+        user = request.user
+        if not user.first_name.strip() or not user.last_name.strip():
+            return Response({'detail': 'Upišite ime i prezime u prvom kampu.'}, status=status.HTTP_400_BAD_REQUEST)
+        if user.onboarded_at is None:
+            user.onboarded_at = timezone.now()
+            user.save(update_fields=['onboarded_at'])
+            audit(request._request, 'ONBOARDING_ZAVRSEN', 'user', user.pk)
+        return Response(user_payload(user))

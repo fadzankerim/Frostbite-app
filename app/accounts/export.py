@@ -34,6 +34,9 @@ def export_data(user):
             'zadnjaPrijava': _dt(user.last_login),
             'avatar': user.avatar, 'profilJavan': user.profile_public,
             'oMeni': user.bio, 'grad': user.city, 'mreze': user.social, 'prikaziClanstva': user.show_clubs,
+            'povezaniNalozi': [{'provajder': s.get_provider_display(), 'email': s.email_at_link,
+                                'povezano': _dt(s.created_at), 'zadnjaPrijava': _dt(s.last_used_at)}
+                               for s in user.social_identities.all()],
         },
         'samostalniVodic': next(({
             'status': g.get_status_display(), 'brojLicence': g.license_number, 'izdavalacLicence': g.license_issuer,

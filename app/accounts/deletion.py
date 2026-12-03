@@ -23,7 +23,7 @@ from organizers.models import GuideProfile
 from rides.models import Ride, RideJoin, RideMessage
 from tours.models import Tour, TourFeedback, TourGuide, TourRegistration
 
-from .models import PasswordResetCode, User
+from .models import PasswordResetCode, SocialIdentity, User
 
 DELETED_NAME = ('Obrisan', 'korisnik')
 UPCOMING = (Tour.Status.PUBLISHED, Tour.Status.CLOSED)
@@ -95,6 +95,7 @@ def delete_account(request, user):
         Outbox.objects.filter(user=user).delete()
         InAppNotification.objects.filter(user=user).delete()
         PasswordResetCode.objects.filter(user=user).delete()
+        SocialIdentity.objects.filter(user=user).delete()     # prijava Googleom prestaje
         # dijeljenje prevoza (P29): oglasi, javljanja i poruke korisnika (i poruke u njegovim oglasima)
         Ride.objects.filter(owner=user).delete()
         RideJoin.objects.filter(user=user).delete()

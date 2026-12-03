@@ -182,7 +182,7 @@ class LoginApiTests(ApiClientMixin, TestCase):
 
 class MeApiTests(ApiClientMixin, TestCase):
     def test_anonymous(self):
-        self.assertEqual(self.me(), {'authenticated': False, 'user': None})
+        self.assertEqual(self.me(), {'authenticated': False, 'user': None, 'googleLogin': False})
 
     def test_roles(self):
         admin = User.objects.create_user('admin@primjer.ba', PW, first_name='A', last_name='A')

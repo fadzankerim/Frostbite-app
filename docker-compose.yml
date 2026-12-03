@@ -56,6 +56,10 @@ services:
       FROSTBITE_OPERATOR_ADDRESS: ${FROSTBITE_OPERATOR_ADDRESS:-}
       # vremenska prognoza (MET Norway); bez nje se ne zove vanjski servis
       WEATHER_USER_AGENT: ${WEATHER_USER_AGENT:-}
+      # prijava Googleom (bez ID-a i tajne dugme se ne prikazuje)
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       # visine terena za proračun rute (HGT pločice, puni ih `manage.py dem_download`, README)
       DEM_DIR: /data/dem
     volumes:

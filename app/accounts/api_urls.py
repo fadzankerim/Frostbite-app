@@ -11,5 +11,7 @@ urlpatterns = [
     path('logout/', api.LogoutView.as_view(), name='logout'),
     path('register/', api.RegisterView.as_view(), name='register'),
     path('password-reset/', api.PasswordResetRequestView.as_view(), name='password_reset'),
+    path('google/start/', api.GoogleStartView.as_view(), name='google_start'),
+    path('google/callback/', api.GoogleCallbackView.as_view(), name='google_callback'),
     path('password-reset/confirm/', api.PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
 ]

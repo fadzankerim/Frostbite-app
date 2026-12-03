@@ -10,7 +10,10 @@ Tok u pregledaču:
   3. GET  /api/auth/me/        -> ko je prijavljen (ili authenticated: false)
   4. POST /api/auth/logout/    -> 204
 """
+from urllib.parse import urlencode
+
 from django.contrib.auth import login, logout, update_session_auth_hash
+from django.http import HttpResponseRedirect
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.utils.decorators import method_decorator
@@ -25,7 +28,7 @@ from profiles import avatars
 
 from .forms import BosnianPasswordChangeForm, LoginForm, ProfileForm, RegistrationForm
 from .permissions import is_club_admin, is_guide, is_organizer
-from . import deletion, password_reset as reset, privacy
+from . import deletion, google, password_reset as reset, privacy
 from .export import export_data
 from .services import REGISTER_DONE_MSG, register_hiker
 
@@ -34,15 +37,18 @@ def user_payload(user):
     """Podaci o prijavljenom korisniku za frontend. Uloge služe samo za prikaz menija -
     svaki API endpoint provjerava prava ponovo na serveru."""
     if not user.is_authenticated:
-        return {'authenticated': False, 'user': None}
+        return {'authenticated': False, 'user': None, 'googleLogin': google.enabled()}
     return {
         'authenticated': True,
+        'googleLogin': google.enabled(),
         'user': {
             'id': user.pk,
             'email': user.email,
             'firstName': user.first_name,
             'lastName': user.last_name,
             'avatar': avatars.shown(user.avatar, avatars.HIKER_BY_CODE, avatars.DEFAULT_HIKER),
+            'hasPassword': user.has_usable_password(),
+            'googleEmail': google.linked_email(user),
             'roles': {
                 'systemAdmin': user.is_system_admin,
                 'clubAdmin': is_club_admin(user),
@@ -275,3 +281,84 @@ class PasswordChangeView(ApiView):
         notifications.password_changed(user)
         audit(request._request, 'LOZINKA_PROMJENA', 'user', user.pk)
         return Response({'detail': 'Lozinka je promijenjena.'})
+
+
+# --- Prijava Googleom (accounts/google.py) -----------------------------------------
+LOGIN_ERROR_PATH = '/prijava'
+LINK_RESULT_PATH = '/postavke/sigurnost'
+
+
+def _redirect(path, **query):
+    return HttpResponseRedirect(f'{path}?{urlencode(query)}' if query else path)
+
+
+class GoogleStartView(ApiView):
+    """GET /api/auth/google/start/?next=/ture/5 -> 302 na Google. Obični link iz pregledača (bez fetcha),
+    pa nema CSRF tokena; stanje toka (state, nonce, PKCE) je u sesiji."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        next_path = google.safe_next(request.query_params.get('next', ''))
+        if request.user.is_authenticated:
+            return _redirect(next_path or '/')
+        try:
+            return HttpResponseRedirect(google.begin(request._request, google.LOGIN, next_path))
+        except google.GoogleError as e:
+            return _redirect(LOGIN_ERROR_PATH, greska=e.code)
+
+
+class GoogleCallbackView(ApiView):
+    """GET /api/auth/google/callback/?code=...&state=... (Google vraća korisnika ovdje)."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        req = request._request
+        flow = google.pop_flow(req)
+        intent = (flow or {}).get('intent', google.LOGIN)
+        try:
+            claims = google.finish(flow, request.query_params)
+            if intent == google.LINK:
+                google.link(req, flow, claims)
+                return _redirect(LINK_RESULT_PATH, google='povezan')
+            google.sign_in(req, claims)
+        except google.GoogleError as e:
+            if e.details:
+                audit(req, 'GOOGLE_GRESKA', 'user', details=f'{e.code}: {e.details}')
+            if intent == google.LINK and request.user.is_authenticated:
+                return _redirect(LINK_RESULT_PATH, greska=e.code)
+            return _redirect(LOGIN_ERROR_PATH, greska=e.code)
+        return _redirect(flow.get('next') or '/')
+
+
+class GoogleLinkView(ApiView):
+    """POST /api/me/google/link/ {"password"} -> {"url"}: početak povezivanja. Lozinka je obavezna da
+    ukradena sesija ne bi mogla trajno dodati tuđi Google nalog."""
+
+    def post(self, request):
+        if request.user.is_system_admin:
+            return Response({'detail': 'Sistemski admin se ne prijavljuje Googleom.'}, status=status.HTTP_403_FORBIDDEN)
+        if not google.enabled():
+            return Response({'detail': 'Prijava Googleom trenutno nije dostupna.'},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        if google.is_linked(request.user):
+            return Response({'detail': 'Google nalog je već povezan.'}, status=status.HTTP_409_CONFLICT)
+        if not _password_ok(request):
+            audit(request._request, 'GOOGLE_POVEZIVANJE_ODBIJENO', 'user', request.user.pk)
+            return Response({'errors': {'password': [WRONG_PASSWORD]}}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'url': google.begin(request._request, google.LINK)})
+
+
+class GoogleUnlinkView(ApiView):
+    """POST /api/me/google/unlink/ {"password"}: odvezivanje. Samo uz lozinku, da nalog ne ostane bez
+    načina prijave."""
+
+    def post(self, request):
+        if not request.user.has_usable_password():
+            return Response({'detail': 'Prvo postavite lozinku, inače se nakon odvezivanja ne biste mogli prijaviti.'},
+                            status=status.HTTP_409_CONFLICT)
+        if not _password_ok(request):
+            audit(request._request, 'GOOGLE_ODVEZIVANJE_ODBIJENO', 'user', request.user.pk)
+            return Response({'errors': {'password': [WRONG_PASSWORD]}}, status=status.HTTP_400_BAD_REQUEST)
+        if not google.unlink(request._request, request.user):
+            return Response({'detail': 'Google nalog nije povezan.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response({**user_payload(request.user), 'detail': 'Google nalog je odvezan.'})

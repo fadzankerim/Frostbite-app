@@ -93,3 +93,26 @@ class PasswordResetCode(models.Model):
     class Meta:
         db_table = 'password_reset_codes'
         indexes = [models.Index(fields=['user', 'created_at'], name='reset_user_created')]
+
+
+class SocialIdentity(models.Model):
+    """Vanjski identitet za prijavu (accounts/google.py). Veže se na stalni `sub` provajdera, ne na
+    email: email na Google nalogu se može promijeniti ili preći na drugu osobu."""
+
+    class Provider(models.TextChoices):
+        GOOGLE = 'google', 'Google'
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='social_identities')
+    provider = models.CharField(max_length=20, choices=Provider.choices)
+    subject = models.CharField(max_length=255)
+    email_at_link = models.EmailField(max_length=254, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'social_identities'
+        constraints = [
+            models.UniqueConstraint(fields=['provider', 'subject'], name='social_provider_subject'),
+            # jedan Google nalog po korisniku (jednostavnije povezivanje i odvezivanje)
+            models.UniqueConstraint(fields=['user', 'provider'], name='social_user_provider'),
+        ]

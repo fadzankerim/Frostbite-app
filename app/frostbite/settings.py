@@ -196,6 +196,13 @@ FROSTBITE_OPERATOR_ADDRESS = env('FROSTBITE_OPERATOR_ADDRESS', '')
 # aplikacije i kontaktom, npr. "frostbite.ba/1.0 kontakt@frostbite.ba". Bez njega server ne zove
 # vanjski servis (suhi režim), ali i dalje prikazuje prognoze koje su već u kešu.
 WEATHER_USER_AGENT = env('WEATHER_USER_AGENT', '')
+
+# Prijava Googleom (OpenID Connect, accounts/google.py). Bez ID-a i tajne dugme se ne prikazuje.
+# Redirect URI mora biti upisan i u Google Cloud konzoli (lokalno kroz Vite:
+# http://localhost:5173/api/auth/google/callback/).
+GOOGLE_CLIENT_ID = env('GOOGLE_CLIENT_ID', '')
+GOOGLE_CLIENT_SECRET = env('GOOGLE_CLIENT_SECRET', '')
+GOOGLE_REDIRECT_URI = env('GOOGLE_REDIRECT_URI', '') or f"{FROSTBITE_PUBLIC_URL.rstrip('/')}/api/auth/google/callback/"
 WEATHER_API_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact'
 
 # Visine terena (terrain/dem.py): HGT pločice na disku, bez vanjskih poziva pri proračunu.

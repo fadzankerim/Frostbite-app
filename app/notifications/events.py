@@ -207,6 +207,16 @@ def password_reset_code(user, code, expires_at):
 
 
 @safe
+def google_linked(user, google_email):
+    notify([user], 'sigurnost', 'google_povezan', {'google_email': google_email})
+
+
+@safe
+def google_unlinked(user):
+    notify([user], 'sigurnost', 'google_odvezan', {})
+
+
+@safe
 def account_locked(user):
     if not _recently(user, 'nalog_zakljucan'):
         notify([user], 'sigurnost', 'nalog_zakljucan', {'minutes': settings.LOCKOUT_MINUTES})

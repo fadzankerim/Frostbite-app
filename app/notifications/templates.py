@@ -41,6 +41,8 @@ SUBJECTS = {
     'nalog_zakljucan': ('Nalog je privremeno zaključan', 'Nalog je privremeno zaključan'),
     'nalog_blokiran': ('Nalog je blokiran', 'Nalog je blokiran'),
     'registracija_postojeci': ('Pokušaj registracije s vašim emailom', 'Pokušaj registracije s vašim emailom'),
+    'google_povezan': ('Google nalog je povezan', 'Google nalog je povezan s vašim Frostbite nalogom'),
+    'google_odvezan': ('Google nalog je odvezan', 'Google nalog više nije povezan s vašim Frostbite nalogom'),
 }
 
 _CONTROL = re.compile(r'[\x00-\x1f\x7f]')

@@ -1,0 +1,3 @@
+{% extends "email/base.txt" %}{% block body %}Google nalog više nije povezan s vašim Frostbite nalogom. Prijavljujete se emailom i lozinkom.
+
+Ako to niste bili vi, odmah promijenite lozinku i obratite se administratoru sistema.{% endblock %}

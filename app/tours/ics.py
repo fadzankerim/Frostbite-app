@@ -2,6 +2,7 @@
 Samo javne ture (isti upit kao detalji ture). Sav tekst je korisnički unos, pa se escapuje po
 RFC-u (\\ ; , i novi red) i uklanjaju se kontrolni znakovi; redovi se lome na 75 okteta."""
 import re
+from urllib.parse import urlencode
 from datetime import timedelta, timezone as dt_timezone
 
 from django.conf import settings
@@ -14,6 +15,8 @@ from .queries import public_tours
 
 _CONTROL = re.compile(r'[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]')
 UTC_FORMAT = '%Y%m%dT%H%M%SZ'
+GOOGLE_CALENDAR = 'https://calendar.google.com/calendar/render'
+OUTLOOK_CALENDAR = 'https://outlook.live.com/calendar/0/deeplink/compose'
 
 
 def escape_text(value):
@@ -38,7 +41,8 @@ def utc(dt):
     return dt.astimezone(dt_timezone.utc).strftime(UTC_FORMAT)
 
 
-def tour_ics(tour, now=None):
+def _event(tour):
+    """Zajednički podaci događaja za .ics i linkove kalendara: (url ture, kraj, opis)."""
     base = settings.FROSTBITE_PUBLIC_URL.rstrip('/')
     url = f'{base}/ture/{tour.pk}'
     end = tour.start_at + timedelta(hours=float(tour.duration_h or 1) or 1)
@@ -49,6 +53,34 @@ def tour_ics(tour, now=None):
         f'Potrebna oprema: {tour.required_equipment}' if tour.required_equipment else '',
         f'Detalji i odjava: {url}',
     ]))
+    return url, end, desc
+
+
+def calendar_links(tour):
+    """Linkovi "Dodaj u kalendar" za javnu turu: Google i Outlook.com (otvaraju se tek na klik
+    korisnika, tada te usluge dobiju naziv, vrijeme, mjesto i opis ture) i .ics za Apple i ostale."""
+    url, end, desc = _event(tour)
+    text = lambda v: _CONTROL.sub('', str(v or ''))       # noqa: E731
+    google = urlencode({
+        'action': 'TEMPLATE', 'text': text(tour.name), 'dates': f'{utc(tour.start_at)}/{utc(end)}',
+        'details': text(desc), 'location': text(tour.meeting_point),
+    })
+    outlook = urlencode({
+        'path': '/calendar/action/compose', 'rru': 'addevent', 'subject': text(tour.name),
+        'startdt': tour.start_at.astimezone(dt_timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'enddt': end.astimezone(dt_timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'body': text(desc), 'location': text(tour.meeting_point),
+    })
+    return {
+        'google': f'{GOOGLE_CALENDAR}?{google}',
+        'outlook': f'{OUTLOOK_CALENDAR}?{outlook}',
+        'ics': f'/api/tours/{tour.pk}/calendar.ics',
+    }
+
+
+def tour_ics(tour, now=None):
+    base = settings.FROSTBITE_PUBLIC_URL.rstrip('/')
+    url, end, desc = _event(tour)
     host = re.sub(r'^https?://', '', base).split('/')[0] or 'frostbite'
     lines = [
         'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Frostbite//Ture//BS', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',

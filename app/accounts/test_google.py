@@ -9,6 +9,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
 from django.core import mail
+from django.conf import settings
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -45,8 +46,8 @@ class GoogleFlowTests(ApiClientMixin, TestCase):
         self.user = User.objects.create_user('planinar@primjer.ba', PW, first_name='Ana', last_name='Anić')
 
     # --- pomoćne ---------------------------------------------------------------------
-    def start(self, next_path=''):
-        r = self.c.get(reverse('api_auth:google_start'), {'next': next_path} if next_path else {})
+    def start(self, next_path='', **extra):
+        r = self.c.get(reverse('api_auth:google_start'), {**({'next': next_path} if next_path else {}), **extra})
         self.assertEqual(r.status_code, 302)
         return r
 
@@ -104,6 +105,18 @@ class GoogleFlowTests(ApiClientMixin, TestCase):
 
     def test_me_reports_google_enabled(self):
         self.assertTrue(self.me()['googleLogin'])
+
+    def test_remember_me_survives_google_round_trip(self):
+        self.start('/ture/5', zapamti='1')
+        self.assertTrue(self.flow()['remember'])
+        r, _ = self.callback()
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.me()['sessionSeconds'], settings.REMEMBER_ME_AGE)
+
+    def test_google_default_session(self):
+        self.start('/ture/5')
+        self.callback()
+        self.assertEqual(self.me()['sessionSeconds'], settings.SESSION_COOKIE_AGE)
 
     # --- registracija i prijava -----------------------------------------------------
     def test_new_user_is_registered_and_logged_in(self):

@@ -91,6 +91,20 @@ class TourApiTests(ClubApiBase):
         self.assertEqual(t.route, [[43.7, 18.2], [43.71, 18.21]])
         self.assertTrue(AuditLog.objects.filter(action='TURA_KREIRANA').exists())
 
+    def test_create_and_publish_at_once(self):
+        self.login(self.adminA)
+        r = self.send('post', 'tours', self.A.pk, data=self.tour_data(publish=True))
+        self.assertEqual((r.status_code, r.json()['published']), (201, True))
+        t = Tour.objects.get(name='Nova')
+        self.assertEqual(t.status, Tour.Status.PUBLISHED)
+        self.assertTrue(AuditLog.objects.filter(action='TURA_OBJAVLJENA', entity_id=str(t.pk)).exists())
+
+    def test_publish_flag_must_be_true(self):
+        self.login(self.adminA)
+        r = self.send('post', 'tours', self.A.pk, data=self.tour_data(publish='true'))
+        self.assertEqual((r.status_code, r.json()['published']), (201, False))
+        self.assertEqual(Tour.objects.get(name='Nova').status, Tour.Status.DRAFT)
+
     def test_validation(self):
         self.login(self.adminA)
         start = timezone.localtime() + timedelta(days=10)

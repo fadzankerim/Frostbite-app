@@ -14,9 +14,13 @@ export type User = {
   onboardingDone: boolean;
 };
 /** googleLogin: server ima podešenu prijavu Googleom (inače se dugme ne prikazuje) */
-export type Me = ({ authenticated: true; user: User } | { authenticated: false; user: null }) & { googleLogin?: boolean };
+export type Me = ({ authenticated: true; user: User } | { authenticated: false; user: null }) & {
+  googleLogin?: boolean;
+  /** koliko sekundi neaktivnosti sesija traje (2 h zadano, 14 dana uz „Zapamti me“); samo uz prijavu */
+  sessionSeconds?: number;
+};
 
-export type LoginInput = { email: string; password: string };
+export type LoginInput = { email: string; password: string; remember: boolean };
 export type RegisterInput = {
   email: string; firstName: string; lastName: string; phone: string; password: string; passwordConfirm: string;
 };
@@ -26,8 +30,9 @@ export const ANONYMOUS: Me = { authenticated: false, user: null };
 
 /** Adresa za početak prijave Googleom. Obična navigacija (ne fetch): server preusmjerava na Google,
  *  a Google nazad na /api/auth/google/callback/. ?next= prolazi kroz safeNext i na serveru. */
-export function googleStartUrl(next: string): string {
-  return next ? `/api/auth/google/start/?${new URLSearchParams({ next })}` : '/api/auth/google/start/';
+export function googleStartUrl(next: string, remember = false): string {
+  const q = new URLSearchParams({ ...(next ? { next } : {}), ...(remember ? { zapamti: '1' } : {}) });
+  return q.size ? `/api/auth/google/start/?${q}` : '/api/auth/google/start/';
 }
 
 /** Poruke za ?greska= nakon povratka s Googlea (kod je iz fiksnog skupa; tekst nikad iz URL-a). */
@@ -49,7 +54,10 @@ export function googleError(code: string | null): string | null {
 /** Nakon promjene veze s Googleom ili lozinke: "me" dobija nove podatke s servera. */
 function setMeUser(qc: QueryClient, res: Me) {
   const me = { authenticated: res.authenticated, user: res.user } as Me;
-  qc.setQueryData<Me>(ME_KEY, (old) => ({ ...me, googleLogin: res.googleLogin ?? old?.googleLogin ?? false }));
+  qc.setQueryData<Me>(ME_KEY, (old) => ({
+    ...me, googleLogin: res.googleLogin ?? old?.googleLogin ?? false,
+    ...(me.authenticated && old?.sessionSeconds ? { sessionSeconds: res.sessionSeconds ?? old.sessionSeconds } : {}),
+  }));
 }
 
 /** Povezivanje Googlea: lozinka -> server vraća adresu Googlea, pregledač ide tamo. */

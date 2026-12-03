@@ -1,4 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router';
+import { BookmarkMinus, BookmarkPlus } from 'lucide-react';
 
 import { useMe } from '../api/auth';
 import { ApiError } from '../api/client';
@@ -17,10 +18,10 @@ import { FitNote, FitTag } from '../components/FitTag';
 import { MapView } from '../components/Map';
 import { ParticipantsStrip } from '../components/Participants';
 import { TourWeather } from '../components/TourWeather';
+import { AddToCalendar } from '../components/AddToCalendar';
 import { CopyButton } from '../components/CopyButton';
 import { DifficultyBadge, SpotsBar } from '../components/TourCard';
 import { countdown, formatLong, formatNumber, formatPrice, toDms } from '../lib/format';
-import { calendarHref } from '../lib/share';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
 
@@ -45,7 +46,7 @@ function RegisterPanel({ t }: { t: TourDetail }) {
         {!waiting && <Confetti seed={t.id} />}
         <Frosti mood={waiting ? 'think' : 'happy'} size={96} />
         <strong>{waiting ? 'Upisani ste na listu čekanja.' : 'Prijavljeni ste! Vidimo se na stazi.'}</strong>
-        {!waiting && <a className="btn btn-accent btn-block" href={calendarHref(t.id)} download>Dodaj u kalendar</a>}
+        {!waiting && <AddToCalendar links={t.calendar} primary />}
         <Link className="btn btn-ghost btn-block" to="/moje-prijave">Moje prijave</Link>
       </div>
     );
@@ -54,7 +55,7 @@ function RegisterPanel({ t }: { t: TourDetail }) {
     return (
       <>
         <Notice kind="ok">{t.myRegistration.status === 'PRIJAVLJEN' ? 'Prijavljeni ste na ovu turu.' : 'Na listi ste čekanja.'}</Notice>
-        {t.myRegistration.status === 'PRIJAVLJEN' && <a className="btn btn-ghost btn-block" href={calendarHref(t.id)} download>Dodaj u kalendar</a>}
+        {t.myRegistration.status === 'PRIJAVLJEN' && <AddToCalendar links={t.calendar} />}
         <Link className="btn btn-ghost btn-block" to="/moje-prijave">Moje prijave</Link>
       </>
     );
@@ -85,11 +86,11 @@ function RegisterPanel({ t }: { t: TourDetail }) {
       )}
       {t.inSelection ? (
         <button type="button" className="btn btn-ghost btn-block" disabled={remove.isPending} onClick={() => remove.mutate(t.id)}>
-          Ukloni iz odabira
+          <BookmarkMinus />Ukloni iz odabira
         </button>
       ) : (
         <button type="button" className="btn btn-ghost btn-block" disabled={add.isPending} onClick={() => add.mutate(t.id)}>
-          + Dodaj u odabir
+          <BookmarkPlus />Dodaj u odabir
         </button>
       )}
       {!loggedIn && <p className="field-hint">Za prijavu je potreban nalog. Ture možete odabrati i prije prijave.</p>}

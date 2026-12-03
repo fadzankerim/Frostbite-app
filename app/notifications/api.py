@@ -93,7 +93,7 @@ def _inbox_item(n):
 
 class InboxView(ApiView):
     """GET /api/me/inbox/: broj nepročitanih i posljednja obavještenja u aplikaciji (zvono).
-    Frontend ga ne osvježava u pozadini: svaki zahtjev produžava sesiju (30 min neaktivnosti)."""
+    Frontend ga ne osvježava u pozadini: svaki zahtjev produžava sesiju (ističe tek nakon neaktivnosti)."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):

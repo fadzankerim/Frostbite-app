@@ -1,6 +1,7 @@
 // Stranice planinara: moje prijave (F11, F12), moja članstva (F14), odabir više tura (F10).
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { Car, QrCode as QrIcon } from 'lucide-react';
 
 import { useMe } from '../api/auth';
 import { ApiError } from '../api/client';
@@ -19,7 +20,7 @@ import { SceneArt } from '../components/SceneArt';
 import { TourFeedback } from '../components/TourFeedback';
 import { DifficultyBadge, TourCard } from '../components/TourCard';
 import { formatDateTime, formatLong, formatPrice } from '../lib/format';
-import { calendarHref } from '../lib/share';
+import { AddToCalendar } from '../components/AddToCalendar';
 import './pages.css';
 
 function Empty({ text, cta }: { text: string; cta?: { to: string; label: string } }) {
@@ -61,14 +62,12 @@ function RegistrationRow({ r, onCancel, pending }: { r: Registration; onCancel?:
           ? <span className="status-chip status-ok">Prisustvo potvrđeno ✓</span>
           : (
             <button type="button" className={`btn btn-sm ${showQr ? 'btn-ghost' : 'btn-accent'}`} aria-expanded={showQr}
-              onClick={() => setShowQr((v) => !v)}>{showQr ? 'Sakrij QR' : 'QR za prisustvo'}</button>
+              onClick={() => setShowQr((v) => !v)}><QrIcon />{showQr ? 'Sakrij QR' : 'QR za prisustvo'}</button>
           ))}
         {onCancel && r.status !== 'ODJAVLJEN' && !r.tour.cancelled && <SaveOffline tourId={r.tour.id} />}
-        {onCancel && r.status !== 'ODJAVLJEN' && !r.tour.cancelled && <Link className="btn btn-sm btn-ghost" to={`/prevoz/${r.tour.id}`}>Prevoz</Link>}
+        {onCancel && r.status !== 'ODJAVLJEN' && !r.tour.cancelled && <Link className="btn btn-sm btn-ghost" to={`/prevoz/${r.tour.id}`}><Car />Prevoz</Link>}
         {r.status !== 'ODJAVLJEN' && !r.tour.cancelled && <ParticipantsButton tourId={r.tour.id} tourName={r.tour.name} />}
-        {onCancel && r.tour.public && r.status === 'PRIJAVLJEN' && (
-          <a className="btn btn-sm btn-ghost" href={calendarHref(r.tour.id)} download>Kalendar</a>
-        )}
+        {onCancel && r.tour.calendar && r.status === 'PRIJAVLJEN' && <AddToCalendar links={r.tour.calendar} compact />}
         {onCancel && r.canCancel && (confirming ? (
           <span className="confirm-inline">
             <span className="label-mono">Sigurno?</span>

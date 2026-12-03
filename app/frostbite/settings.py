@@ -123,9 +123,12 @@ LOCKOUT_MAX_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
 
 # --- Sesije i kolačići -----------------------------------------------------
-SESSION_COOKIE_AGE = 30 * 60            # 30 minuta neaktivnosti
+SESSION_COOKIE_AGE = 2 * 60 * 60        # 2 sata neaktivnosti (bez "Zapamti me")
 SESSION_SAVE_EVERY_REQUEST = True       # svaki zahtjev produžava sesiju
-SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True  # bez "Zapamti me" sesija nestaje i zatvaranjem pregledača
+# "Zapamti me na ovom uređaju" (accounts/sessions.py): trajni kolačić, 14 dana neaktivnosti.
+# Sistemski admin ga ne dobija (najveća prava, kraća sesija).
+REMEMBER_ME_AGE = 14 * 24 * 60 * 60
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_HTTPONLY = True

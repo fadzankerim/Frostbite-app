@@ -2,6 +2,7 @@
 // članstva i profil društva (F18, F21-F28). Prava provjerava server; ovdje je samo prikaz.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router';
+import { Copy, ExternalLink, Lock, Pencil, Plus, Send, Share2, X } from 'lucide-react';
 
 import { ApiError } from '../api/client';
 import {
@@ -297,7 +298,7 @@ export function ManageToursTab() {
     <div className="manage-body">
       <div className="section-head">
         <h2 className="section-title">Predstojeće</h2>
-        <Link className="btn btn-accent btn-sm" to={`${base}/ture/nova`}>+ Nova tura</Link>
+        <Link className="btn btn-accent btn-sm" to={`${base}/ture/nova`}><Plus />Nova tura</Link>
       </div>
       {tours.data.upcoming.length ? <TourTable rows={tours.data.upcoming} base={base} />
         : <div className="empty"><Frosti mood="think" size={88} /><p className="muted">Nema predstojećih tura. Kreirajte prvu!</p></div>}
@@ -360,8 +361,11 @@ function useRouteSuggestions(clubId: number, f: TourFormData, setF: (fn: (s: Tou
   return { stats: f.route.length >= 2 ? stats.data : undefined, pending: stats.isPending, error: stats.isError, differs, apply };
 }
 
-function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel, deadlineOffsetMs = DEFAULT_DEADLINE_MS, autoDeadline = false }: {
-  clubId: number; initial: TourFormData; onSubmit: (d: TourFormData) => void; pending: boolean; error: unknown; submitLabel: string;
+function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel, draftLabel, deadlineOffsetMs = DEFAULT_DEADLINE_MS, autoDeadline = false }: {
+  clubId: number; initial: TourFormData; pending: boolean; error: unknown; submitLabel: string;
+  /** drugo dugme (nova tura): čuva bez objave; onSubmit tada dobija draft = true */
+  draftLabel?: string;
+  onSubmit: (d: TourFormData, draft: boolean) => void;
   /** razmak polazak - rok prijave za prijedlog roka (kopija ture zadržava razmak originala) */
   deadlineOffsetMs?: number;
   /** početni rok prijave je prijedlog (kopija), pa ga promjena polaska smije pomjeriti */
@@ -393,7 +397,8 @@ function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel, dead
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!pending) onSubmit(f);
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    if (!pending) onSubmit(f, submitter?.dataset.intent === 'draft');
   }
 
   return (
@@ -469,6 +474,9 @@ function TourForm({ clubId, initial, onSubmit, pending, error, submitLabel, dead
       </div>
 
       <SubmitButton pending={pending}>{submitLabel}</SubmitButton>
+      {draftLabel && (
+        <button type="submit" className="btn btn-ghost btn-block" data-intent="draft" disabled={pending}>{draftLabel}</button>
+      )}
     </form>
   );
 }
@@ -507,8 +515,10 @@ export function ManageTourCreate() {
         )}
         <TourForm key={copy ? `copy-${fromId}` : 'new'} clubId={club.id} initial={copy?.initial ?? EMPTY_TOUR}
           autoDeadline={!!copy} deadlineOffsetMs={copy?.offset ?? DEFAULT_DEADLINE_MS}
-          pending={create.isPending} error={create.error} submitLabel="Sačuvaj nacrt"
-          onSubmit={(d) => create.mutate(d, { onSuccess: (r) => navigate(`${base}/ture/${r.id}`, { state: { notice: r.detail } }) })} />
+          pending={create.isPending} error={create.error} submitLabel="Objavi turu" draftLabel="Sačuvaj kao nacrt"
+          onSubmit={(d, draft) => create.mutate({ ...d, publish: !draft }, {
+            onSuccess: (r) => navigate(`${base}/ture/${r.id}`, { state: { notice: r.detail, published: r.published } }),
+          })} />
       </>
     );
   }
@@ -516,7 +526,7 @@ export function ManageTourCreate() {
     <div className="manage-body">
       <Link to={`${base}/ture`} className="back label-mono">← Ture</Link>
       <h2 className="section-title">{fromId !== null ? 'Ponovi turu' : 'Nova tura'}</h2>
-      <p className="muted field-hint">Tura se čuva kao nacrt; objavljujete je kada bude spremna.</p>
+      <p className="muted field-hint">„Objavi turu“ je odmah prikazuje planinarima. Ako još niste spremni, sačuvajte je kao nacrt i objavite kasnije.</p>
       {body}
     </div>
   );
@@ -549,6 +559,7 @@ const TRANSITION_UI = {
   close: { label: 'Zatvori prijave', cls: 'btn-ghost', confirm: 'Zatvoriti prijave?' },
   cancel: { label: 'Otkaži turu', cls: 'btn-danger', confirm: 'Otkazati turu? Ovo se ne može poništiti.' },
 } as const;
+const TRANSITION_ICON = { publish: <Send />, close: <Lock />, cancel: <X /> } as const;
 
 export function ManageTourDetail() {
   const club = useClub();
@@ -571,6 +582,8 @@ export function ManageTourDetail() {
   const last = [transition, assign, decide].filter((m) => m.submittedAt).sort((a, b) => b.submittedAt - a.submittedAt)[0];
   const done = last?.isSuccess ? last.data?.detail : undefined;
   const err = last?.error;
+  // nacrt koji se može objaviti: jasna traka umjesto dugmeta među ostalima
+  const draft = t.status.code === 'NACRT' && t.transitions.includes('publish');
 
   return (
     <div className="manage-body">
@@ -582,13 +595,35 @@ export function ManageTourDetail() {
       </div>
       <h2 className="detail-title">{t.name}</h2>
       <p className="muted">{formatLong(t.startAt)} · {t.form.meetingPoint} · {formatPrice(Number(t.form.price))}</p>
-      {done ? <Notice kind="ok">{done}</Notice> : typeof savedNotice === 'string' && <Notice kind="ok">{savedNotice}</Notice>}
+      {done ? <Notice kind="ok">{done}</Notice>
+        : typeof savedNotice === 'string' && <Notice kind={draft ? 'info' : 'ok'}>{savedNotice}</Notice>}
       <ErrorNotice error={err} />
 
+      {draft && (
+        <div className="draft-banner sticker" role="status">
+          <Frosti mood="think" size={56} />
+          <div className="draft-banner-text">
+            <span className="label-mono">Nacrt · nije objavljena</span>
+            <strong>Planinari još ne vide ovu turu i ne mogu se prijaviti.</strong>
+            <span className="muted">Provjerite podatke i objavite je kada bude spremna.</span>
+          </div>
+          {confirm === 'publish' ? (
+            <span className="confirm-inline">
+              <span className="label-mono">{TRANSITION_UI.publish.confirm}</span>
+              <button type="button" className="btn btn-sm btn-accent" disabled={transition.isPending}
+                onClick={() => transition.mutate('publish', { onSettled: () => setConfirm(null) })}>Da</button>
+              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirm(null)}>Ne</button>
+            </span>
+          ) : (
+            <button type="button" className="btn btn-sm btn-accent" onClick={() => setConfirm('publish')}><Send />{TRANSITION_UI.publish.label}</button>
+          )}
+        </div>
+      )}
+
       <div className="action-bar">
-        {t.editable && <Link className="btn btn-ghost btn-sm" to={`${base}/ture/${t.id}/uredi`}>Uredi</Link>}
-        <Link className="btn btn-ghost btn-sm" to={`${base}/ture/nova?od=${t.id}`}>Ponovi turu</Link>
-        {t.transitions.map((a) => (
+        {t.editable && <Link className="btn btn-ghost btn-sm" to={`${base}/ture/${t.id}/uredi`}><Pencil />Uredi</Link>}
+        <Link className="btn btn-ghost btn-sm" to={`${base}/ture/nova?od=${t.id}`}><Copy />Ponovi turu</Link>
+        {t.transitions.filter((a) => !(draft && a === 'publish')).map((a) => (
           confirm === a ? (
             <span key={a} className="confirm-inline">
               <span className="label-mono">{TRANSITION_UI[a].confirm}</span>
@@ -597,11 +632,11 @@ export function ManageTourDetail() {
               <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirm(null)}>Ne</button>
             </span>
           ) : (
-            <button key={a} type="button" className={`btn btn-sm ${TRANSITION_UI[a].cls}`} onClick={() => setConfirm(a)}>{TRANSITION_UI[a].label}</button>
+            <button key={a} type="button" className={`btn btn-sm ${TRANSITION_UI[a].cls}`} onClick={() => setConfirm(a)}>{TRANSITION_ICON[a]}{TRANSITION_UI[a].label}</button>
           )
         ))}
-        {t.status.code === 'OBJAVLJENA' && <Link className="btn btn-ghost btn-sm" to={`/ture/${t.id}`}>Javni prikaz ↗</Link>}
-        {t.status.code === 'OBJAVLJENA' && <Link className="btn btn-ghost btn-sm" to={`${base}/ture/${t.id}/podijeli`}>Podijeli turu</Link>}
+        {t.status.code === 'OBJAVLJENA' && <Link className="btn btn-ghost btn-sm" to={`/ture/${t.id}`}><ExternalLink />Javni prikaz</Link>}
+        {t.status.code === 'OBJAVLJENA' && <Link className="btn btn-ghost btn-sm" to={`${base}/ture/${t.id}/podijeli`}><Share2 />Podijeli turu</Link>}
       </div>
       {t.status.code === 'OBJAVLJENA' && last === transition && transition.isSuccess && (
         <div className="share-nudge sticker">

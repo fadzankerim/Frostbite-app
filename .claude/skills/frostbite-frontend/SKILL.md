@@ -44,11 +44,16 @@ planina na karticama, živahne boje u detaljima i male "bouncy" animacije. Instr
    Ilustracije su ukrasne (`aria-hidden`), čisti SVG iz koda - bez vanjskih slika.
 7. **Futuristički detalji (umjereno):** mono oznake u VELIKIM slovima s razmakom (`.label-mono`),
    koordinate i visine (npr. `43.7155° N · 18.2565° E · 2067 m`), statusne tačke, tanka mreža,
-   indikator sesije. Najviše 1-2 takva detalja po ekranu.
-8. **Interaktivnost:** hover i focus stanja na svemu što je klikabilno; vidljiv `:focus-visible`
+   statusne oznake. Najviše 1-2 takva detalja po ekranu.
+8. **Ikonice:** samo `lucide-react` (linijske, uvoz pojedinačno: `import { Share2 } from 'lucide-react'`),
+   i to na glavnim radnjama (prijava, kalendar, dijeljenje, objava, uredi), ne na svakom dugmetu.
+   Stoji ispred teksta dugmeta, bez vlastite boje i veličine (stil je u `global.css`: `.btn svg.lucide`);
+   dugme uvijek ima i tekst. Bez gotovih komponenti sa 21st.dev i sličnih zbirki (gradijenti, drugi stilovi).
+   Maskota, ilustracije i bedževi ostaju vlastiti crteži.
+9. **Interaktivnost:** hover i focus stanja na svemu što je klikabilno; vidljiv `:focus-visible`
    prsten (pristupačnost nije opcionalna); stanja učitavanja i greške za svaki zahtjev.
-9. **Responzivno:** radi od 360px širine; mobilno prvo.
-10. **Jezik:** sav tekst na bosanskom (ijekavica), kao postojeće Django stranice.
+10. **Responzivno:** radi od 360px širine; mobilno prvo.
+11. **Jezik:** sav tekst na bosanskom (ijekavica), kao postojeće Django stranice.
 
 ## Sigurnost
 
@@ -74,8 +79,10 @@ planina na karticama, živahne boje u detaljima i male "bouncy" animacije. Instr
 9. **Ovisnosti:** tačne verzije (`save-exact`), `package-lock.json` u gitu, `ignore-scripts=true`,
    nove verzije tek kad su starije od 14 dana (`npm install --before=<datum>`), `npm audit` prije commita.
    Dodati paket samo kad je zaista potreban.
-10. **Produkcijski build** bez source mapa; sesija ističe nakon 30 min neaktivnosti i frontend
-    to prikazuje (`SessionIndicator`) i odjavljuje korisnika.
+10. **Produkcijski build** bez source mapa. Sesija ističe nakon 2 h neaktivnosti (ili zatvaranjem
+    pregledača), a uz „Zapamti me“ nakon 14 dana; trajanje javlja server (`sessionSeconds`). U zaglavlju
+    nema stalnog indikatora: `SessionWatch` upozorava tek u zadnje 2 minute i odjavljuje korisnika
+    kad sesija istekne.
 
 ## Provjera prije završetka
 

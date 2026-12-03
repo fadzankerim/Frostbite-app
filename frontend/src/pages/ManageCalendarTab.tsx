@@ -1,6 +1,7 @@
 // Kalendar društva (panel admina): sve ture društva po danima, sedmicama i mjesecima, obojene po
 // statusu, sa popunjenošću i vodičima. Upozorava na ture bez vodiča. Prava provjerava server.
 import { Link } from 'react-router';
+import { Pencil, Plus, Share2 } from 'lucide-react';
 
 import { useClubCalendar, type ClubCalendarTour } from '../api/manage';
 import { Notice } from '../components/forms';
@@ -47,9 +48,9 @@ function Detail({ t, base }: { t: ClubCalendarTour; base: string }) {
         <Link className="btn btn-sm btn-accent" to={`${base}/ture/${t.id}`}>
           {needsGuide(t) && t.guideApps ? 'Odluči o vodičima' : 'Upravljaj turom'} <span className="arrow" aria-hidden="true">→</span>
         </Link>
-        {t.status.code === 'NACRT' && <Link className="btn btn-sm btn-ghost" to={`${base}/ture/${t.id}/uredi`}>Uredi</Link>}
+        {t.status.code === 'NACRT' && <Link className="btn btn-sm btn-ghost" to={`${base}/ture/${t.id}/uredi`}><Pencil />Uredi</Link>}
         {['OBJAVLJENA', 'PRIJAVE_ZATVORENE'].includes(t.status.code) && (
-          <Link className="btn btn-sm btn-ghost" to={`${base}/ture/${t.id}/podijeli`}>Podijeli</Link>
+          <Link className="btn btn-sm btn-ghost" to={`${base}/ture/${t.id}/podijeli`}><Share2 />Podijeli</Link>
         )}
       </div>
     </>
@@ -88,7 +89,7 @@ export function ManageCalendarTab() {
         summary={(tours) => <Summary tours={tours} />}
         renderDetail={(t) => <Detail t={t} base={base} />}
         empty="U ovom mjesecu društvo nema tura."
-        action={<Link className="btn btn-sm btn-accent" to={`${base}/ture/nova`}>+ Nova tura</Link>}
+        action={<Link className="btn btn-sm btn-accent" to={`${base}/ture/nova`}><Plus />Nova tura</Link>}
       />
     </div>
   );

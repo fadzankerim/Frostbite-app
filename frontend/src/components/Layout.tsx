@@ -5,7 +5,7 @@ import { displayName, useLogout, useMe, type User } from '../api/auth';
 import { useSelection } from '../api/hiker';
 import { AvatarArt } from './AvatarArt';
 import { BadgeNotifier } from './Badges';
-import { SessionIndicator } from './SessionIndicator';
+import { SessionWatch } from './SessionWatch';
 import { Bell } from './Bell';
 import { Loading, OnboardingGate } from './guards';
 import { ThemeToggle } from './ThemeToggle';
@@ -136,7 +136,7 @@ function Header() {
           <div className="nav-group">
             {user ? (
               <>
-                <SessionIndicator />
+                <SessionWatch />
                 <UserMenu user={user} onLogout={onLogout} pending={logout.isPending} />
               </>
             ) : (

@@ -12,6 +12,7 @@ from badges import rules as badge_events
 from badges.services import notify as notify_badges
 from notifications import events as notifications
 from clubs.models import ClubMembership
+from clubs.queries import staff_role
 
 from .hosts import managers, visible_host
 from .models import Tour, TourGuide, TourRegistration
@@ -29,6 +30,9 @@ class RegistrationNotFound(RegistrationError):
 
 
 def has_valid_membership(user, club):
+    """Važeće članstvo u društvu. Aktivan vodič i admin društva se računaju kao članovi (bez zahtjeva)."""
+    if staff_role(user, club):
+        return True
     today = timezone.localdate()
     return ClubMembership.objects.filter(
         Q(valid_until__isnull=True) | Q(valid_until__gte=today),

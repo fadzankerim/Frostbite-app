@@ -1,6 +1,7 @@
 // „Sačuvaj za teren“ (P28): offline paket ture u memoriji pregledača (samo podaci o turi).
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { Download } from 'lucide-react';
 
 import { useMe } from '../api/auth';
 import { getTour, offlineSupported, saveTour } from '../lib/offline';
@@ -40,7 +41,7 @@ export function SaveOffline({ tourId }: { tourId: number }) {
     <span className="save-offline">
       <button type="button" className="btn btn-sm btn-ghost" disabled={state === 'saving'} aria-busy={state === 'saving'}
         onClick={() => void save()}>
-        {state === 'saving' && <span className="spinner" aria-hidden="true" />}Sačuvaj za teren
+        {state === 'saving' ? <span className="spinner" aria-hidden="true" /> : <Download />}Sačuvaj za teren
       </button>
       {state === 'error' && <span className="field-hint" role="alert">Čuvanje nije uspjelo. Pokušajte dok imate signal.</span>}
     </span>

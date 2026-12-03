@@ -14,6 +14,7 @@ from frostbite.api import ApiView, IsHiker
 
 from . import checkin, feedback, offline, services
 from .api import tour_summary
+from .ics import calendar_links
 from .models import Tour, TourRegistration
 from .queries import MAX_SELECTION, SELECTION_KEY, public_tours, selection as _selection
 
@@ -41,7 +42,7 @@ class MyRegistrationsView(ApiView):
 
     def get(self, request):
         regs = (TourRegistration.objects.filter(user=request.user)
-                .select_related('tour', 'tour__club', 'feedback').order_by('-tour__start_at', '-created_at'))
+                .select_related('tour', 'tour__club', 'tour__organizer', 'feedback').order_by('-tour__start_at', '-created_at'))
         now = timezone.now()
         public_ids = set(public_tours().values_list('pk', flat=True))
         upcoming, history = [], []
@@ -59,6 +60,7 @@ class MyRegistrationsView(ApiView):
                     'cancelled': t.status == Tour.Status.CANCELLED,
                     'solo': t.club_id is None,
                     'public': t.pk in public_ids,
+                    'calendar': calendar_links(t) if t.pk in public_ids else None,
                 },
             }
             qr = checkin.state(r, now)

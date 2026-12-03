@@ -535,6 +535,7 @@ a.mini-row:hover { border-color: var(--fun-ink); }
 .danger-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.9rem; color: var(--ink-2); }
 .check-row { display: flex; gap: 10px; align-items: flex-start; font-size: 0.92rem; cursor: pointer; }
 .check-row input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--danger); }
+.remember-me input { accent-color: var(--accent); }
 .consent-box { display: grid; gap: 10px; margin: 4px 0 0; padding: 14px; border: 1px dashed var(--line-strong); border-radius: var(--radius); min-width: 0; }
 
 /* politika privatnosti */

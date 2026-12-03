@@ -1,0 +1,26 @@
+/* „Dodaj u kalendar“ (AddToCalendar) */
+.add-cal { display: grid; gap: 6px; }
+.add-cal-more summary {
+  justify-self: center; width: max-content; margin: 0 auto; padding: 4px 6px;
+  color: var(--ink-2); cursor: pointer; list-style: none; border-radius: var(--radius-sm);
+}
+.add-cal-more summary::-webkit-details-marker, .add-cal-compact summary::-webkit-details-marker { display: none; }
+.add-cal-more summary::after, .add-cal-compact summary::after { content: ' ▾'; }
+.add-cal-more[open] summary::after, .add-cal-compact[open] summary::after { content: ' ▴'; }
+.add-cal-more summary:hover { color: var(--ink); }
+.add-cal-list { display: grid; gap: 2px; margin-top: 4px; }
+
+.add-cal-item {
+  display: block; padding: 8px 10px; border-radius: var(--radius-sm);
+  color: var(--ink); font-size: 0.9rem; text-decoration: none;
+  transition: background-color var(--dur) var(--ease);
+}
+.add-cal-item:hover { background: var(--paper-2); }
+
+.add-cal-compact { position: relative; display: inline-block; }
+.add-cal-compact summary { list-style: none; }
+.add-cal-menu {
+  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 190px;
+  display: grid; gap: 2px; padding: 6px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+}

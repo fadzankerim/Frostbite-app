@@ -187,8 +187,10 @@ export const useTrails = (clubId: number, q: string, enabled: boolean) =>
 
 export const fetchTrail = (clubId: number, id: number) => api.get<TrailDetail>(`${base(clubId)}/trails/${id}/`);
 
+/** Nova tura; uz publish: true server je odmah objavljuje (inače ostaje nacrt). */
 export const useCreateTour = (clubId: number) =>
-  useManageMutation(clubId, (d: TourFormData) => api.post<{ id: number; detail: string }>(`${base(clubId)}/tours/`, d));
+  useManageMutation(clubId, ({ publish, ...d }: TourFormData & { publish: boolean }) =>
+    api.post<{ id: number; detail: string; published: boolean }>(`${base(clubId)}/tours/`, { ...d, publish }));
 export const useUpdateTour = (clubId: number, tourId: number) =>
   useManageMutation(clubId, (d: TourFormData) => api.put<{ id: number; detail: string }>(`${base(clubId)}/tours/${tourId}/`, d));
 export const useTransition = (clubId: number, tourId: number) =>

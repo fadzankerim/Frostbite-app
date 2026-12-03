@@ -6,7 +6,7 @@ import { cycle, keyToIndex } from './nav';
 import { passwordStrength } from './passwordStrength';
 import { safeNext } from './safeNext';
 import { formatClock, secondsLeft } from './session';
-import { charCount, hikerShareText, shareHref, tourShareLink } from './share';
+import { calendarLink, charCount, hikerShareText, preferredCalendar, shareHref, tourShareLink } from './share';
 import { wrapLines } from './shareCard';
 import { safeExternalHref } from './social';
 
@@ -35,10 +35,14 @@ describe('passwordStrength', () => {
 });
 
 describe('session', () => {
-  it('broji unazad od 30 minuta', () => {
-    expect(secondsLeft(1_000, 1_000)).toBe(1800);
-    expect(secondsLeft(61_000, 1_000)).toBe(1740);
+  it('broji unazad od zadanih 2 sata', () => {
+    expect(secondsLeft(1_000, 1_000)).toBe(7200);
+    expect(secondsLeft(61_000, 1_000)).toBe(7140);
     expect(secondsLeft(10_000_000, 0)).toBe(0);
+  });
+  it('koristi trajanje koje javi server', () => {
+    expect(secondsLeft(61_000, 1_000, 1800)).toBe(1740);
+    expect(secondsLeft(1_000, 1_000, 14 * 86_400)).toBe(1_209_600);
   });
   it('formatira sat', () => {
     expect(formatClock(1800)).toBe('30:00');
@@ -251,5 +255,27 @@ describe('dijeljenje ture (planinar)', () => {
   it('tekst: naziv, društvo, polazak i link', () => {
     expect(hikerShareText({ name: 'Igman', club: 'PD B', when: 'petak, 18.12.2026. u 08:00' }, 'https://x.ba/ture/3'))
       .toBe('⛰️ Igman (PD B)\n📅 petak, 18.12.2026. u 08:00\nhttps://x.ba/ture/3');
+  });
+});
+
+describe('kalendar', () => {
+  const links = {
+    google: 'https://calendar.google.com/calendar/render?action=TEMPLATE',
+    outlook: 'https://outlook.live.com/calendar/0/deeplink/compose?x=1',
+    ics: '/api/tours/5/calendar.ics',
+  };
+  it('bira kalendar po uređaju', () => {
+    expect(preferredCalendar('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')).toBe('apple');
+    expect(preferredCalendar('Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0)')).toBe('apple');
+    expect(preferredCalendar('Mozilla/5.0 (Linux; Android 15; Pixel 9)')).toBe('google');
+    expect(preferredCalendar('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('google');
+    expect(preferredCalendar('')).toBe('google');
+  });
+  it('propušta samo očekivane adrese', () => {
+    expect(calendarLink(links, 'google')).toBe(links.google);
+    expect(calendarLink(links, 'ics')).toBe(links.ics);
+    expect(calendarLink({ ...links, google: 'https://zlo.example/calendar.google.com' }, 'google')).toBeNull();
+    expect(calendarLink({ ...links, outlook: 'http://outlook.live.com/calendar/' }, 'outlook')).toBeNull();
+    expect(calendarLink({ ...links, ics: '//zlo.example/api/tours/' }, 'ics')).toBeNull();
   });
 });

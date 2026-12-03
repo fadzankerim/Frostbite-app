@@ -88,14 +88,14 @@ def _b64url(data):
     return base64.urlsafe_b64encode(data).rstrip(b'=').decode('ascii')
 
 
-def begin(request, intent, next_path=''):
+def begin(request, intent, next_path='', remember=False):
     """Sprema stanje toka u sesiju i vraća adresu Googleove stranice za prijavu."""
     if not enabled():
         raise GoogleError(ERR_UNAVAILABLE)
     state, nonce, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(32), secrets.token_urlsafe(64)
     request.session[SESSION_KEY] = {
         'state': state, 'nonce': nonce, 'verifier': verifier, 'intent': intent,
-        'next': safe_next(next_path), 'started': int(time.time()),
+        'next': safe_next(next_path), 'started': int(time.time()), 'remember': bool(remember),
         'user_id': request.user.pk if intent == LINK else None,
     }
     params = {

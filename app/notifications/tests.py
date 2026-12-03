@@ -64,7 +64,7 @@ class OutboxTransactionTests(NotificationBase):
 
     def test_failed_action_writes_nothing(self):
         members = self.tour(self.A, members_only=True)
-        self.login(self.guideA2)
+        self.login(self.hiker)                    # vodič društva se računa kao član, planinar ne
         self.assertEqual(self.call('post', 'api_tours:register', members.pk).status_code, 400)
         self.assertFalse(Outbox.objects.exists())
 

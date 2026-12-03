@@ -17,7 +17,7 @@ from profiles import avatars, levels
 
 from .models import Club, ClubMembership
 from . import services, social
-from .queries import approved_clubs
+from .queries import approved_clubs, staff_role
 
 
 def club_summary(club, tours_count):
@@ -50,7 +50,8 @@ class ClubDetailView(ApiView):
         user = request.user
         membership = None
         can_request = not user.is_authenticated        # anonimni vidi dugme koje vodi na prijavu
-        if user.is_authenticated:
+        role = staff_role(user, club)
+        if user.is_authenticated and not role:
             m = ClubMembership.objects.filter(club=club, user=user).order_by('-created_at').first()
             membership = _membership_payload(m) if m else None
             # novi zahtjev: samo planinar bez aktivnog zahtjeva ili članstva (odbijen/istekao može ponovo)
@@ -65,6 +66,8 @@ class ClubDetailView(ApiView):
             'tours': [tour_summary(t) for t in tours],
             'membership': membership,
             'canRequest': can_request,
+            # vodič ili admin društva već pripada društvu: umjesto zahtjeva za članstvo vidi svoju ulogu
+            'staffRole': role,
             'level': levels.club_level(club),
         })
 
@@ -75,6 +78,8 @@ class MembershipRequestView(ApiView):
 
     def post(self, request, pk):
         club = get_object_or_404(approved_clubs(), pk=pk)
+        if staff_role(request.user, club):
+            return Response({'detail': 'Kao vodič ili admin ovog društva već ste njegov član.'}, status=400)
         try:
             with transaction.atomic():
                 m = ClubMembership.objects.create(club=club, user=request.user)

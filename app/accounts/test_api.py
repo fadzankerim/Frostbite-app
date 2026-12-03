@@ -7,6 +7,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.core.management import CommandError, call_command
+from django.conf import settings
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -178,6 +179,46 @@ class LoginApiTests(ApiClientMixin, TestCase):
         u.set_password('Novo-Ljeto-Na-Prenju-77')
         u.save()
         self.assertFalse(self.me()['authenticated'])
+
+
+class SessionLengthTests(ApiClientMixin, TestCase):
+    """Zadana sesija: 2 h neaktivnosti i istek pri zatvaranju pregledača. "Zapamti me": 14 dana."""
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user('vodic@primjer.ba', PW, first_name='Vedo', last_name='Vodić')
+
+    def login_with(self, remember, email='vodic@primjer.ba'):
+        r = self.post('api_auth:login', {'email': email, 'password': PW, 'remember': remember})
+        self.assertEqual(r.status_code, 200)
+        return r
+
+    def test_default_session(self):
+        r = self.login_with(False)
+        self.assertEqual(r.json()['sessionSeconds'], settings.SESSION_COOKIE_AGE)
+        self.assertEqual(r.cookies['sessionid']['max-age'], '')          # kolačić do zatvaranja pregledača
+        self.assertTrue(self.c.session.get_expire_at_browser_close())
+        self.assertEqual(self.me()['sessionSeconds'], settings.SESSION_COOKIE_AGE)
+
+    def test_remember_me(self):
+        r = self.login_with(True)
+        self.assertEqual(r.json()['sessionSeconds'], settings.REMEMBER_ME_AGE)
+        self.assertEqual(int(r.cookies['sessionid']['max-age']), settings.REMEMBER_ME_AGE)
+        self.assertFalse(self.c.session.get_expire_at_browser_close())
+        self.assertEqual(self.me()['sessionSeconds'], settings.REMEMBER_ME_AGE)
+
+    def test_only_true_means_remember(self):
+        for value in ('true', 1, 'da', None):
+            self.c.logout()
+            self.token = None
+            self.assertEqual(self.login_with(value).json()['sessionSeconds'], settings.SESSION_COOKIE_AGE, value)
+
+    def test_system_admin_is_never_remembered(self):
+        User.objects.create_system_admin('sys@frostbite.ba', PW, first_name='S', last_name='A')
+        r = self.login_with(True, email='sys@frostbite.ba')
+        self.assertEqual(r.json()['sessionSeconds'], settings.SESSION_COOKIE_AGE)
+
+    def test_anonymous_has_no_session_length(self):
+        self.assertNotIn('sessionSeconds', self.me())
 
 
 class MeApiTests(ApiClientMixin, TestCase):

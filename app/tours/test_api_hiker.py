@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from audit.models import AuditLog
-from clubs.models import Club, ClubGuide, ClubMembership
+from clubs.models import Club, ClubAdmin, ClubGuide, ClubMembership
 
 from .models import Tour, TourGuide, TourRegistration
 
@@ -203,6 +203,27 @@ class MembershipApiTests(Api):
         self.assertEqual(self.call(a, 'post', 'api_clubs:membership', self.pending.pk).status_code, 404)
         self.assertEqual(self.call(self.client_for(self.sys), 'post', 'api_clubs:membership', self.club.pk).status_code, 403)
         self.assertEqual(self.call(self.c, 'get', 'api_me:memberships').status_code, 403)
+
+
+    def test_club_guide_and_admin_belong_without_membership(self):
+        """Vodič i admin društva ne traže članstvo u vlastitom društvu i idu na ture samo za članove."""
+        ClubGuide.objects.create(club=self.club, user=self.ana)
+        ClubAdmin.objects.create(club=self.club, user=self.bob)
+        for user, role in [(self.ana, 'vodic'), (self.bob, 'admin')]:
+            c = self.client_for(user)
+            d = self.call(c, 'get', 'api_clubs:detail', self.club.pk).json()
+            self.assertEqual((d['staffRole'], d['canRequest']), (role, False))
+            self.assertEqual(self.call(c, 'post', 'api_clubs:membership', self.club.pk).status_code, 400)
+            self.assertFalse(self.call(c, 'get', 'api_tours:detail', self.members.pk).json()['membersOnlyBlocked'])
+            self.assertEqual(self.call(c, 'post', 'api_tours:register', self.members.pk).status_code, 201)
+        self.assertFalse(ClubMembership.objects.exists())
+
+    def test_inactive_guide_needs_membership(self):
+        ClubGuide.objects.create(club=self.club, user=self.ana, is_active=False)
+        a = self.client_for(self.ana)
+        d = self.call(a, 'get', 'api_clubs:detail', self.club.pk).json()
+        self.assertEqual((d['staffRole'], d['canRequest']), (None, True))
+        self.assertTrue(self.call(a, 'get', 'api_tours:detail', self.members.pk).json()['membersOnlyBlocked'])
 
 
 class ProfileApiTests(Api):

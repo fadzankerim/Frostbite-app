@@ -61,9 +61,14 @@ export function ClubsPage() {
   );
 }
 
-function MembershipAction({ clubId, canRequest, current }: { clubId: number; canRequest: boolean; current: { label: string; expired: boolean } | null }) {
+function MembershipAction({ clubId, canRequest, current, staffRole }: {
+  clubId: number; canRequest: boolean; current: { label: string; expired: boolean } | null; staffRole: 'vodic' | 'admin' | null;
+}) {
   const { data: me } = useMe();
   const req = useRequestMembership(clubId);
+  if (staffRole) {
+    return <span className="chips"><span className="chip chip-accent">{staffRole === 'vodic' ? 'Vodič društva' : 'Admin društva'}</span></span>;
+  }
   if (req.isSuccess) {
     return <span className="membership-done"><Frosti mood="happy" size={44} /><span>{req.data.detail}</span></span>;
   }
@@ -118,7 +123,7 @@ export function ClubDetailPage() {
         {hasSocial && <div><dt className="label-mono">Na mrežama</dt><dd><SocialLinks links={c.social} clubName={c.name} /></dd></div>}
         <div>
           <dt className="label-mono">Članstvo</dt>
-          <dd><MembershipAction clubId={c.id} canRequest={c.canRequest} current={c.membership} /></dd>
+          <dd><MembershipAction clubId={c.id} canRequest={c.canRequest} current={c.membership} staffRole={c.staffRole} /></dd>
         </div>
       </dl>
 

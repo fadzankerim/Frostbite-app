@@ -73,6 +73,8 @@ a.link:hover { text-decoration: underline; }
 .btn-ghost:hover { border-color: var(--ink); }
 .btn-sm { height: 36px; padding: 0 14px; font-size: 0.88rem; }
 .btn-block { width: 100%; }
+/* ikonice (lucide-react): linijske, veličine teksta, boja dugmeta */
+.btn svg.lucide, .add-cal-item svg.lucide { flex: none; width: 1.1em; height: 1.1em; stroke-width: 1.75; }
 .btn .arrow { transition: transform var(--dur) var(--ease); }
 .btn:hover .arrow { transform: translateX(3px); }
 

@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { SocialLinks } from '../lib/social';
 
 import { api } from './client';
+import type { CalendarLinks } from '../lib/share';
 
 export type LatLng = [number, number];
 export type DifficultyCode = 'LAKA' | 'SREDNJA' | 'TESKA' | 'VRLO_TESKA';
@@ -50,6 +51,8 @@ export type TourDetail = TourSummary & {
   /** vodiči s linkom na profil */
   guidePeople: Person[];
   myRegistration: { id: number; status: 'PRIJAVLJEN' | 'NA_LISTI_CEKANJA'; label: string } | null;
+  /** „Dodaj u kalendar“: Google, Outlook.com i .ics (linkove pravi server) */
+  calendar: CalendarLinks;
   inSelection: boolean;
   canRegister: boolean;
   /** način plaćanja samostalnog vodiča: samo prijavljenom učesniku njegove ture, inače null */
@@ -74,6 +77,8 @@ export type ClubDetail = ClubSummary & {
   tours: TourSummary[];
   membership: { status: string; label: string; validUntil: string | null; expired: boolean } | null;
   canRequest: boolean;
+  /** vodič ili admin društva: pripada društvu bez članstva */
+  staffRole: 'vodic' | 'admin' | null;
 };
 
 const FILTER_KEYS = ['q', 'difficulty', 'club', 'host', 'date_from', 'date_to'] as const;

@@ -53,6 +53,7 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(false);
   // ?obrisan=1 nakon brisanja naloga: fiksna poruka (tekst ne dolazi iz URL-a)
   const notice = params.get('obrisan') === '1' ? DELETED_NOTICE : stateNotice(location.state);
 
@@ -60,7 +61,7 @@ export function LoginPage() {
     e.preventDefault();
     if (login.isPending) return;
     // Nakon uspjeha GuestOnly preusmjerava na provjereni ?next= (safeNext).
-    login.mutate({ email: email.trim(), password }, { onError: () => setPassword('') });
+    login.mutate({ email: email.trim(), password, remember }, { onError: () => setPassword('') });
   }
 
   const error = login.error instanceof ApiError ? login.error.detail : login.error ? 'Prijava nije uspjela.'
@@ -75,7 +76,7 @@ export function LoginPage() {
       <form className="form" onSubmit={onSubmit} noValidate>
         {notice && !error && <Notice kind="ok">{notice}</Notice>}
         {error && <Notice kind="error">{error}</Notice>}
-        <GoogleButton next={params.get('next')} />
+        <GoogleButton next={params.get('next')} remember={remember} />
         <Field label="Email">
           {(p) => (
             <input {...p} className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
@@ -86,6 +87,10 @@ export function LoginPage() {
         <Field label="Lozinka">
           {(p) => <PasswordInput {...p} value={password} onChange={setPassword} autoComplete="current-password" />}
         </Field>
+        <label className="check-row remember-me">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          <span>Zapamti me na ovom uređaju <span className="muted">(14 dana; ne na tuđem računaru)</span></span>
+        </label>
         <SubmitButton pending={login.isPending}>Prijavi se</SubmitButton>
         <p className="auth-aside"><Link className="link" to="/lozinka/zaboravljena">Zaboravili ste lozinku?</Link></p>
       </form>

@@ -27,8 +27,28 @@ export function shareHref(network: ShareNetwork, text: string, link: string, sub
   }
 }
 
-/** „Dodaj u kalendar“: iCalendar datoteka javne ture (server je pravi; samo GET, bez prijave). */
-export const calendarHref = (tourId: number) => `/api/tours/${tourId}/calendar.ics`;
+/** „Dodaj u kalendar“: linkove pravi server (tours/ics.py): Google, Outlook.com i .ics (Apple i ostali). */
+export type CalendarLinks = { google: string; outlook: string; ics: string };
+export type CalendarKind = 'google' | 'apple' | 'outlook';
+
+const CALENDAR_PREFIX: Record<keyof CalendarLinks, string> = {
+  google: 'https://calendar.google.com/calendar/',
+  outlook: 'https://outlook.live.com/calendar/',
+  ics: '/api/tours/',
+};
+
+/** Link kalendara samo ako vodi tamo gdje treba (odbrana u dubini: nikad proizvoljan URL iz odgovora). */
+export function calendarLink(links: CalendarLinks, key: keyof CalendarLinks): string | null {
+  const href = links[key];
+  return typeof href === 'string' && href.startsWith(CALENDAR_PREFIX[key]) ? href : null;
+}
+
+/** Kalendar koji se nudi prvi, po uređaju: iPhone, iPad i Mac otvaraju .ics direktno u Apple kalendaru
+ *  (iPadOS se predstavlja kao Mac); svuda drugdje (Android, Windows, Linux) Google kalendar. */
+export function preferredCalendar(userAgent: string): CalendarKind {
+  if (/Android/i.test(userAgent)) return 'google';
+  return /iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(userAgent) ? 'apple' : 'google';
+}
 
 /** Broj znakova (kodne tačke, kao Pythonov len() na serveru): 📅 je jedan znak, a ne dvije UTF-16 jedinice. */
 export const charCount = (text: string) => [...text].length;

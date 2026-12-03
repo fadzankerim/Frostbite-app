@@ -110,14 +110,16 @@ export function PrivacyPage() {
               direktno s Esri, OpenStreetMap i OpenTopoMap servera, pa ti servisi vide IP adresu vašeg pregledača.
             </li>
             <li>Dugmad „Podijeli“ otvaraju društvenu mrežu tek kad ih kliknete; na stranici nema skripti društvenih mreža.</li>
+            <li>„Dodaj u Google kalendar“ i „Outlook.com“ šalju toj usluzi naziv, vrijeme, mjesto okupljanja i opis ture tek kad ih kliknete; .ics datoteka se ne šalje nikome.</li>
           </ul>
         </section>
 
         <section>
           <h2>5. Kolačići i pohrana u pregledaču</h2>
           <p>
-            Koristimo samo neophodne kolačiće: sesiju prijave (ističe nakon 30 minuta neaktivnosti) i zaštitu od lažnih
-            zahtjeva (CSRF). U pregledaču se pamti još izbor svijetle ili tamne teme. Nema analitičkih ni reklamnih
+            Koristimo samo neophodne kolačiće: sesiju prijave i zaštitu od lažnih zahtjeva (CSRF). Sesija ističe nakon
+            2 sata neaktivnosti ili zatvaranjem pregledača; ako pri prijavi izaberete „Zapamti me“, ostaje do 14 dana
+            neaktivnosti na tom uređaju. U pregledaču se pamti još izbor svijetle ili tamne teme. Nema analitičkih ni reklamnih
             kolačića, pa ni banera za pristanak.
           </p>
           <p>

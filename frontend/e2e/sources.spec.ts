@@ -47,8 +47,11 @@ test.describe('prijava s izvorom', () => {
 
     // "Dodaj u kalendar" (samo za potvrđenu prijavu, ne za listu čekanja)
     if (await done.getByText('Prijavljeni ste').isVisible()) {
-      const cal = page.getByRole('link', { name: 'Dodaj u kalendar' });
-      await expect(cal).toHaveAttribute('href', `/api/tours/${id}/calendar.ics`);
+      // Chromium na Linuxu: prvi je Google kalendar, .ics je pod „Drugi kalendar“
+      await expect(page.getByRole('link', { name: 'Dodaj u Google kalendar' }))
+        .toHaveAttribute('href', /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&/);
+      await page.getByText('Drugi kalendar').click();
+      await expect(page.getByRole('link', { name: 'Preuzmi .ics datoteku' })).toHaveAttribute('href', `/api/tours/${id}/calendar.ics`);
       const ics = await (await apiAs(null)).get(`/api/tours/${id}/calendar.ics`);
       expect(ics.headers()['content-type']).toBe('text/calendar; charset=utf-8');
       const text = await ics.text();

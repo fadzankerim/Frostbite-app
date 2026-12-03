@@ -27,6 +27,7 @@ test('nova tura: nacrt nije javan dok se ne objavi', async ({ page }) => {
   await page.getByLabel('Maks. učesnika').fill('12');
   await page.getByRole('button', { name: /Sačuvaj|Kreiraj/ }).click();
   await expect(page.getByText('Tura je sačuvana kao nacrt.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Planinari još ne vide ovu turu')).toBeVisible();
 
   const anon = await apiAs(null);
   const before = (await (await anon.get('/api/tours/')).json() as Json).results as { name: string }[];
@@ -75,7 +76,7 @@ test('ponovi turu: kopija je novi nacrt s budućim terminom, original ostaje', a
   expect(new Date(start).getTime()).toBeGreaterThan(Date.now() + 6 * 86_400_000);
   expect(deadline < start).toBe(true);
   await page.getByLabel('Naziv ture').fill('Ponovljena tura E2E');
-  await page.getByRole('button', { name: 'Sačuvaj nacrt' }).click();
+  await page.getByRole('button', { name: 'Sačuvaj kao nacrt' }).click();
   await expect(page.getByText('Tura je sačuvana kao nacrt.', { exact: false })).toBeVisible();
   expect(page.url()).not.toBe(originalUrl);
   await expect(page.getByRole('heading', { name: 'Ponovljena tura E2E' })).toBeVisible();

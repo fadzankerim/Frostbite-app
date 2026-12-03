@@ -237,7 +237,8 @@ class CalendarView(ClubAdminView):
 
 
 class ToursView(ClubAdminView):
-    """F23 - lista i kreiranje (uvijek NACRT, u ovom društvu)."""
+    """F23 - lista i kreiranje u ovom društvu. Tura nastaje kao NACRT; uz "publish": true odmah se
+    objavljuje istom provjerom kao dugme "Objavi turu" (svc.transition)."""
 
     def get(self, request, club_pk):
         upcoming, past = svc.tours_overview(self.club)
@@ -248,8 +249,15 @@ class ToursView(ClubAdminView):
         if not form.is_valid():
             return _form_error_response(form)
         tour = svc.create_tour(request._request, self.club, form)
-        return Response({'id': tour.pk, 'detail': 'Tura je sačuvana kao nacrt. Objavite je kada bude spremna.'},
-                        status=status.HTTP_201_CREATED)
+        detail, published = 'Tura je sačuvana kao nacrt. Nije vidljiva planinarima dok je ne objavite.', False
+        if _body(request).get('publish') is True:
+            try:
+                svc.transition(request._request, self.club, tour.pk, 'publish')
+                detail, published = 'Tura je objavljena i vidljiva planinarima.', True
+            except svc.ClubError as e:
+                # tura ostaje sačuvana kao nacrt; razlog se prikazuje uz turu
+                detail = f'Tura je sačuvana kao nacrt, ali nije objavljena: {e}'
+        return Response({'id': tour.pk, 'detail': detail, 'published': published}, status=status.HTTP_201_CREATED)
 
 
 class TourView(ClubAdminView):

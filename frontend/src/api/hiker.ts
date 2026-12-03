@@ -2,6 +2,7 @@
 // Prava provjerava server (IsHiker / prijava); ovdje su samo pozivi i osvježavanje keša.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { CalendarLinks } from '../lib/share';
 import { api } from './client';
 import type { DifficultyCode, TourSummary } from './public';
 
@@ -21,6 +22,8 @@ export type Registration = {
   tour: {
     id: number; name: string; startAt: string; club: { id: number | null; name: string }; solo?: boolean;
     difficulty: { code: DifficultyCode; label: string }; cancelled: boolean; public: boolean;
+    /** „Dodaj u kalendar“ (samo javna tura) */
+    calendar: CalendarLinks | null;
   };
 };
 /** Težina po osjećaju učesnika u odnosu na navedenu (P24); pitanje nije obavezno. */

@@ -1,9 +1,11 @@
 // Praćenje aktivnosti sesije na klijentu. Server produžava sesiju pri svakom zahtjevu
-// (SESSION_SAVE_EVERY_REQUEST) i briše je nakon 30 min neaktivnosti (SESSION_COOKIE_AGE).
+// (SESSION_SAVE_EVERY_REQUEST) i briše je nakon neaktivnosti: 2 h zadano, 14 dana uz "Zapamti me"
+// (tačno trajanje javlja server u sessionSeconds).
 // Klijent mjeri od trenutka kad je STIGAO odgovor, pa je njegov rok uvijek malo kasniji od
 // serverskog: kad brojač dođe do nule, sesija na serveru je već istekla i provjera je ne produžava.
 
-export const SESSION_SECONDS = 30 * 60;
+/** Zadano trajanje (SESSION_COOKIE_AGE) dok server ne javi sessionSeconds. */
+export const DEFAULT_SESSION_SECONDS = 2 * 60 * 60;
 
 let lastActivity = Date.now();
 const listeners = new Set<() => void>();
@@ -23,7 +25,7 @@ export function subscribeActivity(listener: () => void): () => void {
 }
 
 /** Preostale sekunde sesije (nikad negativno). */
-export function secondsLeft(now: number, last: number, total = SESSION_SECONDS): number {
+export function secondsLeft(now: number, last: number, total = DEFAULT_SESSION_SECONDS): number {
   return Math.max(0, Math.ceil(total - (now - last) / 1000));
 }
 

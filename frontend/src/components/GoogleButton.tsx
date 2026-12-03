@@ -12,12 +12,12 @@ function GoogleMark() {
 
 /** "Nastavi s Googleom": običan link (pregledač ide na server pa na Google), prikazuje se samo kad
  *  je server podešen. Ispod je razdjelnik prema formi s emailom i lozinkom. */
-export function GoogleButton({ next }: { next: string | null }) {
+export function GoogleButton({ next, remember = false }: { next: string | null; remember?: boolean }) {
   const { data: me } = useMe();
   if (!me?.googleLogin) return null;
   return (
     <>
-      <a className="btn btn-ghost btn-block google-btn" href={googleStartUrl(safeNext(next, ''))}>
+      <a className="btn btn-ghost btn-block google-btn" href={googleStartUrl(safeNext(next, ''), remember)}>
         <GoogleMark /> Nastavi s Googleom
       </a>
       <div className="auth-or" role="separator"><span className="label-mono">ili emailom</span></div>

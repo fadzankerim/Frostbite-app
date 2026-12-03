@@ -29,7 +29,7 @@ from profiles import avatars
 
 from .forms import BosnianPasswordChangeForm, LoginForm, ProfileForm, RegistrationForm
 from .permissions import is_club_admin, is_guide, is_organizer
-from . import deletion, google, password_reset as reset, privacy
+from . import deletion, google, password_reset as reset, privacy, sessions
 from .export import export_data
 from .services import REGISTER_DONE_MSG, register_hiker
 
@@ -75,7 +75,10 @@ class MeView(ApiView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        return Response(user_payload(request.user))
+        payload = user_payload(request.user)
+        if request.user.is_authenticated:
+            payload['sessionSeconds'] = sessions.session_seconds(request._request)
+        return Response(payload)
 
 
 class LoginView(ApiView):
@@ -92,8 +95,11 @@ class LoginView(ApiView):
             # neispravna prijava: samo generička poruka, bez detalja po poljima
             detail = (errors.get('__all__') or [next(iter(errors.values()))[0]])[0]
             return Response({'detail': detail}, status=status.HTTP_400_BAD_REQUEST)
-        login(request._request, form.get_user())     # nova sesija + novi CSRF token
-        return Response({**user_payload(form.get_user()), 'csrfToken': get_token(request._request)})
+        user = form.get_user()
+        login(request._request, user)                # nova sesija + novi CSRF token
+        sessions.apply_remember(request._request, user, sessions.remember_requested(request.data.get('remember')))
+        return Response({**user_payload(user), 'csrfToken': get_token(request._request),
+                         'sessionSeconds': sessions.session_seconds(request._request)})
 
 
 class LogoutView(ApiView):
@@ -305,7 +311,8 @@ class GoogleStartView(ApiView):
         if request.user.is_authenticated:
             return _redirect(next_path or '/')
         try:
-            return HttpResponseRedirect(google.begin(request._request, google.LOGIN, next_path))
+            remember = sessions.remember_requested(request.query_params.get('zapamti'))
+            return HttpResponseRedirect(google.begin(request._request, google.LOGIN, next_path, remember=remember))
         except google.GoogleError as e:
             return _redirect(LOGIN_ERROR_PATH, greska=e.code)
 
@@ -323,7 +330,8 @@ class GoogleCallbackView(ApiView):
             if intent == google.LINK:
                 google.link(req, flow, claims)
                 return _redirect(LINK_RESULT_PATH, google='povezan')
-            google.sign_in(req, claims)
+            user, _created = google.sign_in(req, claims)
+            sessions.apply_remember(req, user, bool(flow.get('remember')))
         except google.GoogleError as e:
             if e.details:
                 audit(req, 'GOOGLE_GRESKA', 'user', details=f'{e.code}: {e.details}')

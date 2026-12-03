@@ -18,6 +18,7 @@ from weather.services import tour_weather
 from frostbite.api import ApiView, form_errors
 
 from . import hosts, services
+from .ics import calendar_links
 from .forms import TourSearchForm
 from .models import Tour, TourGuide, TourRegistration
 from .queries import public_tours, selection as _selection
@@ -144,6 +145,8 @@ class TourDetailView(ApiView):
             # vodiči s linkom na profil (profil vodiča je uvijek javan prijavljenima)
             'guidePeople': list(persons([g.user for g in guides], user).values()),
             'myRegistration': my_reg,
+            # "Dodaj u kalendar": Google, Outlook.com i .ics (Apple i ostali)
+            'calendar': calendar_links(tour),
             # način plaćanja samostalnog vodiča vidi samo prijavljeni učesnik (P34; plaćanje je van aplikacije)
             'paymentInfo': _payment_info(tour) if my_reg else None,
             # spisak učesnika (/participants/) vide samo suučesnici i vodič ture (profiles/people.py)

@@ -14,6 +14,7 @@ app_name = 'api_me'
 urlpatterns = [
     path('profile/', api.ProfileView.as_view(), name='profile'),
     path('password/', api.PasswordChangeView.as_view(), name='password'),
+    path('password/set/', api.PasswordSetView.as_view(), name='password_set'),
     path('export/', api.ExportView.as_view(), name='export'),
     path('delete/', api.DeleteAccountView.as_view(), name='delete'),
     path('google/link/', api.GoogleLinkView.as_view(), name='google_link'),

@@ -1,11 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { useLogin, usePasswordResetConfirm, usePasswordResetRequest, useRegister } from '../api/auth';
+import { googleError, useLogin, usePasswordResetConfirm, usePasswordResetRequest, useRegister } from '../api/auth';
 import { ApiError } from '../api/client';
 import { BJELASNICA, ContourField } from '../components/ContourField';
 import { Field, Notice, PasswordInput, SubmitButton } from '../components/forms';
 import { Frosti } from '../components/Frosti';
+import { GoogleButton } from '../components/GoogleButton';
 import './pages.css';
 
 const DELETED_NOTICE = 'Nalog je obrisan. Hvala što ste planinarili s nama.';
@@ -62,7 +63,8 @@ export function LoginPage() {
     login.mutate({ email: email.trim(), password }, { onError: () => setPassword('') });
   }
 
-  const error = login.error instanceof ApiError ? login.error.detail : login.error ? 'Prijava nije uspjela.' : null;
+  const error = login.error instanceof ApiError ? login.error.detail : login.error ? 'Prijava nije uspjela.'
+    : googleError(params.get('greska'));
 
   return (
     <AuthShell
@@ -73,6 +75,7 @@ export function LoginPage() {
       <form className="form" onSubmit={onSubmit} noValidate>
         {notice && !error && <Notice kind="ok">{notice}</Notice>}
         {error && <Notice kind="error">{error}</Notice>}
+        <GoogleButton next={params.get('next')} />
         <Field label="Email">
           {(p) => (
             <input {...p} className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
@@ -131,6 +134,7 @@ export function RegisterPage() {
     >
       <form className="form" onSubmit={onSubmit} noValidate>
         {general && <Notice kind="error">{general}</Notice>}
+        <GoogleButton next={params.get('next')} />
         <div className="form-row">
           <Field label="Ime" errors={errors.firstName}>
             {(p) => <input {...p} className="input" value={form.firstName} onChange={(e) => set('firstName')(e.target.value)}

@@ -14,6 +14,9 @@ x-e2e-email: &e2e-email
   EMAIL_PORT: "1025"
   EMAIL_USE_TLS: "0"
   FROSTBITE_PUBLIC_URL: https://localhost:8443
+  # lažni Google klijent: dugme i preusmjerenje na Google se mogu testirati; Google se ne poziva
+  GOOGLE_CLIENT_ID: e2e-test.apps.googleusercontent.com
+  GOOGLE_CLIENT_SECRET: e2e-nije-tajna
 
 services:
   backend:

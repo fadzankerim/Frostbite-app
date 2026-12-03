@@ -4,8 +4,15 @@ import { clearOffline, claimOffline } from '../lib/offline';
 import { api, setCsrfToken } from './client';
 
 export type Roles = { systemAdmin: boolean; clubAdmin: boolean; guide: boolean; organizer: boolean };
-export type User = { id: number; email: string; firstName: string; lastName: string; avatar: string; roles: Roles };
-export type Me = { authenticated: true; user: User } | { authenticated: false; user: null };
+export type User = {
+  id: number; email: string; firstName: string; lastName: string; avatar: string; roles: Roles;
+  /** false: nalog je registrovan Googleom i još nema lozinku */
+  hasPassword: boolean;
+  /** email povezanog Google naloga ili null */
+  googleEmail: string | null;
+};
+/** googleLogin: server ima podešenu prijavu Googleom (inače se dugme ne prikazuje) */
+export type Me = ({ authenticated: true; user: User } | { authenticated: false; user: null }) & { googleLogin?: boolean };
 
 export type LoginInput = { email: string; password: string };
 export type RegisterInput = {
@@ -15,13 +22,74 @@ export type RegisterInput = {
 export const ME_KEY = ['auth', 'me'] as const;
 export const ANONYMOUS: Me = { authenticated: false, user: null };
 
+/** Adresa za početak prijave Googleom. Obična navigacija (ne fetch): server preusmjerava na Google,
+ *  a Google nazad na /api/auth/google/callback/. ?next= prolazi kroz safeNext i na serveru. */
+export function googleStartUrl(next: string): string {
+  return next ? `/api/auth/google/start/?${new URLSearchParams({ next })}` : '/api/auth/google/start/';
+}
+
+/** Poruke za ?greska= nakon povratka s Googlea (kod je iz fiksnog skupa; tekst nikad iz URL-a). */
+export const GOOGLE_ERRORS: Record<string, string> = {
+  nedostupno: 'Prijava Googleom trenutno nije dostupna.',
+  otkazano: 'Prijava Googleom je otkazana.',
+  neuspjelo: 'Prijava Googleom nije uspjela. Pokušajte ponovo.',
+  postoji: 'Nalog s ovim emailom već postoji. Prijavite se emailom i lozinkom, pa povežite Google u Postavkama (Lozinka i sigurnost).',
+  nedozvoljeno: 'Ovaj nalog se ne može prijaviti Googleom.',
+  nepotvrden: 'Email na Google nalogu nije potvrđen.',
+  zauzet: 'Ovaj Google nalog je već povezan s drugim Frostbite nalogom.',
+  'vec-povezan': 'Google nalog je već povezan.',
+};
+
+export function googleError(code: string | null): string | null {
+  return code && Object.hasOwn(GOOGLE_ERRORS, code) ? (GOOGLE_ERRORS[code] ?? null) : null;
+}
+
+/** Nakon promjene veze s Googleom ili lozinke: "me" dobija nove podatke s servera. */
+function setMeUser(qc: QueryClient, res: Me) {
+  const me = { authenticated: res.authenticated, user: res.user } as Me;
+  qc.setQueryData<Me>(ME_KEY, (old) => ({ ...me, googleLogin: res.googleLogin ?? old?.googleLogin ?? false }));
+}
+
+/** Povezivanje Googlea: lozinka -> server vraća adresu Googlea, pregledač ide tamo. */
+export function useGoogleLink() {
+  return useMutation({
+    mutationFn: (password: string) => api.post<{ url: string }>('/api/me/google/link/', { password }),
+    onSuccess: ({ url }) => {
+      if (url.startsWith('https://accounts.google.com/')) window.location.assign(url);
+    },
+  });
+}
+
+export function useGoogleUnlink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (password: string) => api.post<Me & { detail: string }>('/api/me/google/unlink/', { password }),
+    onSuccess: (res) => setMeUser(qc, res),
+  });
+}
+
+export type PasswordSetInput = { code: string; password: string; passwordConfirm: string };
+
+/** Lozinka za nalog registrovan Googleom: prazan unos šalje kod na email, zatim kod + lozinka. */
+export function useSetPassword() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PasswordSetInput | null) =>
+      api.post<Partial<Me> & { detail: string }>('/api/me/password/set/', input ?? {}),
+    onSuccess: (res) => {
+      if (res.authenticated) setMeUser(qc, res as Me);
+    },
+  });
+}
+
 /** Promjena sesije (prijava, odjava, istek): brišu se SVI podaci prethodne sesije, a "me" se
  *  postavlja na novo stanje. "me" se ne briše nego zamjenjuje, da komponente koje ga prate
  *  odmah vide promjenu. */
 export function resetSession(qc: QueryClient, me: Me): void {
   qc.cancelQueries();
   qc.removeQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] });
-  qc.setQueryData(ME_KEY, me);
+  // odjava (ANONYMOUS) ne zna da li server nudi Google; zadržava se zadnja poznata vrijednost
+  qc.setQueryData<Me>(ME_KEY, (old) => ({ ...me, googleLogin: me.googleLogin ?? old?.googleLogin ?? false }));
 }
 
 /** Ko je prijavljen. Uloge služe samo za prikaz - server provjerava prava za svaki zahtjev. */

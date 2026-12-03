@@ -52,6 +52,11 @@ export function PrivacyPage() {
           <h2>2. Koje podatke čuvamo</h2>
           <ul>
             <li><strong>Nalog:</strong> email, ime i prezime, lozinka (samo kao jednosmjerni heš, nikad u čitljivom obliku).</li>
+            <li>
+              <strong>Prijava Googleom (ako je koristite):</strong> od Googlea dobijamo samo email, ime i prezime i stalni
+              identifikator Google naloga, kojim vas prepoznajemo pri sljedećoj prijavi. Ne dobijamo vašu Google lozinku niti
+              pristup drugim Google podacima. Vezu prekidate na <Link className="link" to="/postavke/sigurnost">Postavke → Lozinka i sigurnost</Link>.
+            </li>
             <li><strong>Opciono, ako ih unesete:</strong> telefon, hitni kontakt (ime i telefon).</li>
             <li>
               <strong>Zdravstvene napomene</strong> (npr. alergije): posebno osjetljiv podatak. Čuvamo ih <strong>samo uz vašu

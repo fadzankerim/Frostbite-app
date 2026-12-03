@@ -1,7 +1,9 @@
 // "Moji podaci" na profilu: izvoz svih vlastitih podataka (JSON) i brisanje naloga.
 // Obje radnje traže lozinku. Izvoz se pravi u pregledaču (Blob) iz odgovora API-ja; ništa se ne čuva.
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 
+import { useMe } from '../api/auth';
 import { ApiError } from '../api/client';
 import { useDeleteAccount, useDeleteBlockers, useExportData } from '../api/hiker';
 import { Field, Notice, PasswordInput } from './forms';
@@ -103,6 +105,8 @@ function DeleteCard() {
 }
 
 export function MyDataSection() {
+  const { data: me } = useMe();
+  const noPassword = me?.authenticated === true && !me.user.hasPassword;
   return (
     <section className="my-data" id="moji-podaci" aria-labelledby="my-data-title">
       <div className="my-data-head">
@@ -112,6 +116,10 @@ export function MyDataSection() {
           <p className="muted">Vaši podaci pripadaju vama: možete ih preuzeti ili trajno obrisati nalog.</p>
         </div>
       </div>
+      {noPassword && (
+        <Notice>Nalog je kreiran preko Googlea i još nema lozinku, a izvoz i brisanje traže potvrdu lozinkom.
+          Postavite je na <Link className="link" to="/postavke/sigurnost">Lozinka i sigurnost</Link>.</Notice>
+      )}
       <div className="profile-grid">
         <ExportCard />
         <DeleteCard />

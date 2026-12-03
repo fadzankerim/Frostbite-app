@@ -362,3 +362,32 @@ class GoogleUnlinkView(ApiView):
         if not google.unlink(request._request, request.user):
             return Response({'detail': 'Google nalog nije povezan.'}, status=status.HTTP_404_NOT_FOUND)
         return Response({**user_payload(request.user), 'detail': 'Google nalog je odvezan.'})
+
+
+class PasswordSetView(ApiView):
+    """POST /api/me/password/set/: lozinka za nalog koji je nema (registrovan Googleom).
+    {} -> kod na email naloga; {"code", "password", "passwordConfirm"} -> lozinka postavljena.
+    Kod na email (a ne samo sesija) dokazuje vlasništvo, kao kod obnavljanja lozinke."""
+
+    def post(self, request):
+        user = request.user
+        if user.has_usable_password():
+            return Response({'detail': 'Nalog već ima lozinku. Promijenite je u formi iznad.'},
+                            status=status.HTTP_409_CONFLICT)
+        if not reset.enabled():
+            return Response({'detail': reset.DISABLED_MSG}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        d = request.data if isinstance(request.data, dict) else {}
+        s = lambda k: d.get(k) if isinstance(d.get(k), str) else ''  # noqa: E731
+        if not s('code'):
+            reset.request_reset(request._request, user.email)
+            return Response({'detail': f'Poslali smo kod na {user.email}. Kod važi 15 minuta.'})
+        try:
+            reset.confirm_reset(request._request, user.email, s('code'), s('password'), s('passwordConfirm'))
+        except reset.ResetError as e:
+            body = {'detail': str(e)}
+            if e.errors:
+                body['errors'] = e.errors
+            return Response(body, status=status.HTTP_400_BAD_REQUEST)
+        user.refresh_from_db()
+        update_session_auth_hash(request._request, user)     # ova sesija ostaje, ostale se odjavljuju
+        return Response({**user_payload(user), 'detail': 'Lozinka je postavljena.'})

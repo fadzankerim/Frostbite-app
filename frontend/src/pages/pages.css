@@ -554,3 +554,13 @@ a.mini-row:hover { border-color: var(--fun-ink); }
 /* način plaćanja samostalnog vodiča (P34): vidi ga samo prijavljeni učesnik */
 .payment-info { display: grid; gap: 4px; margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--paper-2); }
 .payment-info p { margin: 0; white-space: pre-line; }
+
+/* Prijava Googleom (P38) */
+.google-btn { gap: 10px; }
+.google-btn .google-mark { flex: none; transition: transform var(--dur) var(--ease); }
+.google-btn:hover .google-mark { transform: rotate(-12deg) scale(1.08); }
+.auth-or { display: flex; align-items: center; gap: 12px; margin: 4px 0; color: var(--ink-2); }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+@media (prefers-reduced-motion: reduce) {
+  .google-btn:hover .google-mark { transform: none; }
+}

@@ -1,11 +1,11 @@
 // Postavke naloga (/postavke/...): profil i avatar, lični podaci (F07), lozinka (F08), obavještenja,
 // privatnost i moji podaci. Svaka kategorija je zasebna stranica s vlastitim URL-om.
 import { useState, type FormEvent } from 'react';
-import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
 
 import { ApiError } from '../api/client';
 import { useChangePassword, useProfile, useUpdateProfile, type Profile } from '../api/hiker';
-import { useMe } from '../api/auth';
+import { googleError, useGoogleLink, useGoogleUnlink, useMe, useSetPassword, type User } from '../api/auth';
 import { useMyAbout, usePrivacy, useSaveAbout, useSetPrivacy, type ProfileAbout } from '../api/people';
 import { useMyAvatar, useSetAvatar, type AvatarItem } from '../api/profile';
 import { AvatarArt } from '../components/AvatarArt';
@@ -135,7 +135,7 @@ function PasswordForm({ email }: { email: string }) {
 const SECTIONS = [
   { to: 'profil', label: 'Profil i avatar', hint: 'O meni, mreže, avatar' },
   { to: 'licni-podaci', label: 'Lični podaci', hint: 'Ime, kontakt, zdravlje' },
-  { to: 'sigurnost', label: 'Lozinka i sigurnost', hint: 'Promjena lozinke' },
+  { to: 'sigurnost', label: 'Lozinka i sigurnost', hint: 'Lozinka i Google nalog' },
   { to: 'obavjestenja', label: 'Obavještenja', hint: 'Email i zvono' },
   { to: 'privatnost', label: 'Privatnost', hint: 'Ko vidi moj profil' },
   { to: 'podaci', label: 'Moji podaci', hint: 'Izvoz i brisanje naloga' },
@@ -277,11 +277,119 @@ export function SettingsPersonalTab() {
   return <ProfileForm initial={profile.data} />;
 }
 
+const EMPTY_SET = { code: '', password: '', passwordConfirm: '' };
+
+/** Nalog registrovan Googleom nema lozinku: kod na email naloga, pa nova lozinka. */
+function SetPasswordForm({ email }: { email: string }) {
+  const setPw = useSetPassword();
+  const [codeSent, setCodeSent] = useState(false);
+  const [form, setForm] = useState(EMPTY_SET);
+  const errors = setPw.error instanceof ApiError ? setPw.error.fieldErrors : {};
+  const set = (k: keyof typeof EMPTY_SET) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  function sendCode() {
+    if (setPw.isPending) return;
+    setPw.mutate(null, { onSuccess: () => setCodeSent(true) });
+  }
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (setPw.isPending) return;
+    setPw.mutate(form, { onSettled: () => setForm((f) => ({ ...f, password: '', passwordConfirm: '' })) });
+  }
+
+  return (
+    <form className="form card-form" onSubmit={onSubmit} noValidate>
+      <h2>Postavi lozinku</h2>
+      <p className="muted field-hint">
+        Nalog je kreiran preko Googlea i još nema lozinku. Lozinka je potrebna za izvoz podataka, brisanje naloga
+        i prijavu bez Googlea. Kod za potvrdu stiže na {email}.
+      </p>
+      {setPw.isSuccess && <Notice kind="ok">{setPw.data.detail}</Notice>}
+      {setPw.error instanceof ApiError && !Object.keys(errors).length && <Notice kind="error">{setPw.error.detail}</Notice>}
+      {!codeSent ? (
+        <button type="button" className="btn btn-accent btn-block" onClick={sendCode} disabled={setPw.isPending}
+          aria-busy={setPw.isPending}>Pošalji kod na email</button>
+      ) : (
+        <>
+          <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
+          <Field label="Kod iz emaila" errors={errors.code}>
+            {(p) => <input {...p} className="input" value={form.code} onChange={(e) => set('code')(e.target.value)}
+              autoComplete="one-time-code" inputMode="numeric" maxLength={12} required />}
+          </Field>
+          <Field label="Nova lozinka" errors={errors.password} hint="Najmanje 10 znakova; ne smije biti česta niti slična imenu ili emailu.">
+            {(p) => <PasswordInput {...p} value={form.password} onChange={set('password')} autoComplete="new-password" showStrength />}
+          </Field>
+          <Field label="Ponovite novu lozinku" errors={errors.passwordConfirm}>
+            {(p) => <PasswordInput {...p} value={form.passwordConfirm} onChange={set('passwordConfirm')} autoComplete="new-password" />}
+          </Field>
+          <SubmitButton pending={setPw.isPending}>Postavi lozinku</SubmitButton>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={sendCode} disabled={setPw.isPending}>Pošalji novi kod</button>
+        </>
+      )}
+    </form>
+  );
+}
+
+/** Povezani Google nalog: povezivanje i odvezivanje uz potvrdu lozinkom. */
+function GoogleSection({ user, enabled }: { user: User; enabled: boolean }) {
+  const link = useGoogleLink();
+  const unlink = useGoogleUnlink();
+  const [params] = useSearchParams();
+  const [password, setPassword] = useState('');
+  const linked = user.googleEmail !== null;
+  const action = linked ? unlink : link;
+  const errors = action.error instanceof ApiError ? action.error.fieldErrors : {};
+  const returnError = googleError(params.get('greska'));
+  const justLinked = params.get('google') === 'povezan' && linked;
+
+  if (user.roles.systemAdmin || (!linked && !enabled)) return null;
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.isPending) return;
+    action.mutate(password, { onSettled: () => setPassword('') });
+  }
+
+  return (
+    <form className="form card-form" onSubmit={onSubmit} noValidate>
+      <h2>Google nalog</h2>
+      {justLinked && <Notice kind="ok">Google nalog je povezan. Odsad se možete prijaviti i dugmetom „Nastavi s Googleom“.</Notice>}
+      {returnError && !linked && <Notice kind="error">{returnError}</Notice>}
+      {unlink.isSuccess && <Notice kind="ok">{unlink.data.detail}</Notice>}
+      {action.error instanceof ApiError && !Object.keys(errors).length && <Notice kind="error">{action.error.detail}</Notice>}
+      {linked ? (
+        <p className="muted field-hint">Povezan: <strong>{user.googleEmail}</strong>.
+          {user.hasPassword ? ' Odvezivanje traži lozinku; nakon toga se prijavljujete samo emailom i lozinkom.'
+            : ' Da biste odvezali Google, prvo postavite lozinku.'}</p>
+      ) : (
+        <p className="muted field-hint">Povežite Google nalog da biste se prijavljivali jednim klikom. Potvrdite lozinkom,
+          pa izaberite Google nalog. Email na Googleu ne mora biti isti kao ovdje.</p>
+      )}
+      {(!linked || user.hasPassword) && (
+        <>
+          <input type="text" name="username" autoComplete="username" value={user.email} readOnly hidden />
+          <Field label="Lozinka (potvrda)" errors={errors.password}>
+            {(p) => <PasswordInput {...p} value={password} onChange={setPassword} autoComplete="current-password" />}
+          </Field>
+          <SubmitButton pending={action.isPending}>{linked ? 'Odveži Google' : 'Poveži Google'}</SubmitButton>
+        </>
+      )}
+    </form>
+  );
+}
+
 export function SettingsSecurityTab() {
   const profile = useProfile();
-  if (profile.isPending) return <Loading label="Učitavanje" />;
-  if (profile.isError) return <Notice kind="error">Podatke nije moguće učitati.</Notice>;
-  return <PasswordForm email={profile.data.email} />;
+  const { data: me } = useMe();
+  if (profile.isPending || !me) return <Loading label="Učitavanje" />;
+  if (profile.isError || !me.authenticated) return <Notice kind="error">Podatke nije moguće učitati.</Notice>;
+  return (
+    <div className="settings-section">
+      {me.user.hasPassword ? <PasswordForm email={profile.data.email} /> : <SetPasswordForm email={profile.data.email} />}
+      <GoogleSection user={me.user} enabled={Boolean(me.googleLogin)} />
+    </div>
+  );
 }
 
 export const SettingsNotificationsTab = () => <NotificationSettings />;

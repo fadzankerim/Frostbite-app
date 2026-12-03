@@ -319,3 +319,25 @@ class GoogleFlowTests(ApiClientMixin, TestCase):
         delete_account(None, self.user)
         self.assertFalse(SocialIdentity.objects.exists())
         self.assertEqual(len(mail.outbox), 0)
+
+    # --- postavljanje lozinke za nalog bez lozinke ----------------------------------------
+    def test_google_only_user_sets_password_with_email_code(self):
+        self.start()
+        self.callback()
+        self.token = self.csrf().json()['csrfToken']
+        with mock.patch('accounts.password_reset.secrets.randbelow', return_value=12345678):
+            r = self.post('api_me:password_set', {})
+        self.assertEqual(r.status_code, 200)
+        r = self.post('api_me:password_set', {'code': '0000 0000', 'password': 'Nova-Lozinka-Vrh-77',
+                                              'passwordConfirm': 'Nova-Lozinka-Vrh-77'})
+        self.assertEqual(r.status_code, 400)
+        r = self.post('api_me:password_set', {'code': '1234 5678', 'password': 'Nova-Lozinka-Vrh-77',
+                                              'passwordConfirm': 'Nova-Lozinka-Vrh-77'})
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json()['user']['hasPassword'])
+        self.assertTrue(self.me()['authenticated'])          # trenutna sesija ostaje
+        self.assertTrue(User.objects.get(email='nova@gmail.com').check_password('Nova-Lozinka-Vrh-77'))
+
+    def test_password_set_refused_when_password_exists(self):
+        self.login(email='planinar@primjer.ba')
+        self.assertEqual(self.post('api_me:password_set', {}).status_code, 409)

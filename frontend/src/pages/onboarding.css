@@ -60,7 +60,7 @@
 
 .onb-bubble { display: flex; gap: 12px; align-items: center; }
 .onb-bubble p {
-  position: relative; margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--fun-paper); color: var(--fun-ink);
+  position: relative; margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--fun-paper); color: var(--ink);
   border: 1.5px solid var(--fun-ink); font-size: 0.92rem; animation: onb-pop 420ms 120ms var(--ease-bounce) both;
 }
 .onb-bubble p::before {
@@ -92,8 +92,8 @@
 }
 .onb-option input { position: absolute; opacity: 0; pointer-events: none; }
 .onb-option:hover { transform: translateY(-3px) rotate(-1deg); border-color: var(--ink-3); }
-.onb-option.is-picked { border-color: var(--fun-ink); box-shadow: 3px 3px 0 var(--fun-ink); background: var(--fun-paper); color: var(--fun-ink); }
-.onb-option.is-picked .muted { color: var(--fun-ink); opacity: 0.8; }
+.onb-option.is-picked { border-color: var(--ink); box-shadow: 3px 3px 0 var(--fun-ink); background: var(--fun-paper); color: var(--ink); }
+.onb-option.is-picked .muted { color: var(--ink-2); }
 .onb-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .onb-option:has(input:disabled) { cursor: not-allowed; opacity: 0.55; transform: none; }
 .onb-option .muted { font-size: 0.86rem; }
@@ -150,3 +150,63 @@
   .onb-option:hover, .onb-chip:hover { transform: none; }
 }
 .onb-summit-head { display: flex; align-items: center; gap: 14px; }
+
+/* --- mapa planinara: kako aplikacija radi (zadnji korak) --- */
+.onb-guide-top { display: grid; gap: 10px; }
+.onb-guide-dots { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.onb-guide-dot {
+  font: inherit; font-size: 0.8rem; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  color: var(--ink-2); background: var(--surface); border: 1px solid var(--line-strong);
+  transition: transform 200ms var(--ease-bounce), background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.onb-guide-dot:hover { transform: translateY(-2px); color: var(--ink); }
+.onb-guide-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.onb-guide-dot.is-done { background: var(--fun-sun); color: var(--fun-ink); border-color: var(--fun-ink); }
+/* --ink/--paper prate temu (--fun-ink je tamna i u tamnoj temi) */
+.onb-guide-dot.is-here { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.onb-guide-slide { display: grid; gap: 18px; animation: onb-slide 360ms var(--ease) both; }
+@media (min-width: 560px) { .onb-guide-slide { grid-template-columns: 140px minmax(0, 1fr); align-items: start; } }
+
+.onb-guide-art {
+  position: relative; display: grid; place-items: center; aspect-ratio: 1; max-width: 140px; width: 100%;
+  border: 1.5px solid var(--fun-ink); border-radius: 18px; box-shadow: 3px 3px 0 var(--fun-ink); transform: rotate(-3deg);
+  animation: onb-art 520ms var(--ease-bounce) both;
+}
+.onb-guide-art.t-sky { background: var(--fun-sky); }
+.onb-guide-art.t-mint { background: var(--fun-mint); }
+.onb-guide-art.t-sun { background: var(--fun-sun); }
+.onb-guide-art.t-coral { background: var(--fun-coral); }
+.onb-guide-glyph { animation: onb-bob 2.4s ease-in-out infinite; }
+.onb-guide-glyph path { stroke-width: 2.4; }
+.onb-guide-num {
+  position: absolute; top: 8px; left: 10px; font-family: 'Geist Mono Variable', monospace; font-size: 0.8rem;
+  color: var(--fun-ink); letter-spacing: 0.06em;
+}
+.onb-guide-frosti { position: absolute; right: -18px; bottom: -14px; transform: rotate(3deg); }
+
+.onb-guide-text { display: grid; gap: 12px; }
+.onb-guide-how { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.onb-guide-how li { position: relative; padding-left: 22px; animation: onb-in 340ms var(--ease) both; }
+.onb-guide-how li:nth-child(2) { animation-delay: 70ms; }
+.onb-guide-how li:nth-child(3) { animation-delay: 140ms; }
+.onb-guide-how li::before {
+  content: ''; position: absolute; left: 2px; top: 0.5em; width: 10px; height: 10px; border-radius: 3px;
+  border: 1.5px solid var(--ink-2); background: var(--fun-paper); transform: rotate(12deg);
+}
+.onb-gain {
+  margin: 0; padding: 10px 12px; border-radius: var(--radius); font-size: 0.92rem;
+  background: var(--fun-paper); color: var(--ink); border: 1.5px dashed var(--ink-3);
+  animation: onb-pop 420ms 200ms var(--ease-bounce) both;
+}
+.onb-guide-hint { margin: 0; }
+
+@keyframes onb-slide { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes onb-art { from { opacity: 0; transform: rotate(-16deg) scale(0.7); } to { opacity: 1; transform: rotate(-3deg) scale(1); } }
+@keyframes onb-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .onb-guide-slide, .onb-guide-art, .onb-guide-glyph, .onb-guide-how li, .onb-gain { animation: none !important; }
+  .onb-guide-dot { transition: none; }
+  .onb-guide-dot:hover { transform: none; }
+}

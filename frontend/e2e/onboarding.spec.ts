@@ -48,6 +48,20 @@ test('novi planinar se penje do vrha i podaci su sačuvani', async ({ page }) =>
   await page.getByRole('button', { name: /Na vrh/ }).click();
 
   await expect(page.getByRole('heading', { name: 'Bravo, Nina! Stigli smo na vrh.' })).toBeVisible();
+
+  // zadnji korak: kako aplikacija radi i šta korisnik dobija (4 koraka, strelice i dugmad)
+  await page.getByRole('button', { name: /Kako Frostbite radi/ }).click();
+  await expect(page.getByRole('heading', { name: 'Pronađi turu po svojoj mjeri' })).toBeFocused();
+  await expect(page.getByText('Šta dobijaš:')).toBeVisible();
+  await page.getByRole('button', { name: /^Dalje/ }).click();
+  await expect(page.getByRole('heading', { name: 'Prijavi se jednim klikom' })).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('heading', { name: 'Spremi se za stazu' })).toBeVisible();
+  await page.getByRole('button', { name: 'Nazad' }).click();
+  await expect(page.getByRole('heading', { name: 'Prijavi se jednim klikom' })).toBeVisible();
+  await page.getByRole('button', { name: /Korak 4/ }).click();
+  await expect(page.getByRole('heading', { name: 'Pokaži QR, osvoji vrh' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Dalje/ })).toHaveCount(0);
   await page.getByRole('link', { name: 'Nastavi gdje sam stao' }).click();
   await expect(page).toHaveURL('/moje-prijave');
 
@@ -74,6 +88,6 @@ test('opcioni kampovi se mogu preskočiti', async ({ page }) => {
   await page.getByRole('button', { name: /Dalje, prema vrhu/ }).click();
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Preskoči ovaj kamp' }).click();
   await expect(page.getByRole('heading', { name: /Stigli smo na vrh/ })).toBeVisible();
-  await page.getByRole('link', { name: /Pronađi prvu turu/ }).click();
+  await page.getByRole('link', { name: 'Preskoči, znam kako' }).click();     // vodič kroz aplikaciju je opcion
   await expect(page).toHaveURL('/ture');
 });

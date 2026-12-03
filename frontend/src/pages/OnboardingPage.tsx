@@ -2,7 +2,7 @@
 // Svaki kamp je jedan korak (ime i avatar, sigurnost, privatnost, o meni). Frosti se penje stazom,
 // altimetar broji metre, a na vrhu se vijori zastavica i padaju konfete. Podaci se čuvaju kroz
 // postojeće API-je (profil, avatar, privatnost, o meni); na kraju server bilježi da je uspon završen.
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { useFinishOnboarding, useMe } from '../api/auth';
@@ -11,6 +11,7 @@ import { useProfile, useUpdateProfile, type Profile } from '../api/hiker';
 import { useMyAbout, usePrivacy, useSaveAbout, useSetPrivacy, type ProfileAbout } from '../api/people';
 import { useMyAvatar, useSetAvatar, type AvatarItem } from '../api/profile';
 import { AvatarArt } from '../components/AvatarArt';
+import { Glyph } from '../components/BadgeArt';
 import { Confetti } from '../components/Confetti';
 import { Field, Notice } from '../components/forms';
 import { Frosti, type FrostiMood } from '../components/Frosti';
@@ -34,6 +35,7 @@ const CAMPS: Camp[] = [
   { name: 'Vrh', altitude: 2067, x: 362, y: 72, mood: 'happy', tip: 'Vrh! 2067 m. Sad si pravi Frostbite planinar.' },
 ];
 const SUMMIT = CAMPS.length - 1;
+const GUIDE_STEP = SUMMIT + 1;      // poslije vrha: kako aplikacija radi (mapa ostaje na vrhu)
 const TRAIL = CAMPS.map((c, i) => `${i ? 'L' : 'M'}${c.x} ${c.y}`).join(' ');
 
 function reducedMotion(): boolean {
@@ -346,7 +348,7 @@ function AboutStep({ initial, onDone }: { initial: ProfileAbout; onDone: () => v
 }
 
 // --- vrh ------------------------------------------------------------------------------------------
-function Summit({ next, firstName }: { next: string; firstName: string }) {
+function Summit({ next, firstName, onGuide }: { next: string; firstName: string; onGuide: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
   return (
@@ -357,16 +359,112 @@ function Summit({ next, firstName }: { next: string; firstName: string }) {
         <span className="onb-sticker">2067 m · Vrh</span>
       </div>
       <h1 className="onb-title" tabIndex={-1} ref={heading}>Bravo, {firstName}! Stigli smo na vrh.</h1>
-      <p className="muted">Profil je spreman. Sad te čekaju prave ture, bedževi i novi avatari koje otključavaš na stazi.</p>
-      <ul className="onb-perks">
-        <li><span className="onb-perk-dot p1" aria-hidden="true" />Prijavi se na turu jednim klikom</li>
-        <li><span className="onb-perk-dot p2" aria-hidden="true" />Skupljaj bedževe i podiži nivo</li>
-        <li><span className="onb-perk-dot p3" aria-hidden="true" />Dogovori prevoz s drugim planinarima</li>
-      </ul>
+      <p className="muted">Profil je spreman. Još samo jedno: pogledaj u četiri kratka koraka kako Frostbite radi i
+        šta ti donosi na svakoj turi.</p>
       <div className="onb-actions">
-        {next !== '/ture' && next !== '/' && <Link className="btn btn-ghost" to={next} replace>Nastavi gdje sam stao</Link>}
-        <Link className="btn btn-accent onb-next" to="/ture" replace>Pronađi prvu turu <span className="arrow" aria-hidden="true">→</span></Link>
+        <Link className="btn btn-ghost" to={next} replace>Preskoči, znam kako</Link>
+        <button type="button" className="btn btn-accent onb-next" onClick={onGuide}>
+          Kako Frostbite radi <span className="arrow" aria-hidden="true">→</span>
+        </button>
       </div>
+    </div>
+  );
+}
+
+// --- mapa planinara: kako aplikacija radi i šta korisnik dobija (zadnji korak) ----------------------
+type GuideSlide = { icon: string; tone: string; mood: FrostiMood; label: string; title: string; how: string[]; gain: string };
+
+const GUIDE: GuideSlide[] = [
+  {
+    icon: 'compass', tone: 't-sky', mood: 'think', label: 'Pronađi',
+    title: 'Pronađi turu po svojoj mjeri',
+    how: ['Pretraži ture po težini, datumu, društvu ili samostalnom vodiču.',
+      'Svaka tura ima rutu na mapi, profil visine, uspon, trajanje i prognozu.',
+      'Oznaka „U tvojoj zoni“ ili „Izazov“ poredi turu s onim što si već prešao.'],
+    gain: 'Unaprijed znaš da li je tura za tebe, bez dopisivanja i nagađanja.',
+  },
+  {
+    icon: 'check', tone: 't-mint', mood: 'happy', label: 'Prijavi se',
+    title: 'Prijavi se jednim klikom',
+    how: ['Prijava na turu je jedan klik, a do roka se možeš i odjaviti.',
+      'Kad je tura puna, ideš na listu čekanja i mjesto dobijaš automatski.',
+      'Email i zvonce javljaju potvrdu, izmjene termina i podsjetnik dan prije.'],
+    gain: 'Sve prijave na jednom mjestu, u Mojim prijavama. Nema tabela ni grupnih poruka.',
+  },
+  {
+    icon: 'backpack', tone: 't-sun', mood: 'wave', label: 'Spremi se',
+    title: 'Spremi se za stazu',
+    how: ['„Sačuvaj za teren“ čuva rutu, polazak i opremu i radi bez signala.',
+      'Dogovori prevoz: ponudi mjesta u autu ili nađi prevoz do polaska.',
+      'Vidi ko još ide na turu i kakva se prognoza očekuje.'],
+    gain: 'Ruta je u džepu i u avionskom režimu, a do polaska stižeš lakše i jeftinije.',
+  },
+  {
+    icon: 'flag', tone: 't-coral', mood: 'happy', label: 'Osvoji vrh',
+    title: 'Pokaži QR, osvoji vrh',
+    how: ['Na polasku pokažeš QR kod, a vodič skenira i upiše prisustvo.',
+      'Svaka tura donosi iskustvo: raste ti nivo i otključavaš nove avatare.',
+      'Skupljaš bedževe, a nakon ture ocjenjuješ turu i vodiča.'],
+    gain: 'Tvoja planinarska historija, vrhovi i statistika rastu na profilu. Vodič zna da si tu i koga zvati ako zatreba.',
+  },
+];
+
+function AppGuide({ next }: { next: string }) {
+  const [i, setI] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, [i]);
+  const slide = GUIDE[i]!;
+  const last = i === GUIDE.length - 1;
+
+  function onKey(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'ArrowRight' && !last) { e.preventDefault(); setI(i + 1); }
+    if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); setI(i - 1); }
+  }
+
+  return (
+    <div className="onb-card onb-guide" onKeyDown={onKey}>
+      <div className="onb-guide-top">
+        <span className="label-mono">Mapa planinara · {i + 1}/{GUIDE.length}</span>
+        <ol className="onb-guide-dots" aria-label="Koraci vodiča">
+          {GUIDE.map((g, n) => (
+            <li key={g.label}>
+              <button type="button" className={`onb-guide-dot${n === i ? ' is-here' : ''}${n < i ? ' is-done' : ''}`}
+                aria-current={n === i ? 'step' : undefined} onClick={() => setI(n)}>
+                <span className="sr-only">Korak {n + 1}: </span>{g.label}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="onb-guide-slide" key={i}>
+        <div className={`onb-guide-art ${slide.tone}`} aria-hidden="true">
+          <span className="onb-guide-num">{String(i + 1).padStart(2, '0')}</span>
+          <Glyph icon={slide.icon} size={72} className="onb-guide-glyph" />
+          <span className="onb-guide-frosti"><Frosti mood={slide.mood} size={52} /></span>
+        </div>
+        <div className="onb-guide-text">
+          <h1 className="onb-title" tabIndex={-1} ref={heading}>{slide.title}</h1>
+          <ul className="onb-guide-how">
+            {slide.how.map((h) => <li key={h}>{h}</li>)}
+          </ul>
+          <p className="onb-gain"><strong>Šta dobijaš:</strong> {slide.gain}</p>
+        </div>
+      </div>
+
+      <div className="onb-actions">
+        {i > 0 && <button type="button" className="btn btn-ghost" onClick={() => setI(i - 1)}>Nazad</button>}
+        {!last && (
+          <button type="button" className="btn btn-accent onb-next" onClick={() => setI(i + 1)}>
+            Dalje <span className="arrow" aria-hidden="true">→</span>
+          </button>
+        )}
+        {last && next !== '/ture' && next !== '/' && <Link className="btn btn-ghost" to={next} replace>Nastavi gdje sam stao</Link>}
+        {last && (
+          <Link className="btn btn-accent onb-next" to="/ture" replace>Pronađi prvu turu <span className="arrow" aria-hidden="true">→</span></Link>
+        )}
+      </div>
+      <p className="field-hint onb-guide-hint">Savjet: strelicama ← → listaš korake. Ovaj vodič je uvijek i na početnoj, u dijelu „Kako funkcioniše“.</p>
     </div>
   );
 }
@@ -401,7 +499,7 @@ export function OnboardingPage() {
     <section className="container page onb">
       {step === SUMMIT && <span className="sr-only" role="status">Stigli ste na vrh. Onboarding je završen.</span>}
       <div className="onb-layout">
-        <AscentMap step={step} />
+        <AscentMap step={Math.min(step, SUMMIT)} />
         <div className="onb-main">
           {step === 0 && (
             <StepCard step={0} title={`Dobro došao/la, ${user.firstName || 'planinaru'}!`} onSubmit={(e) => { e.preventDefault(); setStep(1); }}
@@ -425,7 +523,8 @@ export function OnboardingPage() {
               <AboutStep initial={about.data} onDone={reachSummit} />
             </>
           )}
-          {step === SUMMIT && <Summit next={next} firstName={user.firstName} />}
+          {step === SUMMIT && <Summit next={next} firstName={user.firstName} onGuide={go(GUIDE_STEP)} />}
+          {step === GUIDE_STEP && <AppGuide next={next} />}
         </div>
       </div>
     </section>

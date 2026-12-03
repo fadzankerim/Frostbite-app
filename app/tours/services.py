@@ -44,7 +44,9 @@ def register(request, tour_id, source=''):
         raise RegistrationError('Ova radnja nije dozvoljena.')
 
     with transaction.atomic():
-        tour = (Tour.objects.select_for_update()
+        # of=('self',): visible_host() pravi LEFT JOIN, a PostgreSQL ne zaključava redove
+        # s "nullable" strane spoja; zaključava se samo red ture
+        tour = (Tour.objects.select_for_update(of=('self',))
                 .filter(visible_host(), pk=tour_id).first())
         if tour is None or tour.status != Tour.Status.PUBLISHED:
             raise RegistrationError('Prijave na ovu turu nisu otvorene.')

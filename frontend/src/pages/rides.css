@@ -9,7 +9,7 @@
   cursor: pointer; padding: 6px 14px; border: 1.5px solid var(--line-strong); border-radius: 999px; background: var(--surface);
   transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-.pill-option:hover { border-color: var(--ink); transform: translateY(-1px); }
+@media (hover: hover) and (pointer: fine) { .pill-option:hover { border-color: var(--ink); transform: translateY(-1px); } }
 .pill-option.is-on { border-color: var(--fun-ink); background: var(--fun-sky); color: var(--fun-ink); box-shadow: 2px 2px 0 var(--fun-ink); }
 .pill-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rides-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }

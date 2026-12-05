@@ -26,7 +26,7 @@
   border: 1px solid var(--line); border-radius: calc(var(--radius) + 2px); background: var(--surface);
   transition: transform var(--dur) var(--ease-bounce), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-.badge-card.is-earned:hover { transform: translateY(-3px) rotate(-1deg); border-color: var(--fun-ink); box-shadow: 3px 3px 0 var(--fun-ink); }
+@media (hover: hover) and (pointer: fine) { .badge-card.is-earned:hover { transform: translateY(-3px) rotate(-1deg); border-color: var(--fun-ink); box-shadow: 3px 3px 0 var(--fun-ink); } }
 .badge-card.is-earned:hover .badge-art { animation: ba-wiggle 400ms var(--ease-bounce); }
 .badge-card strong { font-size: 0.92rem; }
 .badge-card .muted { font-size: 0.8rem; line-height: 1.35; }
@@ -45,7 +45,7 @@
 .badge-dialog::backdrop { background: var(--paper); opacity: 0.85; }
 /* animira se sadržaj, ne sam dialog: transform na dialogu bi zarobio konfete (position: fixed) */
 .badge-dialog[open] { animation: ba-fade 200ms var(--ease); }
-.badge-dialog[open] .badge-dialog-body { animation: ba-pop 320ms var(--ease-bounce); }
+.badge-dialog[open] .badge-dialog-body { animation: ba-pop var(--dur-spring) var(--spring-bounce); }
 .badge-dialog-body { display: grid; justify-items: center; gap: 12px; text-align: center; }
 .badge-dialog h2 { font-size: 1.3rem; }
 .badge-new-list { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 14px 18px; list-style: none; padding: 0; margin: 0; }
@@ -66,7 +66,7 @@
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
   transition: transform 300ms var(--ease-bounce), border-color var(--dur) var(--ease), box-shadow 300ms var(--ease-bounce);
 }
-.badge-gallery li:hover { transform: translate(-2px, -2px); border-color: var(--fun-ink); box-shadow: 3px 3px 0 var(--fun-ink); }
+@media (hover: hover) and (pointer: fine) { .badge-gallery li:hover { transform: translate(-2px, -2px); border-color: var(--fun-ink); box-shadow: 3px 3px 0 var(--fun-ink); } }
 .badge-gallery li:hover .badge-art { animation: ba-wiggle 400ms var(--ease-bounce); }
 .badge-gallery strong { display: block; font-size: 0.92rem; }
 .badge-gallery .muted { font-size: 0.8rem; line-height: 1.35; }

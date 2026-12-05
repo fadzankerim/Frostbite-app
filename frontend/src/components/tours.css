@@ -16,14 +16,26 @@
 
 .tag { padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 4px; font-size: 0.6rem; color: var(--ink-2); }
 
-.tour-card { animation: rise 380ms var(--ease) both; }
+.tour-card { animation: rise var(--dur-spring) var(--spring) both; }
+/* kašnjenje po kartici dolazi iz TourCard (index) */
+/* kartice ispod pregiba izranjaju tek kad uđu u ekran (gdje preglednik zna za scroll-timeline) */
+@supports (animation-timeline: view()) {
+  .tour-card:nth-child(n+6) {
+    animation: card-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+}
+@keyframes card-reveal { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
 .tour-card-link {
   display: grid; grid-template-columns: 168px 1fr 112px; gap: 18px; align-items: center;
   padding: 10px 16px 10px 10px; border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
   background: var(--surface);
-  transition: border-color var(--dur) var(--ease), transform 300ms var(--ease-bounce), box-shadow 300ms var(--ease-bounce);
+  transition: border-color var(--dur) var(--ease), transform var(--dur-spring) var(--spring-bounce), box-shadow var(--dur-spring) var(--spring-bounce);
 }
-.tour-card-link:hover { border-color: var(--fun-ink); transform: translate(-2px, -3px); box-shadow: 4px 5px 0 var(--fun-ink); }
+@media (hover: hover) and (pointer: fine) { .tour-card-link:hover { border-color: var(--fun-ink); transform: translate(-2px, -3px); box-shadow: 4px 5px 0 var(--fun-ink); } }
+/* pritisak „spušta“ naljepnicu na papir: sjena nestaje, kartica sjeda */
+.tour-card-link:active { transform: translate(1px, 1px); box-shadow: 0 0 0 var(--fun-ink); transition-duration: var(--dur-press); }
 .tour-card-art { position: relative; height: 112px; border-radius: var(--radius); overflow: hidden; border: 1.5px solid var(--fun-ink); }
 
 /* naljepnica: papir, crni obris, puna pomjerena sjena, blago nakrivljena */
@@ -34,9 +46,9 @@
 .date-sticker {
   position: absolute; left: 8px; top: 8px;
   display: grid; justify-items: center; gap: 1px; padding: 5px 8px 4px;
-  transform: rotate(-5deg); transition: transform 300ms var(--ease-bounce);
+  transform: rotate(-5deg); transition: transform var(--dur-spring) var(--spring-bounce);
 }
-.tour-card-link:hover .date-sticker { transform: rotate(3deg) scale(1.08); }
+@media (hover: hover) and (pointer: fine) { .tour-card-link:hover .date-sticker { transform: rotate(3deg) scale(1.08); } }
 .tour-card-day { font-size: 1.3rem; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
 .date-sticker .label-mono { font-size: 0.58rem; color: var(--fun-coral); }
 .tour-card-body { display: grid; gap: 6px; min-width: 0; }
@@ -61,8 +73,10 @@
 .spots-bar { flex: 1; max-width: 160px; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .spots-bar span {
   display: block; height: 100%; background: var(--fun-mint); transform-origin: left;
-  transition: transform 600ms var(--ease);
+  transition: transform 600ms var(--spring);
+  animation: spots-fill 900ms var(--spring) 250ms both;
 }
+@keyframes spots-fill { from { transform: scaleX(0); } }
 .spots-bar span.full { background: var(--warn); }
 .spots-text { font-size: 0.78rem; color: var(--ink-2); }
 
@@ -75,5 +89,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .trace-line { animation: none; stroke-dashoffset: 0; stroke-dasharray: none; }
+  .tour-card, .spots-bar span { animation: none !important; }
 }
 .tag-fun { border-color: var(--fun-ink); background: var(--fun-sun); color: var(--fun-ink); }

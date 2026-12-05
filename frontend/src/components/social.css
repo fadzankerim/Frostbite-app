@@ -6,7 +6,7 @@
   color: var(--ink); text-decoration: none; font-size: 0.9rem;
   transition: transform 200ms var(--ease-bounce), box-shadow 200ms ease;
 }
-.social-link:hover { transform: translate(-1px, -2px) rotate(-1.5deg); box-shadow: 3px 4px 0 var(--fun-ink); }
+@media (hover: hover) and (pointer: fine) { .social-link:hover { transform: translate(-1px, -2px) rotate(-1.5deg); box-shadow: 3px 4px 0 var(--fun-ink); } }
 .social-link:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--fun-ink); }
 .social-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .social-badge {

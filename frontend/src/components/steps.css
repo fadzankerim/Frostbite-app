@@ -7,8 +7,8 @@
   transition: transform 300ms var(--ease-bounce), border-color var(--dur) var(--ease), box-shadow 300ms var(--ease-bounce), color var(--dur) var(--ease);
 }
 .step-tab .fun-icon { width: 30px; height: 30px; }
-.step-tab:hover { color: var(--ink); border-color: var(--ink); transform: translateY(-2px); }
-.step-tab:hover .fun-icon { transform: rotate(-10deg) scale(1.1); }
+@media (hover: hover) and (pointer: fine) { .step-tab:hover { color: var(--ink); border-color: var(--ink); transform: translateY(-2px); } }
+@media (hover: hover) and (pointer: fine) { .step-tab:hover .fun-icon { transform: rotate(-10deg) scale(1.1); } }
 .step-tab.is-on { color: var(--ink); border-color: var(--fun-ink); box-shadow: 3px 3px 0 var(--fun-ink); }
 
 .step-panel {
@@ -31,7 +31,7 @@
   color: var(--ink-2); background: var(--paper-2); border: 1px solid var(--line-strong); border-radius: 50%;
   transition: transform 300ms var(--ease-bounce), background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.step-dot:hover { transform: scale(1.1); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .step-dot:hover { transform: scale(1.1); color: var(--ink); } }
 .step-dot.is-done { background: var(--fun-mint); color: var(--fun-ink); border-color: var(--fun-ink); }
 .step-dot.is-on { background: var(--fun-sun); color: var(--fun-ink); border-color: var(--fun-ink); transform: scale(1.12); }
 .step-text { display: grid; gap: 8px; min-height: 128px; animation: step-in 300ms var(--ease) both; }

@@ -12,7 +12,7 @@
 }
 .share-tab .social-badge { width: 26px; height: 26px; }
 .share-tab .social-icon { width: 16px; height: 16px; }
-.share-tab:hover { color: var(--ink); border-color: var(--ink); transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) { .share-tab:hover { color: var(--ink); border-color: var(--ink); transform: translateY(-2px); } }
 .share-tab.is-on { color: var(--ink); border-color: var(--fun-ink); box-shadow: 3px 3px 0 var(--fun-ink); }
 .share-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
@@ -34,7 +34,7 @@
   border: 1.5px solid var(--fun-ink); border-radius: 10px; box-shadow: 4px 4px 0 var(--fun-ink); overflow: hidden;
   transform: rotate(-1deg); transition: transform 300ms var(--ease-bounce);
 }
-.share-preview:hover { transform: rotate(0.5deg) scale(1.01); }
+@media (hover: hover) and (pointer: fine) { .share-preview:hover { transform: rotate(0.5deg) scale(1.01); } }
 .share-preview-story { aspect-ratio: 9 / 16; max-width: 320px; }
 .share-format { display: inline-flex; gap: 0; margin: 0; padding: 3px; border: 1px solid var(--line-strong); border-radius: 999px; }
 .share-format-opt { padding: 4px 12px; border-radius: 999px; font-size: 0.82rem; color: var(--ink-2); cursor: pointer; transition: background 150ms ease, color 150ms ease; }

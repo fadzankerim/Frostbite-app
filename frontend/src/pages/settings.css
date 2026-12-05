@@ -5,7 +5,7 @@
   display: grid; gap: 1px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid transparent;
   color: var(--ink-2); transition: background var(--dur) var(--ease), color var(--dur) var(--ease), transform 180ms var(--ease-bounce);
 }
-.settings-link:hover { background: var(--paper-2); color: var(--ink); transform: translateX(2px); }
+@media (hover: hover) and (pointer: fine) { .settings-link:hover { background: var(--paper-2); color: var(--ink); transform: translateX(2px); } }
 .settings-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .settings-link.active { background: var(--surface); color: var(--ink); border-color: var(--fun-ink); box-shadow: 3px 3px 0 var(--fun-ink); font-weight: 600; }
 .settings-hint { font-size: 0.78rem; color: var(--ink-3); font-weight: 400; }
@@ -33,7 +33,7 @@
   border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); background: var(--surface);
   transition: transform 200ms var(--ease-bounce), border-color var(--dur) var(--ease);
 }
-.avatar-choice:hover:not(:disabled) { transform: translateY(-3px) rotate(-1.5deg); border-color: var(--ink-3); }
+@media (hover: hover) and (pointer: fine) { .avatar-choice:hover:not(:disabled) { transform: translateY(-3px) rotate(-1.5deg); border-color: var(--ink-3); } }
 .avatar-choice:hover:not(:disabled) .avatar-art { animation: avatar-wiggle 500ms var(--ease-bounce); }
 .avatar-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .avatar-choice.is-current { border-color: var(--fun-ink); box-shadow: 3px 3px 0 var(--fun-ink); background: var(--fun-paper); }

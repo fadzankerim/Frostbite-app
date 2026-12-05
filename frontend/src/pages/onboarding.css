@@ -71,7 +71,7 @@
 
 .onb-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 4px; }
 .onb-next .arrow { display: inline-block; }
-.onb-next:hover .arrow { transform: translate(2px, -2px); }
+@media (hover: hover) and (pointer: fine) { .onb-next:hover .arrow { transform: translate(2px, -2px); } }
 
 .onb-fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
 .onb-avatars { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
@@ -91,7 +91,7 @@
   transition: transform 220ms var(--ease-bounce), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 .onb-option input { position: absolute; opacity: 0; pointer-events: none; }
-.onb-option:hover { transform: translateY(-3px) rotate(-1deg); border-color: var(--ink-3); }
+@media (hover: hover) and (pointer: fine) { .onb-option:hover { transform: translateY(-3px) rotate(-1deg); border-color: var(--ink-3); } }
 .onb-option.is-picked { border-color: var(--ink); box-shadow: 3px 3px 0 var(--fun-ink); background: var(--fun-paper); color: var(--ink); }
 .onb-option.is-picked .muted { color: var(--ink-2); }
 .onb-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -104,7 +104,7 @@
   font: inherit; font-size: 0.84rem; padding: 6px 10px; border-radius: 999px; cursor: pointer; color: var(--fun-ink);
   border: 1.5px solid var(--fun-ink); transition: transform 200ms var(--ease-bounce);
 }
-.onb-chip:hover { transform: translateY(-2px) rotate(-2deg); }
+@media (hover: hover) and (pointer: fine) { .onb-chip:hover { transform: translateY(-2px) rotate(-2deg); } }
 .onb-chip:active { transform: scale(0.95); }
 .onb-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .onb-chip.chip-0 { background: var(--fun-sun); }
@@ -159,7 +159,7 @@
   color: var(--ink-2); background: var(--surface); border: 1px solid var(--line-strong);
   transition: transform 200ms var(--ease-bounce), background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.onb-guide-dot:hover { transform: translateY(-2px); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .onb-guide-dot:hover { transform: translateY(-2px); color: var(--ink); } }
 .onb-guide-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .onb-guide-dot.is-done { background: var(--fun-sun); color: var(--fun-ink); border-color: var(--fun-ink); }
 /* --ink/--paper prate temu (--fun-ink je tamna i u tamnoj temi) */

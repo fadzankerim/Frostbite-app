@@ -6,6 +6,12 @@
   transition: border-color var(--dur) var(--ease), transform 200ms var(--ease-bounce);
 }
 .bell-btn:hover, .bell-btn[aria-expanded='true'] { border-color: var(--line-strong); }
+.bell-btn:active { transform: scale(0.92); transition-duration: var(--dur-press); }
+/* nova obavijest: stavke ulaze jedna za drugom */
+.bell-panel .bell-item { animation: rise var(--dur-spring) var(--spring) both; }
+.bell-list li:nth-child(2) .bell-item { animation-delay: 25ms; }
+.bell-list li:nth-child(3) .bell-item { animation-delay: 50ms; }
+.bell-list li:nth-child(n+4) .bell-item { animation-delay: 75ms; }
 .bell-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bell-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 15%; }
 .bell-btn.has-unread .bell-icon { animation: bell-ring 900ms ease 1; }
@@ -16,7 +22,7 @@
   position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: min(380px, calc(100vw - 24px));
   display: grid; background: var(--surface); color: var(--ink);
   border: 1.5px solid var(--fun-ink); border-radius: var(--radius); box-shadow: 4px 4px 0 var(--fun-ink);
-  transform-origin: top right; animation: bell-pop 280ms var(--ease-bounce);
+  transform-origin: top right; animation: bell-pop var(--dur-pop) var(--spring);
 }
 .bell-panel[hidden] { display: none; }
 .bell-head, .bell-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; font-size: 0.85rem; }
@@ -45,5 +51,5 @@
   .bell-panel { position: fixed; left: 12px; right: 12px; top: calc(var(--header-h, 64px) + 6px); width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bell-btn .bell-icon, .bell-btn:hover .bell-icon, .bell-panel { animation: none; }
+  .bell-btn .bell-icon, .bell-btn:hover .bell-icon, .bell-panel, .bell-panel .bell-item { animation: none; }
 }

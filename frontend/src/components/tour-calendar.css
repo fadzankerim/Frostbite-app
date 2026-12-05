@@ -46,10 +46,10 @@
 }
 .tcal-check::after {
   content: ''; width: 5px; height: 9px; border: solid var(--surface); border-width: 0 2px 2px 0;
-  transform: translateY(-1px) rotate(45deg); transition: transform 200ms var(--ease-bounce);
+  transform: translateY(-1px) rotate(45deg); transition: transform var(--dur-spring) var(--spring-bounce), opacity 120ms var(--ease);
 }
 .tcal-filter input:not(:checked) + .tcal-check { background: transparent; }
-.tcal-filter input:not(:checked) + .tcal-check::after { transform: translateY(-1px) rotate(45deg) scale(0); }
+.tcal-filter input:not(:checked) + .tcal-check::after { transform: translateY(-1px) rotate(45deg) scale(0.4); opacity: 0; }
 .tcal-filter input:not(:checked) ~ span:not(.tcal-check) { color: var(--ink-3); }
 .tcal-filter input:focus-visible + .tcal-check { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -99,7 +99,7 @@
   border: 0; border-left: 3px solid var(--ev); border-radius: 4px; cursor: pointer;
   transition: transform 160ms var(--ease-bounce), box-shadow var(--dur) var(--ease);
 }
-.ev:hover { transform: translateY(-1px); box-shadow: 2px 2px 0 var(--ev); z-index: 2; }
+@media (hover: hover) and (pointer: fine) { .ev:hover { transform: translateY(-1px); box-shadow: 2px 2px 0 var(--ev); z-index: 2; } }
 .ev:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 3; }
 .ev.is-cancelled { --ev: var(--cal-gray); --ev-soft: var(--cal-gray-soft); --ev-ink: var(--cal-gray-ink); }
 .ev.is-cancelled .ev-title { text-decoration: line-through; }
@@ -209,7 +209,7 @@
 .ev-row-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .ev-cat { font-size: 0.75rem; font-weight: 600; }
 .ev-row .arrow { transition: transform var(--dur) var(--ease); }
-.ev-row:hover .arrow { transform: translateX(3px); }
+@media (hover: hover) and (pointer: fine) { .ev-row:hover .arrow { transform: translateX(3px); } }
 
 /* --- detalji (bočni panel) ----------------------------------------------------------- */
 .tcal-sheet {
@@ -222,7 +222,7 @@
 .tcal-sheet-art { margin: 0 -22px; height: 140px; overflow: hidden; border-bottom: 1.5px solid var(--fun-ink); }
 .tcal-sheet-art svg { display: block; width: 100%; height: 100%; }
 .tcal-sheet-close { position: absolute; top: 10px; right: 10px; background: var(--surface); border: 1.5px solid var(--fun-ink); box-shadow: 2px 2px 0 var(--fun-ink); }
-.tcal-sheet-close:hover { background: var(--surface); transform: translate(-1px, -1px); }
+@media (hover: hover) and (pointer: fine) { .tcal-sheet-close:hover { background: var(--surface); transform: translate(-1px, -1px); } }
 .tcal-sheet-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tcal-sheet-head h2 { flex-basis: 100%; margin: 4px 0 0; font-size: 1.4rem; line-height: 1.2; }
 .tcal-when { flex-basis: 100%; display: grid; gap: 2px; margin: 0; color: var(--ink-2); }

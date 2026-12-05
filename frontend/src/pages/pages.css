@@ -52,7 +52,7 @@
   background: var(--surface);
   transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-.feature:hover { transform: translate(-2px, -3px); }
+@media (hover: hover) and (pointer: fine) { .feature:hover { transform: translate(-2px, -3px); } }
 .feature { transition: transform 300ms var(--ease-bounce), border-color var(--dur) var(--ease), box-shadow 300ms var(--ease-bounce); }
 .feature-n { color: var(--accent); }
 
@@ -130,7 +130,7 @@
 
 /* --- Zajedničko -------------------------------------------------------------- */
 .back { display: inline-block; margin-bottom: 8px; color: var(--ink-2); transition: color var(--dur) var(--ease), transform var(--dur) var(--ease); }
-.back:hover { color: var(--ink); transform: translateX(-3px); }
+@media (hover: hover) and (pointer: fine) { .back:hover { color: var(--ink); transform: translateX(-3px); } }
 .page-lead { max-width: 60ch; }
 .section-title { margin-top: 32px; font-size: 1.3rem; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 16px; }
@@ -230,12 +230,12 @@ select.input { appearance: none; padding-right: 32px; background-color: var(--su
   padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
   transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-.club-card-link:hover { border-color: var(--ink); transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) { .club-card-link:hover { border-color: var(--ink); transform: translateY(-2px); } }
 .club-desc { font-size: 0.9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .club-count { margin-top: 8px; display: inline-flex; align-items: baseline; gap: 6px; font-size: 0.85rem; color: var(--ink-2); }
 .club-count-n { font-size: 1.4rem; color: var(--ink); }
 .club-count .arrow { margin-left: auto; transition: transform var(--dur) var(--ease); }
-.club-card-link:hover .arrow { transform: translateX(3px); }
+@media (hover: hover) and (pointer: fine) { .club-card-link:hover .arrow { transform: translateX(3px); } }
 
 /* --- Zabavni detalji ------------------------------------------------------------ */
 .banner {
@@ -253,7 +253,7 @@ select.input { appearance: none; padding-right: 32px; background-color: var(--su
 
 .feature-top { display: flex; justify-content: space-between; align-items: center; }
 .fun-icon { width: 44px; height: 44px; transition: transform 400ms var(--ease-bounce); }
-.feature:hover .fun-icon { transform: rotate(-10deg) scale(1.12); }
+@media (hover: hover) and (pointer: fine) { .feature:hover .fun-icon { transform: rotate(-10deg) scale(1.12); } }
 .fun-icon path, .fun-icon circle { stroke: var(--fun-ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .fun-icon .fi-line { fill: none; }
 .fun-icon .fi-dot { fill: var(--fun-ink); }
@@ -283,10 +283,10 @@ select.input { appearance: none; padding-right: 32px; background-color: var(--su
 /* kartice društava */
 .club-card-link { padding: 10px 10px 18px; transition: border-color var(--dur) var(--ease), transform 300ms var(--ease-bounce), box-shadow 300ms var(--ease-bounce); }
 .club-card-link > :not(.club-card-art) { margin: 0 10px; }
-.club-card-link:hover { border-color: var(--fun-ink); transform: translate(-2px, -3px); box-shadow: 4px 5px 0 var(--fun-ink); }
+@media (hover: hover) and (pointer: fine) { .club-card-link:hover { border-color: var(--fun-ink); transform: translate(-2px, -3px); box-shadow: 4px 5px 0 var(--fun-ink); } }
 .club-card-art { position: relative; height: 128px; border: 1.5px solid var(--fun-ink); border-radius: var(--radius); overflow: hidden; margin-bottom: 8px; }
 .club-card-emblem { position: absolute; left: 10px; bottom: 8px; transform: rotate(-4deg); transition: transform 300ms var(--ease-bounce); }
-.club-card-link:hover .club-card-emblem { transform: rotate(4deg) scale(1.1); }
+@media (hover: hover) and (pointer: fine) { .club-card-link:hover .club-card-emblem { transform: rotate(4deg) scale(1.1); } }
 .chip-btn.is-on { background: var(--fun-ink); border-color: var(--fun-ink); color: var(--fun-paper); }
 .feature-n, .tag-accent { font-weight: 500; }
 
@@ -520,7 +520,7 @@ a.mini-row:hover { border-color: var(--fun-ink); }
 .challenge-copy h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); }
 .challenge-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .challenge-badge { transform: rotate(-8deg); transition: transform 400ms var(--ease-bounce); }
-.challenge:hover .challenge-badge { transform: rotate(6deg) scale(1.06); }
+@media (hover: hover) and (pointer: fine) { .challenge:hover .challenge-badge { transform: rotate(6deg) scale(1.06); } }
 @media (max-width: 760px) { .challenge { grid-template-columns: 1fr; justify-items: start; } }
 
 .faq-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
@@ -559,7 +559,7 @@ a.mini-row:hover { border-color: var(--fun-ink); }
 /* Prijava Googleom (P38) */
 .google-btn { gap: 10px; }
 .google-btn .google-mark { flex: none; transition: transform var(--dur) var(--ease); }
-.google-btn:hover .google-mark { transform: rotate(-12deg) scale(1.08); }
+@media (hover: hover) and (pointer: fine) { .google-btn:hover .google-mark { transform: rotate(-12deg) scale(1.08); } }
 .auth-or { display: flex; align-items: center; gap: 12px; margin: 4px 0; color: var(--ink-2); }
 .auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 @media (prefers-reduced-motion: reduce) {

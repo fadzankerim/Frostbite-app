@@ -7,7 +7,7 @@
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
   transition: transform 200ms var(--ease-bounce);
 }
-.hp-badges li:hover { transform: translateY(-3px) rotate(-1deg); }
+@media (hover: hover) and (pointer: fine) { .hp-badges li:hover { transform: translateY(-3px) rotate(-1deg); } }
 .hp-badges strong { font-size: 0.88rem; }
 .hp-regions { list-style: none; margin: 0; padding: 0; }
 .hp-map { height: 340px; }
@@ -44,7 +44,7 @@
   border-radius: 999px; color: var(--ink); text-decoration: none; font-size: 0.86rem;
   transition: border-color var(--dur) var(--ease), transform 180ms var(--ease-bounce);
 }
-.hp-social-link:hover { border-color: var(--accent); transform: translateY(-1px); }
+@media (hover: hover) and (pointer: fine) { .hp-social-link:hover { border-color: var(--accent); transform: translateY(-1px); } }
 .hp-social-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hp-social-link .social-icon { width: 18px; height: 18px; }
 
@@ -100,7 +100,7 @@
   border: 1px solid var(--line); border-radius: var(--radius); color: inherit; text-decoration: none;
   transition: border-color var(--dur) var(--ease), transform 180ms var(--ease-bounce);
 }
-.hp-up:hover { border-color: var(--accent); transform: translateY(-1px); }
+@media (hover: hover) and (pointer: fine) { .hp-up:hover { border-color: var(--accent); transform: translateY(-1px); } }
 .hp-up:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hp-up-date { display: grid; justify-items: center; line-height: 1.1; text-transform: uppercase; font-size: 0.7rem; color: var(--ink-2); }
 .hp-up-date strong { font-size: 1.3rem; color: var(--ink); }

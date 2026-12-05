@@ -13,7 +13,7 @@
 .add-cal-item {
   display: block; padding: 8px 10px; border-radius: var(--radius-sm);
   color: var(--ink); font-size: 0.9rem; text-decoration: none;
-  transition: background-color var(--dur) var(--ease);
+  transition: background-color var(--dur) var(--ease), transform var(--dur) var(--spring);
 }
 .add-cal-item:hover { background: var(--paper-2); }
 
@@ -23,4 +23,9 @@
   position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 190px;
   display: grid; gap: 2px; padding: 6px;
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+  transform-origin: top left;   /* meni izlazi iz dugmeta koje ga je otvorilo */
+  animation: add-cal-pop var(--dur-pop) var(--spring) both;
 }
+.add-cal-more[open] .add-cal-list { animation: rise var(--dur-spring) var(--spring) both; }
+@keyframes add-cal-pop { from { opacity: 0; transform: translateY(-4px) scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .add-cal-menu, .add-cal-more[open] .add-cal-list { animation: none; } }

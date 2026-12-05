@@ -58,7 +58,8 @@
 .pin-vrlo_teska { --pin: var(--d-extreme); }
 .pin-start { --pin: var(--accent); }
 .pin-end { --pin: var(--ink); }
-.leaflet-marker-icon:hover .pin, .leaflet-marker-icon.is-active .pin { transform: scale(1.25); }
+.leaflet-marker-icon.is-active .pin { transform: scale(1.25); }
+@media (hover: hover) and (pointer: fine) { .leaflet-marker-icon:hover .pin { transform: scale(1.25); } }
 .leaflet-marker-icon.is-active .pin::after {
   content: ''; position: absolute; inset: 0; border-radius: 50%;
   border: 1px solid var(--pin); animation: pin-pulse 1.4s var(--ease) infinite;

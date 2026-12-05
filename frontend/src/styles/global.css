@@ -65,8 +65,9 @@ a.link:hover { text-decoration: underline; }
   transition: transform var(--dur) var(--ease), background-color var(--dur) var(--ease),
     border-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.btn:hover { transform: translateY(-1px); }
-.btn:active { transform: translateY(0); }
+@media (hover: hover) and (pointer: fine) { .btn:hover { transform: translateY(-1px); } }
+/* pritisak: odmah, na pointer-down (Apple: odgovor bez kašnjenja), pa opruga nazad */
+.btn:active { transform: scale(0.97); transition-duration: var(--dur-press); }
 .btn[disabled] { opacity: 0.55; cursor: not-allowed; transform: none; }
 .btn-accent { --btn-bg: var(--accent); --btn-fg: var(--accent-ink); }
 .btn-ghost { --btn-bg: transparent; --btn-fg: var(--ink); border-color: var(--line-strong); }
@@ -76,7 +77,7 @@ a.link:hover { text-decoration: underline; }
 /* ikonice (lucide-react): linijske, veličine teksta, boja dugmeta */
 .btn svg.lucide, .add-cal-item svg.lucide { flex: none; width: 1.1em; height: 1.1em; stroke-width: 1.75; }
 .btn .arrow { transition: transform var(--dur) var(--ease); }
-.btn:hover .arrow { transform: translateX(3px); }
+@media (hover: hover) and (pointer: fine) { .btn:hover .arrow { transform: translateX(3px); } }
 
 .spinner {
   width: 16px; height: 16px; border-radius: 50%;
@@ -125,13 +126,25 @@ a.link:hover { text-decoration: underline; }
 .notice-ok::before { background: var(--ok); }
 
 /* --- Prelazi stranica ------------------------------------------------------- */
-.page-enter { animation: rise 380ms var(--ease) both; }
+.page-enter { animation: rise var(--dur-spring) var(--spring) both; }
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Dijalozi: izlaz kraći od ulaza, samo opacity (transform na dialogu bi zarobio konfete) */
+.badge-dialog, .people-dialog, .tcal-sheet,
+.badge-dialog::backdrop, .people-dialog::backdrop, .tcal-sheet::backdrop {
+  transition: opacity 180ms var(--ease), display 180ms allow-discrete, overlay 180ms allow-discrete;
+}
+.badge-dialog:not([open]), .people-dialog:not([open]), .tcal-sheet:not([open]),
+.badge-dialog:not([open])::backdrop, .people-dialog:not([open])::backdrop, .tcal-sheet:not([open])::backdrop { opacity: 0; }
+
 .center-screen { flex: 1; display: grid; place-items: center; padding: 64px 20px; }
+
+/* Sve što se pritišće (meni, zvono, kartica) daje istu trenutnu povratnu informaciju */
+.menu-item, .bell-item, .add-cal-item { transition: background-color var(--dur) var(--ease), transform var(--dur) var(--spring); }
+.menu-item:active, .bell-item:active, .add-cal-item:active { transform: scale(0.98); transition-duration: var(--dur-press); }
 
 /* Smanjeno kretanje: ukrasne animacije se gase, sadržaj ostaje */
 @media (prefers-reduced-motion: reduce) {

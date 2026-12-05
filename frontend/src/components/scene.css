@@ -43,7 +43,7 @@
 
 /* hover na kartici: oblaci i sunce se malo pomjere (paralaksa) */
 .sc-mid-layer, .sc-sun { transition: transform 600ms var(--ease-bounce); }
-.has-scene:hover .sc-mid-layer { transform: translateY(-3px); }
+@media (hover: hover) and (pointer: fine) { .has-scene:hover .sc-mid-layer { transform: translateY(-3px); } }
 
 @keyframes sc-spin { to { transform: rotate(360deg); } }
 @keyframes sc-flap { 50% { transform: scaleY(0.4); } }

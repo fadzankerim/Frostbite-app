@@ -148,10 +148,16 @@ u njegovom folderu).
 | Servis | Uloga | Izložen |
 |---|---|---|
 | `web` | Nginx: TLS, sigurnosna zaglavlja, CSP, rate limit, React aplikacija, `/api/` -> backend | 80, 443 |
-| `backend` | Django + Gunicorn, ne-root korisnik, datotečni sistem samo za čitanje | ne |
+| `backend` | Django + Gunicorn (3 procesa × 4 niti), ne-root korisnik, datotečni sistem samo za čitanje, healthcheck na `/api/health/` | ne |
 | `db` | PostgreSQL 18 na internoj mreži bez izlaza na internet | ne |
 
-Backend pri svakom pokretanju izvrši `check --deploy`, migracije i `clearsessions`.
+Backend pri svakom pokretanju izvrši `check --deploy`, migracije, `badges_backfill` (samo novi bedževi
+iz kataloga; cijela istorija uz `--all`) i `clearsessions`. Istekle sesije notifier briše i svake minute.
+`web` i `notifier` čekaju da backend prođe healthcheck (`/api/health/`: proces i baza).
+
+Nginx dodatno: `/robots.txt` i `/sitemap.xml` (pravi ih Django iz javnih tura i `FROSTBITE_PUBLIC_URL`),
+pregled linka ture za društvene mreže (botovi WhatsAppa, Facebooka i sl. za `/ture/<id>` dobijaju
+Open Graph oznake iz `/api/tours/<id>/preview/`) i kompresija javnih lista (`/api/tours/`, `/api/clubs/`).
 Pravi certifikat: stavite `fullchain.crt` i `privkey.key` u `./certs` i u `docker-compose.yml`
 zamijenite volume `certs` sa `./certs:/etc/nginx/certs:ro`.
 
@@ -491,7 +497,7 @@ Sažetak mjera; potpuna pravila su u sigurnosnoj politici.
 - **Nalozi:** lozinke od najmanje 10 znakova uz provjeru čestih lozinki. Zaključavanje nakon 5 neuspjeha na 15 minuta, vezano za nalog, ne za IP adresu (napadač mijenja adrese, a mnogi korisnici dijele jednu javnu adresu). Obnavljanje lozinke kodom iz emaila, bez tokena u URL-u. Ista poruka za svaki neuspjeh prijave i isti odgovor pri registraciji postojećeg emaila. Sesija ističe nakon 2 sata neaktivnosti ili zatvaranjem pregledača, a uz „Zapamti me“ nakon 14 dana neaktivnosti (sistemski admin uvijek dobija kraću sesiju); kolačići su `Secure`, `HttpOnly` i s prefiksom `__Host-`.
 - **Lični podaci:** telefon, hitni kontakt i zdravstvene napomene vidi samo odobreni vodič ture, najkasnije 7 dana nakon nje. Svaki pristup se bilježi. Zdravstvene napomene se čuvaju samo uz izričitu saglasnost (povlačenje ih briše; vodič ih bez saglasnosti ne vidi). Politika privatnosti je na `/privatnost`. Korisnik može preuzeti sve svoje podatke (JSON) i trajno obrisati nalog (anonimizacija: istorija tura ostaje bez veze s osobom); obje radnje traže lozinku.
 - **Evidencija aktivnosti:** samo dodavanje; izmjenu i brisanje blokiraju i aplikacija i PostgreSQL trigger.
-- **Web:** samo HTTPS, stroga CSP (`default-src 'self'`, bez umetnutog JavaScript-a), HSTS i zaštita od clickjackinga. Ograničenje broja zahtjeva na prijavi, registraciji i promjeni lozinke.
+- **Web:** samo HTTPS, stroga CSP (`default-src 'self'`, bez umetnutog JavaScript-a), HSTS i zaštita od clickjackinga. Ograničenje broja zahtjeva na prijavi, registraciji i promjeni lozinke, i velikodušan opšti limit za cijeli API po IP adresi (prosjek 20/s, nalet do 200).
 - **Frontend:** sesija samo u `HttpOnly` kolačiću (bez tokena u pregledaču), CSRF token samo u memoriji, jedan API klijent (same-origin), ESLint zabranjuje `innerHTML`, `eval` i pohranu u pregledaču (osim izbora teme), produkcijski build bez source mapa, ovisnosti u tačnim verzijama bez install skripti.
 - **Datoteke:** aplikacija ne prima datoteke. GPX ruta se čita u pregledniku i na server se šalju samo koordinate; slika za dijeljenje ture pravi se i preuzima u pregledaču.
 - **Kontejneri:** spolja je dostupan samo Nginx (80/443). Baza je na internoj mreži bez izlaza na internet, backend radi kao ne-root korisnik s datotečnim sistemom samo za čitanje, bez Linux capabilities i uz `no-new-privileges`.

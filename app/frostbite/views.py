@@ -28,3 +28,15 @@ def server_error(request):
 def csrf_failure(request, reason=''):
     # Razlog se ne prikazuje korisniku (bez otkrivanja internih detalja).
     return _json('CSRF provjera nije uspjela. Osvježite stranicu i pokušajte ponovo.', 403)
+
+
+def health(request):
+    """Provjera zdravlja za Docker healthcheck: proces odgovara i baza je dostupna.
+    Bez detalja o grešci (samo status), bez sesije i bez ikakvih podataka."""
+    from django.db import connection
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+    except Exception:
+        return _json('Baza nije dostupna.', 503)
+    return _json('ok', 200)

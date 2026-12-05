@@ -24,7 +24,8 @@ USER frostbite
 EXPOSE 8000
 
 ENTRYPOINT ["docker-entrypoint.sh"]
+# 3 procesa x 4 niti (gthread): spor vanjski poziv (prognoza, Google) ne blokira cijeli proces
 CMD ["gunicorn", "frostbite.wsgi:application", \
-     "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "30", \
+     "--bind", "0.0.0.0:8000", "--workers", "3", "--threads", "4", "--timeout", "30", \
      "--worker-tmp-dir", "/dev/shm", "--no-control-socket", \
      "--access-logfile", "-", "--error-logfile", "-"]

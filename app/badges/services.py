@@ -17,11 +17,13 @@ from .rules import RULES, RULES_BY_CODE
 log = logging.getLogger(__name__)
 
 
-def evaluate(user, events=None):
+def evaluate(user, events=None, codes=None):
     """Provjerava pravila vezana za događaje (None = sva) i dodjeljuje nove bedževe.
+    `codes` ograničava provjeru na te bedževe (badges_backfill za nove bedževe iz kataloga).
     Idempotentno: postojeći bedž se ne dodjeljuje ponovo. Vraća listu novih UserBadge."""
     owned = set(UserBadge.objects.filter(user=user).values_list('badge__code', flat=True))
-    rules = [r for r in RULES if r.code not in owned and (events is None or r.events & set(events))]
+    rules = [r for r in RULES if r.code not in owned and (events is None or r.events & set(events))
+             and (codes is None or r.code in codes)]
     if not rules:
         return []
     badges = {b.code: b for b in Badge.objects.filter(code__in=[r.code for r in rules])}

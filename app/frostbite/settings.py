@@ -91,6 +91,8 @@ if env('DB_NAME'):
             'HOST': env('DB_HOST', '127.0.0.1'),
             'PORT': env('DB_PORT', '5432'),
             'CONN_MAX_AGE': 60,
+            # trajna konekcija se provjeri prije upotrebe (npr. nakon restarta baze), umjesto greške 500
+            'CONN_HEALTH_CHECKS': True,
             'OPTIONS': {'connect_timeout': 5},
         }
     }
@@ -123,6 +125,8 @@ LOCKOUT_MAX_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
 
 # --- Sesije i kolačići -----------------------------------------------------
+# Sesije u bazi uz ID korisnika, da se sve sesije jednog korisnika brišu jednim upitom
+SESSION_ENGINE = 'accounts.session_store'
 SESSION_COOKIE_AGE = 2 * 60 * 60        # 2 sata neaktivnosti (bez "Zapamti me")
 SESSION_SAVE_EVERY_REQUEST = True       # svaki zahtjev produžava sesiju
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True  # bez "Zapamti me" sesija nestaje i zatvaranjem pregledača

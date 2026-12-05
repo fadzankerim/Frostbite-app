@@ -19,7 +19,7 @@ class Command(BaseCommand):
         if User.objects.exists():
             raise CommandError('Baza već ima korisnike. Obrišite app/dev.sqlite3 i pokrenite migrate ponovo.')
         create_demo_data()
-        call_command('badges_backfill', stdout=self.stdout)
+        call_command('badges_backfill', all=True, stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS(f'Demo podaci ubačeni. Lozinka za sve naloge: {DEMO_PASSWORD}'))
         for e in DEMO_EMAILS:
             self.stdout.write(f'  {e}')

@@ -19,6 +19,9 @@ class Badge(models.Model):
     tier = models.PositiveSmallIntegerField()        # 1 bronza, 2 srebro, 3 zlato
     icon = models.CharField(max_length=40)           # ime crteža u frontendu (BadgeArt)
     order = models.PositiveSmallIntegerField(default=0)
+    # badges_backfill je već dodijelio ovaj bedž za postojeću istoriju; novi bedž iz kataloga ima
+    # False, pa ga komanda pri sljedećem startu obradi jednom (ne svaki put za sve korisnike)
+    backfilled = models.BooleanField(default=False, editable=False)
 
     class Meta:
         db_table = 'badges'

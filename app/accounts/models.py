@@ -1,4 +1,5 @@
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.contrib.sessions.base_session import AbstractBaseSession
 from django.db import models
 from django.utils import timezone
 
@@ -118,3 +119,17 @@ class SocialIdentity(models.Model):
             # jedan Google nalog po korisniku (jednostavnije povezivanje i odvezivanje)
             models.UniqueConstraint(fields=['user', 'provider'], name='social_user_provider'),
         ]
+
+
+class UserSession(AbstractBaseSession):
+    """Sesija s kolonom user_id (accounts/session_store.py). Blokiranje naloga briše sve sesije
+    korisnika jednim upitom po indeksu, umjesto dekodiranja svih sesija u bazi."""
+    user_id = models.BigIntegerField(null=True, db_index=True)
+
+    class Meta:
+        db_table = 'user_sessions'
+
+    @classmethod
+    def get_session_store_class(cls):
+        from .session_store import SessionStore
+        return SessionStore

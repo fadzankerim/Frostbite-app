@@ -61,5 +61,5 @@ class Command(BaseCommand):
             'name': 'E2E staza: Bjelašnica – Hranisava', 'from': 'Babin do', 'to': 'Hranisava'},
             'members': [{'type': 'way', 'role': '', 'geometry': [{'lat': 43.70 + i * 0.005, 'lon': 18.25} for i in range(7)]}]})
         Trail.objects.create(**row, imported_at=timezone.now())
-        call_command('badges_backfill', stdout=self.stdout)
+        call_command('badges_backfill', all=True, stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS('E2E podaci ubačeni.'))

@@ -114,6 +114,21 @@ class WeatherServiceTests(Base):
             services.tour_weather(self.tA)
         self.assertEqual(op.call_count, 1)                                  # pauza nakon greške
 
+    def test_concurrent_request_does_not_fetch_again(self):
+        payload = met_payload(self.tA.start_at, hours=4)
+        calls = []
+
+        def fetch_while_other_request_arrives(*args, **kwargs):
+            calls.append(1)
+            if len(calls) == 1:
+                services.tour_weather(self.tA)          # drugi zahtjev dok prvi još čeka MET
+            return FakeResponse(payload, expires_in(30))
+
+        with mock.patch.object(client, '_open', side_effect=fetch_while_other_request_arrives):
+            self.assertTrue(services.tour_weather(self.tA)['available'])
+        self.assertEqual(len(calls), 1)
+        self.assertIsNone(Forecast.objects.get().retry_after)          # nakon uspjeha nema zaključavanja
+
     def test_error_without_cache_and_bad_responses(self):
         for side in [URLError('x'), HTTPError('u', 503, 'x', {}, None), None]:
             Forecast.objects.all().delete()

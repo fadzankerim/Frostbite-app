@@ -4,7 +4,14 @@ from django.urls import include, path
 from accounts.api import LegalView
 from profiles.api import HikerProfileView
 
+from .seo import robots_txt, sitemap_xml
+from .views import health
+
 urlpatterns = [
+    path('api/health/', health, name='api_health'),
+    # Nginx ih služi na /robots.txt i /sitemap.xml
+    path('api/seo/robots.txt', robots_txt, name='api_robots'),
+    path('api/seo/sitemap.xml', sitemap_xml, name='api_sitemap'),
     path('api/auth/', include('accounts.api_urls')),
     path('api/legal/', LegalView.as_view(), name='api_legal'),
     path('api/tours/', include('tours.api_urls')),

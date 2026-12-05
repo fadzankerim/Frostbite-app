@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 from . import client
@@ -22,6 +23,7 @@ log = logging.getLogger(__name__)
 
 HORIZON = timedelta(days=9)            # MET daje ~9-10 dana; dalje od toga prognoza nije korisna
 RETRY = timedelta(minutes=10)
+FETCH_LOCK = timedelta(seconds=30)    # duže od timeouta klijenta; poslije toga može ponovo drugi zahtjev
 MAX_WINDOW = timedelta(hours=72)       # višednevne ture: prikazuju se prva 3 dana
 MAX_POINTS = 24
 SOURCE = {'name': 'MET Norway', 'license': 'CC BY 4.0', 'url': 'https://www.met.no/en'}
@@ -53,6 +55,12 @@ def _cached_series(lat, lng, now):
     if stale and settings.WEATHER_USER_AGENT and not blocked:
         if row is None:
             row, _ = Forecast.objects.get_or_create(lat=lat, lng=lng)
+        # samo jedan zahtjev zove MET: uslovni UPDATE uspije tačno jednom, ostali do kraja tog poziva
+        # prikazuju keš (ili prognozu bez podataka), umjesto da svi čekaju isti spori vanjski poziv
+        claimed = (Forecast.objects.filter(pk=row.pk).filter(Q(retry_after__isnull=True) | Q(retry_after__lte=now))
+                   .update(retry_after=now + FETCH_LOCK))
+        if not claimed:
+            return (row.series, row.fetched_at) if row.series else (None, None)
         try:
             series, expires, last_modified = client.fetch(float(lat), float(lng), row.last_modified if row.series else '')
         except client.WeatherUnavailable as e:

@@ -2,7 +2,6 @@ import { createBrowserRouter, Navigate } from 'react-router';
 
 import { GuestOnly, RequireAuth, RequireHiker, RequireRole } from './components/guards';
 import { Layout } from './components/Layout';
-import { LoginPage, PasswordResetPage, RegisterPage } from './pages/AuthPages';
 import { ClubDetailPage, ClubsPage } from './pages/ClubPages';
 import { HomePage } from './pages/HomePage';
 import { ErrorPage, ForbiddenPage, NotFoundPage } from './pages/StatusPages';
@@ -10,8 +9,10 @@ import { TourDetailPage } from './pages/TourDetailPage';
 import { ToursPage } from './pages/ToursPage';
 import { page } from './lib/lazyPage';
 
-// Javne stranice (početna, ture, društva, prijava) su u glavnom dijelu builda. Ostale se
-// učitavaju tek kad se otvore: posjetilac ne preuzima panele vodiča, društva i sistema.
+// Javne stranice (početna, ture, društva) su u glavnom dijelu builda. Ostale, i prijava i
+// registracija, učitavaju se tek kad se otvore: posjetilac ne preuzima panele vodiča, društva
+// i sistema, ni forme za prijavu koje većina posjetilaca ne otvori.
+const auth = () => import('./pages/AuthPages');
 const clubRequest = () => import('./pages/ClubRequestPage');
 const guideCalendar = () => import('./pages/GuideCalendarPage');
 const guide = () => import('./pages/GuidePages');
@@ -29,6 +30,9 @@ const privacy = () => import('./pages/PrivacyPage');
 const onboarding = () => import('./pages/OnboardingPage');
 const field = () => import('./pages/FieldPages');
 const rides = () => import('./pages/RidesPage');
+const LoginPage = page(auth, 'LoginPage');
+const RegisterPage = page(auth, 'RegisterPage');
+const PasswordResetPage = page(auth, 'PasswordResetPage');
 const ClubRequestPage = page(clubRequest, 'ClubRequestPage');
 const GuideCalendarPage = page(guideCalendar, 'GuideCalendarPage');
 const GuideDashboardPage = page(guide, 'GuideDashboardPage');

@@ -34,7 +34,7 @@ class Command(BaseCommand):
 
         rows = create_review_data()
         audit(None, 'RECENZENTI_KREIRANI', 'user', '', details=f'nalozi={len(rows)}')
-        call_command('badges_backfill', stdout=self.stdout)
+        call_command('badges_backfill', all=True, stdout=self.stdout)
 
         width = max(len(e) for e, _, _ in rows)
         self.stdout.write('')

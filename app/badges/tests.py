@@ -215,6 +215,19 @@ class ServiceTests(BadgeBase):
         call_command('badges_backfill', stdout=mock.MagicMock())
         self.assertEqual(UserBadge.objects.filter(user=self.hiker).count(), 2)
 
+    def test_backfill_only_new_badges_unless_all(self):
+        call_command('badges_backfill', stdout=mock.MagicMock())        # sve obrađeno, ništa za dodjelu
+        self.assertFalse(Badge.objects.filter(backfilled=False).exists())
+        self.attended(self.hiker, 1)                                    # istorija bez obavještenja servisa
+        with mock.patch('badges.management.commands.badges_backfill.evaluate') as ev:
+            call_command('badges_backfill', stdout=mock.MagicMock())    # start bez novih bedževa: bez rada
+        ev.assert_not_called()
+        self.assertNotIn('prvi-vrh', codes(self.hiker))
+        Badge.objects.filter(code='prvi-vrh').update(backfilled=False)  # novi bedž u katalogu
+        call_command('badges_backfill', stdout=mock.MagicMock())
+        self.assertIn('prvi-vrh', codes(self.hiker))
+        self.assertFalse(Badge.objects.filter(backfilled=False).exists())
+
 
 class MyBadgesApiTests(BadgeBase):
     def test_requires_login(self):

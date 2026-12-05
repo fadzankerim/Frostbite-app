@@ -1,7 +1,7 @@
 """API sistemskog admina: samo sistemski admin, bez osjetljivih podataka, blokiranje gasi sesije."""
 import json
 
-from django.contrib.sessions.models import Session
+from accounts.models import UserSession as Session
 from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
@@ -75,8 +75,11 @@ class SystemApiTests(Base):
         other = Client()
         other.force_login(self.hiker)
         self.login(self.sys)
+        self.assertTrue(Session.objects.filter(user_id=self.hiker.pk).exists())      # user_id se bilježi
         r = self.post('user_toggle', self.hiker.pk)
         self.assertEqual((r.status_code, r.json()['isActive']), (200, False))
+        self.assertFalse(Session.objects.filter(user_id=self.hiker.pk).exists())
+        self.assertTrue(Session.objects.filter(user_id=self.sys.pk).exists())        # tuđe sesije ostaju
         self.assertEqual(other.get(reverse('api_auth:me')).json()['authenticated'], False)
         self.assertFalse(any(s.get_decoded().get('_auth_user_id') == str(self.hiker.pk) for s in Session.objects.all()))
         self.assertEqual(self.post('user_toggle', self.hiker.pk).json()['isActive'], True)

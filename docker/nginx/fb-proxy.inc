@@ -1,4 +1,8 @@
+limit_req zone=fb_api burst=200 nodelay;
 proxy_pass http://frostbite_backend;
+# HTTP/1.1 bez "Connection: close": potrebno za keepalive u upstream bloku
+proxy_http_version 1.1;
+proxy_set_header Connection "";
 proxy_set_header Host $host;
 proxy_set_header X-Forwarded-Proto https;
 # Zaglavlja se POSTAVLJAJU (ne dodaju), pa ih klijent ne može podmetnuti.

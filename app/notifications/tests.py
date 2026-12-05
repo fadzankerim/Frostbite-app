@@ -341,8 +341,8 @@ class ScheduledTests(NotificationBase):
 
 class CleanupTests(NotificationBase):
     def test_notifier_clears_expired_sessions(self):
-        from django.contrib.sessions.backends.db import SessionStore
-        from django.contrib.sessions.models import Session
+        from accounts.models import UserSession as Session
+        from accounts.session_store import SessionStore
         live = SessionStore()
         live['x'] = 1
         live.create()

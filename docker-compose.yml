@@ -65,6 +65,15 @@ services:
     volumes:
       - ./data/dem:/data/dem:ro
     networks: [internal, web]
+    # /api/health/ provjerava proces i bazu; Host mora biti dozvoljen (prvi iz DJANGO_ALLOWED_HOSTS).
+    # start_period: pri startu idu migracije i dodjela novih bedževa (docker-entrypoint.sh).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, urllib.request as u; h = os.environ['DJANGO_ALLOWED_HOSTS'].split(',')[0].strip(); u.urlopen(u.Request('http://127.0.0.1:8000/api/health/', headers={'Host': h}), timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
     # Kod je samo za čitanje; Gunicorn koristi /dev/shm za svoje privremene datoteke
     read_only: true
     tmpfs: [/tmp]
@@ -77,7 +86,9 @@ services:
   notifier:
     image: frostbite-app-backend
     restart: unless-stopped
-    depends_on: [backend]
+    depends_on:
+      backend:
+        condition: service_healthy
     environment: *backend-env
     # Čeka da backend primijeni migracije (inače prvi krug na svježoj bazi pada).
     command: ["sh", "-c", "until python manage.py migrate --check >/dev/null 2>&1; do sleep 5; done; while true; do python manage.py send_notifications; sleep 60; done"]
@@ -109,7 +120,9 @@ services:
       dockerfile: docker/nginx/Dockerfile
     image: frostbite-app-web
     restart: unless-stopped
-    depends_on: [backend]
+    depends_on:
+      backend:
+        condition: service_healthy
     environment:
       TLS_CN: ${TLS_CN:-localhost}
     ports:

@@ -231,8 +231,9 @@ Svako pravilo je funkcija `(user) -> bool`, izračunata iz postojećih tabela.
   - `panel/club_service.py`: `transition('publish')`, `decide_membership`;
   - `panel/system_service.py`: `decide_club` → podnosilac (Osnivač) i sistemski admin.
 - **Dodjela bedža nikad ne smije srušiti glavnu radnju.** Greška se loguje, a radnja ide dalje.
-- Management komanda `badges_backfill` dodjeljuje bedževe za postojeću istoriju. Pokreće se
-  jednom nakon migracije, i na serveru (`frostbite-manage badges_backfill`).
+- Management komanda `badges_backfill` dodjeljuje bedževe za postojeću istoriju. Backend je pokreće
+  pri svakom startu, ali obrađuje samo bedževe koji još nisu obrađeni (`Badge.backfilled`), pa bez
+  novih bedževa ne radi ništa. Nakon promjene uslova postojećeg pravila: `badges_backfill --all`.
 - U audit log ide `BEDZ_DODIJELJEN` (korisnik, šifra bedža). To pomaže pri provjeri zloupotreba.
 
 ### 4.4 API

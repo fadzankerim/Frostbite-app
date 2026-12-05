@@ -6,7 +6,6 @@ email i status naloga. Evidencija aktivnosti je samo za čitanje (tabela je appe
 """
 from datetime import timedelta
 
-from django.contrib.sessions.models import Session
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
@@ -14,7 +13,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import User, UserSession
 from audit.log import audit
 from badges import rules as badge_events
 from badges.rules import club_admin_users
@@ -80,9 +79,7 @@ def users_page(q, page):
 
 def kill_sessions(user):
     """Poništava sve sesije korisnika (politika 4.6: blokiran korisnik gubi aktivne sesije)."""
-    for s in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
-        if s.get_decoded().get('_auth_user_id') == str(user.pk):
-            s.delete()
+    UserSession.objects.filter(user_id=user.pk).delete()
 
 
 def toggle_user(request, pk):

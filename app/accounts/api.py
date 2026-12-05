@@ -13,6 +13,7 @@ Tok u pregledaču:
 from urllib.parse import urlencode
 
 from django.contrib.auth import login, logout, update_session_auth_hash
+from django.db.models import Exists, Subquery
 from django.http import HttpResponseRedirect
 from django.utils import timezone
 from django.middleware.csrf import get_token
@@ -28,10 +29,24 @@ from notifications import events as notifications
 from profiles import avatars
 
 from .forms import BosnianPasswordChangeForm, LoginForm, ProfileForm, RegistrationForm
-from .permissions import is_club_admin, is_guide, is_organizer
+from .models import SocialIdentity, User
+from .permissions import admin_clubs, guide_clubs
 from . import deletion, google, password_reset as reset, privacy, sessions
 from .export import export_data
 from .services import REGISTER_DONE_MSG, register_hiker
+
+
+def _menu_flags(user):
+    """Uloge za meni i povezani Google nalog jednim upitom (umjesto pet). Ista pravila kao
+    accounts.permissions (admin_clubs, guide_clubs, is_organizer) i google.linked_email."""
+    from organizers.models import GuideProfile
+    return (User.objects.filter(pk=user.pk).annotate(
+        club_admin=Exists(admin_clubs(user)),
+        club_guide=Exists(guide_clubs(user)),
+        organizer=Exists(GuideProfile.objects.filter(user=user, status=GuideProfile.Status.APPROVED)),
+        google_email=Subquery(SocialIdentity.objects.filter(user=user, provider=google.PROVIDER)
+                              .values('email_at_link')[:1]),
+    ).values('club_admin', 'club_guide', 'organizer', 'google_email').get())
 
 
 def user_payload(user):
@@ -39,6 +54,9 @@ def user_payload(user):
     svaki API endpoint provjerava prava ponovo na serveru."""
     if not user.is_authenticated:
         return {'authenticated': False, 'user': None, 'googleLogin': google.enabled()}
+    flags = _menu_flags(user)
+    # isto kao permissions.is_organizer / is_guide, ali iz jednog upita (/me se zove pri svakom učitavanju)
+    organizer = bool(flags['organizer'] and user.is_active and not user.is_system_admin)
     return {
         'authenticated': True,
         'googleLogin': google.enabled(),
@@ -51,12 +69,12 @@ def user_payload(user):
             'hasPassword': user.has_usable_password(),
             # sistemski admin nema profil planinara, pa ni onboarding
             'onboardingDone': user.onboarded_at is not None or user.is_system_admin,
-            'googleEmail': google.linked_email(user),
+            'googleEmail': flags['google_email'],
             'roles': {
                 'systemAdmin': user.is_system_admin,
-                'clubAdmin': is_club_admin(user),
-                'guide': is_guide(user),
-                'organizer': is_organizer(user),
+                'clubAdmin': flags['club_admin'],
+                'guide': flags['club_guide'] or organizer,
+                'organizer': organizer,
             },
         },
     }

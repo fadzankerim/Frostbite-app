@@ -80,7 +80,8 @@ class TourListView(ApiView):
         params = request.query_params
         allowed = {'q', 'difficulty', 'club', 'host', 'date_from', 'date_to'}
         data = {k: params.get(k) for k in allowed if params.get(k)}
-        qs = public_tours()
+        # opis i visinski podaci se ne šalju u listi, pa se i ne čitaju iz baze
+        qs = public_tours().defer('description', 'terrain', 'required_equipment')
         if data:
             form = TourSearchForm(data)
             if not form.is_valid():

@@ -337,3 +337,20 @@ class ScheduledTests(NotificationBase):
             self.assertIn(c.default, c.modes)
             if c.security:
                 self.assertEqual(c.modes, ('odmah',))
+
+
+class CleanupTests(NotificationBase):
+    def test_notifier_clears_expired_sessions(self):
+        from django.contrib.sessions.backends.db import SessionStore
+        from django.contrib.sessions.models import Session
+        live = SessionStore()
+        live['x'] = 1
+        live.create()
+        old = SessionStore()
+        old['x'] = 1
+        old.create()
+        Session.objects.filter(session_key=old.session_key).update(expire_date=timezone.now() - timedelta(seconds=1))
+        call_command('send_notifications', stdout=mock.MagicMock())
+        keys = set(Session.objects.values_list('session_key', flat=True))
+        self.assertIn(live.session_key, keys)
+        self.assertNotIn(old.session_key, keys)

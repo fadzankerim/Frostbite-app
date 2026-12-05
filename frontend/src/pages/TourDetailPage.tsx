@@ -24,6 +24,7 @@ import { DifficultyBadge, SpotsBar } from '../components/TourCard';
 import { countdown, formatLong, formatNumber, formatPrice, toDms } from '../lib/format';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
+import { usePageTitle } from '../lib/pageTitle';
 
 /** Prijava na turu i odabir. Šta je dozvoljeno odlučuje server; ovdje je samo prikaz stanja. */
 function RegisterPanel({ t }: { t: TourDetail }) {
@@ -102,6 +103,7 @@ export function TourDetailPage() {
   const { id } = useParams();
   const tourId = parseId(id);
   const tour = useTour(tourId);
+  usePageTitle(tour.data?.name);
 
   if (tourId === null) return <NotFoundPage />;
   if (tour.isPending) return <Loading label="Učitavanje ture" />;

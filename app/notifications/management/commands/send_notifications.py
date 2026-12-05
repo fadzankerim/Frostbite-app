@@ -4,6 +4,8 @@ svake minute; prije slanja dodaje zakazana obavještenja (podsjetnici, upozorenj
 Bez EMAIL_HOST u produkciji slanje je isključeno: redovi ostaju u outboxu (i ističu po roku),
 ništa se ne šalje i ne ispisuje u log.
 """
+from importlib import import_module
+
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
@@ -20,6 +22,9 @@ class Command(BaseCommand):
         scheduled = schedule_due()
         inbox.purge()                    # zvono radi i bez SMTP-a, pa se čisti i kad je slanje isključeno
         purge_rides()                    # dijeljenje prevoza: briše se dan nakon ture (P29)
+        # istekle sesije (inače bi tabela rasla dok backend radi; clearsessions je samo pri startu).
+        # Jedan DELETE po indeksu expire_date, pa je jeftino i svake minute.
+        import_module(settings.SESSION_ENGINE).SessionStore.clear_expired()
         if not settings.NOTIFICATIONS_ENABLED:
             self.stdout.write(f'Slanje je isključeno (EMAIL_HOST nije postavljen). Zakazano: {scheduled}.')
             return

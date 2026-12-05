@@ -170,3 +170,34 @@ class ClubApiTests(PublicApiBase):
         ClubMembership.objects.create(club=self.club, user=self.hiker, status=ClubMembership.Status.APPROVED)
         self.c.force_login(self.hiker)
         self.assertEqual(self.get('api_clubs:detail', self.club.pk).json()['membership']['status'], 'ODOBRENO')
+
+
+class TourPreviewTests(PublicApiBase):
+    """Pregled linka za društvene mreže: samo javne ture, escapiran tekst, bez ličnih podataka."""
+
+    def test_public_tour_has_open_graph(self):
+        self.visible.description = 'Uspon na <b>vrh</b> & "nazad"'
+        self.visible.save()
+        r = self.get('api_tours:preview', self.visible.pk)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r['Content-Type'], 'text/html; charset=utf-8')
+        html = r.content.decode()
+        self.assertIn('<meta property="og:title" content="Vidljiva tura">', html)
+        self.assertIn(f'/ture/{self.visible.pk}"', html)
+        self.assertIn('Bjelašnica', html)
+        self.assertIn('&lt;b&gt;vrh&lt;/b&gt; &amp; &quot;nazad&quot;', html)
+        self.assertNotIn('<b>vrh', html)
+        for leaked in ['tajni.ucesnik', '061111222', 'dijabetes', 'Vedo']:
+            self.assertNotIn(leaked, html)
+
+    def test_hidden_tours_are_404(self):
+        for t in self.hidden:
+            self.assertEqual(self.get('api_tours:preview', t.pk).status_code, 404, t.name)
+
+    def test_long_description_is_shortened(self):
+        self.visible.description = 'riječ ' * 300
+        self.visible.save()
+        html = self.get('api_tours:preview', self.visible.pk).content.decode()
+        desc = html.split('og:description" content="')[1].split('"')[0]
+        self.assertLessEqual(len(desc), 200)
+        self.assertTrue(desc.endswith('…'))

@@ -2,7 +2,9 @@
 import json
 
 from django.contrib.sessions.models import Session
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from audit.models import AuditLog
@@ -55,6 +57,19 @@ class SystemApiTests(Base):
         self.assertEqual(self.get('users', page='abc').json()['page'], 1)
         self.assertEqual(self.get('users', page='999').json()['page'], 1)       # Paginator: zadnja strana
         self.assertEqual(self.get('users', q='x' * 500).status_code, 200)
+
+    def test_users_query_count_does_not_grow_with_users(self):
+        # sva polja koja view čita su u .only(); inače bi svaki korisnik dodao upite (N+1)
+        from accounts.models import User
+        self.login(self.sys)
+        self.get('users')
+        with CaptureQueriesContext(connection) as before:
+            self.get('users')
+        for i in range(10):
+            User.objects.create_user(f'n{i}@primjer.ba', 'Lozinka-Za-Test-42', first_name='N', last_name=f'P{i}')
+        with CaptureQueriesContext(connection) as after:
+            self.get('users')
+        self.assertEqual(len(after.captured_queries), len(before.captured_queries))
 
     def test_block_kills_sessions_and_not_self(self):
         other = Client()

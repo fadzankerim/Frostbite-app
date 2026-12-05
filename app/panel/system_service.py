@@ -69,7 +69,10 @@ def decide_club(request, pk, action):
 
 def users_page(q, page):
     """F30 - pregled naloga (samo ime, prezime, email, status)."""
-    qs = User.objects.only('email', 'first_name', 'last_name', 'is_active', 'is_system_admin', 'date_joined', 'locked_until')
+    # sva polja koja čitaju UsersView i people.persons(); bez nekog od njih Django dohvata
+    # svako izostavljeno polje posebnim upitom za svakog korisnika (N+1)
+    qs = User.objects.only('email', 'first_name', 'last_name', 'is_active', 'is_system_admin', 'date_joined',
+                           'locked_until', 'deleted_at', 'avatar', 'profile_public')
     if q:
         qs = qs.filter(Q(email__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q))
     return Paginator(qs.order_by('last_name', 'first_name', 'pk'), USERS_PER_PAGE).get_page(page)

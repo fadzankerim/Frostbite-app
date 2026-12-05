@@ -30,6 +30,7 @@ import { NotFoundPage } from './StatusPages';
 import './pages.css';
 import './settings.css';
 import './hiker-profile.css';
+import { usePageTitle } from '../lib/pageTitle';
 
 const SHORT = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec'];
 
@@ -322,6 +323,7 @@ export function HikerProfilePage() {
   const { id } = useParams();
   const pk = parseId(id);
   const q = useHikerProfile(pk);
+  usePageTitle(q.data?.name);
   if (pk === null) return <NotFoundPage />;
   if (q.isPending) return <Loading label="Učitavanje profila" />;
   if (q.isError) {

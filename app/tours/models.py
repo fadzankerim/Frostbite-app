@@ -76,6 +76,8 @@ class Tour(models.Model):
     class Meta:
         db_table = 'tours'
         ordering = ['start_at']
+        # javne liste (tours/queries.py: public_tours) filtriraju po statusu i periodu polaska
+        indexes = [models.Index(fields=['status', 'start_at'], name='tour_status_start')]
         constraints = [
             models.CheckConstraint(condition=Q(max_participants__gte=1), name='tour_max_participants_pos'),
             models.CheckConstraint(condition=Q(price__gte=0), name='tour_price_nonneg'),
@@ -145,6 +147,8 @@ class TourRegistration(models.Model):
     class Meta:
         db_table = 'tour_registrations'
         ordering = ['created_at']
+        # broj zauzetih mjesta i spiskovi učesnika: prijave ture po statusu
+        indexes = [models.Index(fields=['tour', 'status'], name='registration_tour_status')]
         constraints = [
             # korisnik može imati najviše jednu aktivnu prijavu na istu turu
             models.UniqueConstraint(fields=['tour', 'user'], condition=~Q(status='ODJAVLJEN'),

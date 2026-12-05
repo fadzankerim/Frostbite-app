@@ -71,7 +71,9 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
 
-  # Slanje obavještenja iz outboxa svake minute. Jedini servis s izlazom na internet (SMTP).
+  # Slanje obavještenja iz outboxa svake minute (SMTP) i čišćenje isteklih podataka (sesije, zvono,
+  # prevoz). Izlaz na internet imaju notifier i backend (mreža `web`: MET prognoza, prijava Googleom);
+  # baza je samo na internoj mreži.
   notifier:
     image: frostbite-app-backend
     restart: unless-stopped

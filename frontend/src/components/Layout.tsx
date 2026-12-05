@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 
 import { displayName, useLogout, useMe, type User } from '../api/auth';
 import { useSelection } from '../api/hiker';
@@ -8,6 +8,7 @@ import { BadgeNotifier } from './Badges';
 import { SessionWatch } from './SessionWatch';
 import { Bell } from './Bell';
 import { Loading, OnboardingGate } from './guards';
+import { fullTitle, useDataTitle } from '../lib/pageTitle';
 import { ThemeToggle } from './ThemeToggle';
 import './layout.css';
 
@@ -173,11 +174,24 @@ function OfflineBanner() {
   );
 }
 
+/** Naslov taba: iz podataka stranice (usePageTitle), inače najdublja ruta s `handle.title`. */
+function DocumentTitle() {
+  const matches = useMatches();
+  const fromData = useDataTitle();
+  const fromRoute = [...matches].reverse()
+    .map((m) => (m.handle as { title?: string } | undefined)?.title)
+    .find((t) => typeof t === 'string');
+  const title = fullTitle(fromData ?? fromRoute);
+  useEffect(() => { document.title = title; }, [title]);
+  return null;
+}
+
 export function Layout() {
   const location = useLocation();
   const { data: me } = useMe();
   return (
     <>
+      <DocumentTitle />
       <a className="skip-link" href="#main">Preskoči na sadržaj</a>
       <Header />
       <OfflineBanner />

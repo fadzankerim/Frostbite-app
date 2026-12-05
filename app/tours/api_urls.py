@@ -6,6 +6,7 @@ from rides import api as rides_api
 from . import api, api_hiker
 from .gpx import tour_gpx
 from .ics import tour_calendar
+from .preview import tour_preview
 
 app_name = 'api_tours'
 
@@ -17,6 +18,7 @@ urlpatterns = [
     path('<int:pk>/gpx/', tour_gpx, name='gpx'),
     path('<int:pk>/weather/', api.TourWeatherView.as_view(), name='weather'),
     path('<int:pk>/calendar.ics', tour_calendar, name='calendar'),
+    path('<int:pk>/preview/', tour_preview, name='preview'),
     path('<int:pk>/participants/', TourParticipantsView.as_view(), name='participants'),
     path('<int:pk>/register/', api_hiker.TourRegisterView.as_view(), name='register'),
     path('<int:pk>/offline/', api_hiker.OfflinePackageView.as_view(), name='offline'),

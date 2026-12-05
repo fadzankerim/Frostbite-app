@@ -17,6 +17,7 @@ import { LevelBar } from '../components/LevelBar';
 import { NotFoundPage } from './StatusPages';
 import './pages.css';
 import './settings.css';
+import { usePageTitle } from '../lib/pageTitle';
 
 export function ClubsPage() {
   const clubs = useClubs();
@@ -91,6 +92,7 @@ export function ClubDetailPage() {
   const { id } = useParams();
   const clubId = parseId(id);
   const club = useClub(clubId);
+  usePageTitle(club.data?.name);
 
   if (clubId === null) return <NotFoundPage />;
   if (club.isPending) return <Loading label="Učitavanje društva" />;
